@@ -1,0 +1,24 @@
+name: New telltale or section
+description: Propose something the line should show
+labels: [enhancement]
+body:
+  - type: textarea
+    id: condition
+    attributes:
+      label: What condition would it surface
+    validations:
+      required: true
+  - type: checkboxes
+    id: criteria
+    attributes:
+      label: Does it qualify as a telltale?
+      description: See CONTRIBUTING.md. If it fails one of these it may still fit as a regular section.
+      options:
+        - label: The condition is silent — you would not otherwise find out it is wrong
+        - label: It is project-scoped — the answer differs between repos
+        - label: It fits in one colour, with no number to print
+  - type: textarea
+    id: source
+    attributes:
+      label: Where would the state be read from
+      description: Which file, env var or command, and does another tool declare it?

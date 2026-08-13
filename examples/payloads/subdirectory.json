@@ -1,0 +1,6 @@
+{
+  "cwd": "/home/dev/work/api/src/handlers/internal",
+  "workspace": { "project_dir": "/home/dev/work/api" },
+  "model": { "display_name": "Claude Opus 5" },
+  "context_window": { "used_percentage": 45 }
+}

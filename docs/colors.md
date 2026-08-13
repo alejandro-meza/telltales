@@ -1,0 +1,142 @@
+# The colour contract
+
+This file is normative. `tests/` asserts against it; if a colour changes here it
+changes in `telltales.py`, and vice versa.
+
+## Palette
+
+| Style | ANSI | Meaning across the whole line |
+|---|---|---|
+| `bright_black` | `90` | The system is not fitted in this project |
+| `white` | `37` | Fitted, nothing to report |
+| `cyan` | `36` | Healthy / current |
+| `bold yellow` | `1;33` | Attend to it — work in progress, or gone stale |
+| `bold red` | `1;31` | Broken, or actively losing information |
+| `bold magenta` | `1;35` | A state this version does not recognise |
+| `magenta` | `35` | Cancelled / neutral terminal state |
+
+The convention is the automotive dashboard: **red means you cannot continue as
+you are, amber means it needs attention, grey means the system is absent.**
+
+## `codex` / `kimi`
+
+The colour communicates two things in cascade: first whether the plugin is
+enabled for this project, and if it is, the status of its last job. The job type
+(rescue / review / adversarial) is deliberately not shown.
+
+| Colour | Meaning |
+|---|---|
+| `bright_black` | **Plugin disabled** in this project |
+| `white` | Enabled, no jobs in this workspace |
+| `bold yellow` | `queued` or `running` — work in flight |
+| `cyan` | `completed` |
+| `bold red` | `failed` |
+| `magenta` | `cancelled` |
+| `bold magenta` | Some other status — the plugin's vocabulary has moved ahead of ours |
+
+When the plugin is disabled, the job state is not even read: grey wins over any
+stale job left on disk.
+
+### How enablement is resolved
+
+The `enabledPlugins` maps of the whole settings chain are merged, lowest
+priority first:
+
+```
+~/.claude/settings.json                    (global)
+<project_dir>/.claude/settings.json        (project — overrides global)
+<project_dir>/.claude/settings.local.json  (project, ungitted)
+/etc/claude-code/managed-settings.json     (enterprise)
+```
+
+Enabling per project is the normal case — you keep the delegation plugins on in
+the repos where you use them and off everywhere else — so reading only the
+global file gives the wrong answer.
+
+`<project_dir>` comes from `workspace.project_dir` in the stdin payload: the
+session root, which does **not** move when the cwd descends into a
+subdirectory.
+
+Keys are shaped `<plugin>@<marketplace>`; only the plugin half is compared, so
+renaming a marketplace cannot break detection.
+
+### How the job status is resolved
+
+The workspace is resolved with `git rev-parse --show-toplevel`; with no git repo
+it falls back to `workspace.project_dir` — not to the cwd, because then
+descending into a subdirectory would change the workspace identity and the state
+would appear to vanish. With a git repo the two coincide.
+
+`telltales` then reads:
+
+```
+~/.claude/plugins/data/<plugin>/state/<slug>-<sha256[:16]>/state.json
+```
+
+replicating `resolveStateDir` from the plugins. **Both** the slug and the hash
+derive from the canonical (`realpath`) form of the workspace root — deriving one
+from each yields two different directories for the same workspace whenever a
+symlink is involved.
+
+## `handoff`
+
+The kit persists session context into a `HANDOFF.md` at the project root,
+reinjected by a `SessionStart` hook. This section warns when that file has
+stopped representing the session.
+
+| Colour | State | Meaning |
+|---|---|---|
+| `bright_black` | `absent` | Kit not installed in this project |
+| `white` | `unregistered` | Installed, but its hooks are not registered — it reinjects nothing |
+| `cyan` | `fresh` | Active and current (mark under 45 minutes old) |
+| `bold yellow` | `stale` | Active but **old** — time to run `/handoff` |
+| `bold red` | `missing` | Active with no `HANDOFF.md` — context is being lost |
+| `bold red` | `unreadable` | Mark absent, malformed, or in the future |
+
+**Installing and activating are separate axes**, and the section distinguishes
+them: the scripts in `.claude/hooks/` decide grey vs. the rest, and their
+registration decides white vs. the rest.
+
+Registration is validated **by content** — the registered command has to name
+`load_handoff.py` / `precompact_check.py` — not by the mere presence of the
+event key: other plugins register their own `SessionStart` too. Both
+`settings.local.json` and `settings.json` are read.
+
+Age comes from the mark **declared in the body**
+(`_Last updated: YYYY-MM-DD HH:MM_` or `_Última actualización: …_`, searched in
+the first 30 lines), never from the mtime: that is what the kit itself does, and
+it stops a `touch` from passing a stale handoff off as fresh. A mark in the
+future describes no age at all — it betrays a skewed clock or a hand edit — and
+counts as unreadable.
+
+> `HANDOFF_TIMESTAMP_RE` and `HANDOFF_STALE_MINUTES` mirror the kit's
+> `precompact_check.py`. If they change there, they change here.
+
+## Bars (`ctx`, `5h`, `7d`)
+
+| Fill | Colour |
+|---|---|
+| `< 40%` | `green` |
+| `40–59%` | `yellow` |
+| `≥ 60%` | `red` |
+
+Filled and empty use **different glyphs** (`━` and `╌`), so the fill level stays
+readable under `NO_COLOR`, in high-contrast themes, and when the line is copied
+as plain text. A same-glyph bar reads as 100% full in all three cases.
+
+## `skills:G L +P`
+
+Each counter is `cyan` when non-zero and `dim` when zero — a zero should recede,
+not compete for attention.
+
+## Verifying colours by hand
+
+Colours do not survive a plain-text copy. To check them, look at the ANSI codes:
+
+```bash
+python3 examples/render.py examples/payloads/full.json \
+  | cat -v | grep -oE '\^\[\[[0-9;]+m(codex|kimi|handoff)'
+```
+
+To sweep every state without depending on what is on disk, see
+`examples/render.py --sweep`.

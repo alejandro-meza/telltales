@@ -1,0 +1,21 @@
+# telltales — section configuration
+#
+# Lookup order (first hit wins):
+#   1. $TELLTALES_CONFIG
+#   2. ~/.claude/telltales.yaml
+#   3. telltales.yaml next to the script
+#
+# Only the `sections:` key is read; anything else is ignored. Omitting a
+# section leaves it enabled. The three rig sections always scope to the current
+# project — there is no global mode.
+
+sections:
+  prompt: true       # user@host:cwd
+  model: true        # active Claude model
+  context: true      # context window bar
+  rate_limits: true  # 5h / 7d rate limit bars
+  codex: true        # codex delegation plugin — last job state, by colour
+  kimi: true         # kimi delegation plugin — last job state, by colour
+  handoff: true      # HANDOFF kit state in this project, by colour
+  skills: true       # skill counter: G(lobal) L(ocal) +Plugins
+  duration: true     # current session duration

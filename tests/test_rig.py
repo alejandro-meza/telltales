@@ -1,0 +1,146 @@
+"""Plugin enablement, workspace identity and the skills counter — the three
+things that must key off `project_dir` rather than the cwd.
+"""
+
+from __future__ import annotations
+
+import json
+
+from .conftest import payload, write_json
+
+# ── enablement chain ──────────────────────────────────────────────────────────
+
+
+def test_project_settings_override_global(tt, isolated_home, project):
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"codex@mp": True}})
+    write_json(project / ".claude" / "settings.json", {"enabledPlugins": {"codex@mp": False}})
+    assert tt.is_plugin_enabled(str(project), "codex") is False
+
+
+def test_project_can_enable_what_the_global_does_not(tt, isolated_home, project):
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
+    write_json(project / ".claude" / "settings.json", {"enabledPlugins": {"kimi@mp": True}})
+    assert tt.is_plugin_enabled(str(project), "kimi") is True
+
+
+def test_marketplace_can_be_renamed_without_breaking_detection(tt, isolated_home, project):
+    write_json(
+        isolated_home / ".claude" / "settings.json",
+        {"enabledPlugins": {"codex@some-brand-new-marketplace": True}},
+    )
+    assert tt.is_plugin_enabled(str(project), "codex") is True
+
+
+def test_malformed_settings_are_skipped_not_fatal(tt, isolated_home, project):
+    (isolated_home / ".claude" / "settings.json").write_text("{ not json", encoding="utf-8")
+    write_json(project / ".claude" / "settings.json", {"enabledPlugins": {"codex@mp": True}})
+    assert tt.is_plugin_enabled(str(project), "codex") is True
+
+
+# ── workspace identity ────────────────────────────────────────────────────────
+
+
+def test_state_dir_is_stable_across_symlinked_paths(tt, tmp_path):
+    """Slug and hash must both derive from the canonical path."""
+    real = tmp_path / "real" / "my-repo"
+    real.mkdir(parents=True)
+    link = tmp_path / "alias"
+    link.symlink_to(real)
+
+    import os
+
+    assert tt.state_dir_name(os.path.realpath(link)) == tt.state_dir_name(str(real))
+
+
+def test_state_dir_slug_is_filesystem_safe(tt):
+    assert " " not in tt.state_dir_name("/tmp/my project (v2)")
+    assert tt.state_dir_name("/").startswith("workspace-")
+
+
+def test_workspace_root_falls_back_to_project_dir_not_cwd(tt, tmp_path):
+    """Without a git repo, descending into a subdirectory must not change the
+    workspace identity."""
+    root = tmp_path / "no-git"
+    (root / "sub" / "deep").mkdir(parents=True)
+    data = {"cwd": str(root / "sub" / "deep"), "workspace": {"project_dir": str(root)}}
+    assert tt.workspace_root(data) == tt.workspace_root(
+        {"cwd": str(root), "workspace": {"project_dir": str(root)}}
+    )
+
+
+# ── last job ──────────────────────────────────────────────────────────────────
+
+
+def _state_file(tt, home, data_dir, data):
+    root = home / ".claude" / "plugins" / "data" / data_dir / "state"
+    path = root / tt.state_dir_name(tt.workspace_root(data)) / "state.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def test_newest_job_wins_regardless_of_array_order(tt, isolated_home, tmp_path):
+    data = {"cwd": str(tmp_path), "workspace": {"project_dir": str(tmp_path)}}
+    _state_file(tt, isolated_home, "codex-openai-codex", data).write_text(
+        json.dumps(
+            {
+                "jobs": [
+                    {"status": "failed", "createdAt": "2020-01-01T00:00:00Z"},
+                    {"status": "completed", "createdAt": "2026-08-12T10:00:00Z"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert tt.latest_job_status("codex-openai-codex", data) == "completed"
+
+
+def test_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_path):
+    data = {"cwd": str(tmp_path), "workspace": {"project_dir": str(tmp_path)}}
+    _state_file(tt, isolated_home, "codex-openai-codex", data).write_text(
+        json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
+    )
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
+    assert str(tt.render_delegation("codex", data).style) == tt.STYLE_DISABLED
+
+
+def test_unknown_status_is_visibly_unknown(tt, isolated_home, tmp_path):
+    """A status this version does not know must not degrade into idle."""
+    data = {"cwd": str(tmp_path), "workspace": {"project_dir": str(tmp_path)}}
+    _state_file(tt, isolated_home, "codex-openai-codex", data).write_text(
+        json.dumps({"jobs": [{"status": "timed_out"}]}), encoding="utf-8"
+    )
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"codex@mp": True}})
+    style = str(tt.render_delegation("codex", data).style)
+    assert style == tt.STYLE_UNKNOWN
+    assert style != tt.STYLE_IDLE
+
+
+# ── skills ────────────────────────────────────────────────────────────────────
+
+
+def test_local_skills_survive_descending_into_a_subdirectory(tt, isolated_home, project):
+    skill = project / ".claude" / "skills" / "one" / "SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("x", encoding="utf-8")
+    (project / "sub" / "deep").mkdir(parents=True)
+
+    at_root = tt.render_skills(
+        payload(cwd=str(project), workspace={"project_dir": str(project)}), tt.DEFAULTS
+    ).plain
+    in_sub = tt.render_skills(
+        payload(cwd=str(project / "sub" / "deep"), workspace={"project_dir": str(project)}),
+        tt.DEFAULTS,
+    ).plain
+    assert at_root == in_sub == "skills:G0 L1 +0"
+
+
+def test_disabled_plugins_do_not_contribute_skills(tt, isolated_home, project):
+    install = isolated_home / "plugins" / "ghost" / "skills" / "a"
+    install.mkdir(parents=True)
+    (install / "SKILL.md").write_text("x", encoding="utf-8")
+    write_json(
+        isolated_home / ".claude" / "plugins" / "installed_plugins.json",
+        {"plugins": {"ghost@mp": [{"installPath": str(install.parent.parent)}]}},
+    )
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"ghost@mp": False}})
+    assert tt.plugin_skill_dirs(str(project)) == []

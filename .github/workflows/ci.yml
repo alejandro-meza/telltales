@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      # ruff is pinned in the dev extra: the formatter's output changes between
+      # releases, so a floating install makes CI disagree with the working tree.
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+
+  no-yaml:
+    name: runs without pyyaml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install rich
+      - name: renders with defaults when pyyaml is absent
+        run: |
+          echo '{"cwd":"/tmp","model":{"display_name":"Claude Opus 5"}}' \
+            | python3 telltales.py | grep -q "Opus 5"
+
+  never-tracebacks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install rich pyyaml
+      - name: hostile stdin must exit 0 and print no stack trace
+        run: |
+          set -u
+          for payload in '' 'not json' '[]' 'null' '{"cwd":' '{"workspace":"nope"}'; do
+            out=$(printf '%s' "$payload" | python3 telltales.py 2>&1) || {
+              echo "non-zero exit for: $payload"; exit 1;
+            }
+            case "$out" in *Traceback*) echo "traceback for: $payload"; exit 1;; esac
+          done

@@ -1,0 +1,155 @@
+<div align="center">
+
+# telltales
+
+**Una statusline de Claude Code para el andamiaje de tu proyecto.**
+
+Plugins de delegación, frescura del handoff y qué skills están *realmente* cargadas.
+El estado vive en el color, no en el ancho.
+
+[English](README.md) · [Contrato de colores](docs/colors.md) · [Notas de diseño](docs/design.md)
+
+</div>
+
+---
+
+```
+dev@laptop:~/work/api | Opus 5 | ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 165k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 18% 7d:╌╌╌╌╌╌╌╌╌╌╌╌ 1% | codex | kimi | handoff | skills:G0 L2 +6 | ⏱ 8m
+```
+
+## Por qué otra más
+
+Hay unas 70 statuslines para Claude Code. Todas responden la misma pregunta:
+**¿cómo va esta sesión?** — tokens, costo, rate limits, rama de git, modelo,
+duración.
+
+`telltales` responde otra: **¿está bien armado el andamiaje de este proyecto?**
+
+- ¿Están habilitados *acá* los plugins de delegación, y qué hizo su último job?
+- ¿El kit de persistencia de contexto está emplazado, registrado y todavía
+  fresco — o está por entregarte un `HANDOFF.md` viejo?
+- ¿Cuántas skills están genuinamente cargadas, y no simplemente tiradas en el
+  cache de plugins?
+
+Nada de eso viene en el JSON de la sesión. Se infiere de la cadena de settings,
+de los directorios de datos de los plugins y del árbol del proyecto — de la misma
+forma en que los resuelve el propio Claude Code.
+
+## Qué es un *tell-tale*
+
+> *Un indicador de mal funcionamiento o de operación de un sistema, señalado
+> mediante una luz, símbolo o leyenda binaria (encendido/apagado).* — FMVSS 101
+
+Es el diseño en una oración. Las secciones `codex`, `kimi` y `handoff` imprimen
+**solo su nombre**. Sin íconos, sin tipo de job, sin contadores. Todo el estado
+es el color, siguiendo la convención del tablero: rojo es pará, ámbar es
+atendelo, gris es que el sistema no está instalado.
+
+El ancho de terminal es el recurso más escaso de la línea. Un tell-tale cuesta
+seis caracteres y transporta seis estados.
+
+## Instalación
+
+```bash
+pip install rich          # requerido
+pip install pyyaml        # opcional: sin él, todas las secciones quedan activas
+```
+
+Poné `telltales.py` donde quieras y apuntá Claude Code al script en
+`~/.claude/settings.json`:
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "python3 /ruta/a/telltales.py"
+  }
+}
+```
+
+La configuración se busca en este orden, gana la primera que exista:
+
+1. `$TELLTALES_CONFIG`
+2. `~/.claude/telltales.yaml`
+3. `telltales.yaml` al lado del script
+
+## Secciones
+
+| Sección | Muestra |
+|---|---|
+| `user@host:cwd` | Estilo PS1, `$HOME` abreviado a `~` |
+| `Opus 5` | Modelo activo, sin el prefijo `Claude` |
+| `ctx:━━╌ N% · Nk` | Contexto usado. El `· Nk` solo si el payload trae `current_usage` |
+| `5h:━━╌ N% 7d:━━╌ N%` | Rate limits — solo en suscripciones Pro/Max |
+| `codex` | Plugin de delegación: si está habilitado acá, y su último job — todo por color |
+| `kimi` | Ídem |
+| `handoff` | Estado del kit de persistencia de contexto en este proyecto, por color |
+| `skills:G0 L2 +6` | Contador de skills: **G**lobales, **L**ocales, **+**Plugins |
+| `⏱ 8m` | Duración de la sesión, desde el primer timestamp del transcript |
+
+Una sección desactivada, o que no tenga nada que decir, no deja separadores
+sobrantes.
+
+Los colores están documentados completos en **[docs/colors.md](docs/colors.md)**
+— ese archivo es el contrato, y es contra lo que asertan los tests.
+
+## Configuración
+
+```yaml
+sections:
+  prompt: true
+  model: true
+  context: true
+  rate_limits: true
+  codex: true
+  kimi: true
+  handoff: true
+  skills: true
+  duration: true
+```
+
+Solo se lee la clave `sections:`; cualquier otra se ignora. Las tres secciones
+de andamiaje filtran siempre por el proyecto actual — no hay modo global.
+
+## Compromisos de diseño
+
+Son los invariantes que la suite de tests existe para proteger:
+
+1. **Nunca tirar traceback.** Stdin mal formado, un `state.json` corrupto, un
+   `$HOME` ausente — la línea se renderiza o queda vacía. Jamás vuelca un stack
+   trace en la terminal.
+2. **El proyecto es `project_dir`, no el cwd.** Bajar a un subdirectorio no
+   puede hacer que las skills, los plugins o el handoff parezcan desaparecer.
+3. **La barra es legible sin color.** Lleno y vacío usan glifos distintos, así
+   que `NO_COLOR`, los temas de alto contraste y el copiar/pegar sobreviven.
+4. **Lo declarado le gana a lo inferido.** La antigüedad del handoff sale de la
+   marca escrita en el cuerpo, nunca del mtime — un `touch` no puede volver
+   fresco a un handoff viejo.
+5. **Lo desconocido se ve.** Un estado de job que esta versión no reconoce tiene
+   su propio color en vez de degradarse en silencio a idle.
+
+## Desarrollo
+
+```bash
+pip install -e ".[dev]"
+pytest
+ruff check .
+```
+
+Renderizar un fixture sin sesión viva:
+
+```bash
+python3 examples/render.py examples/payloads/full.json
+```
+
+## Límite conocido
+
+Los plugins de delegación resuelven su raíz de estado desde `CODEX_PLUGIN_DATA` /
+`KIMI_PLUGIN_DATA`, que exportan sus hooks `SessionStart`. Un job que corre sin
+esas variables cae en un fallback de directorio temporal que `telltales` no ve:
+la sección queda en idle aunque el job haya terminado bien. Ver
+[docs/integrations/delegation-plugins.md](docs/integrations/delegation-plugins.md).
+
+## Licencia
+
+MIT © Alejandro Meza

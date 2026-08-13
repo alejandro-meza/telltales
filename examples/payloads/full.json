@@ -1,0 +1,20 @@
+{
+  "cwd": "/home/dev/work/api",
+  "workspace": { "project_dir": "/home/dev/work/api" },
+  "model": { "id": "claude-opus-5", "display_name": "Claude Opus 5" },
+  "context_window": {
+    "used_percentage": 17,
+    "context_window_size": 1000000,
+    "current_usage": {
+      "input_tokens": 12000,
+      "output_tokens": 3000,
+      "cache_creation_input_tokens": 20000,
+      "cache_read_input_tokens": 130000
+    }
+  },
+  "rate_limits": {
+    "five_hour": { "used_percentage": 18 },
+    "seven_day": { "used_percentage": 1 }
+  },
+  "transcript_path": "/nonexistent/transcript.jsonl"
+}
