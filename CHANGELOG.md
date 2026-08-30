@@ -6,7 +6,7 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.1.0] — unreleased
+## [0.1.0] — 2026-08-30
 
 First public release. Renamed from an internal `statusline.py`; the sections and
 the colour vocabulary are carried over, everything below is new or fixed.
@@ -60,3 +60,6 @@ the colour vocabulary are carried over, everything below is new or fixed.
   `Claude Opus 5` as `Claude`) and covered four of nine sections. The
   dependency-free variant is a goal for the Python script itself, tracked
   against the Rich removal.
+
+[Unreleased]: https://github.com/alejandro-meza/telltales/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/alejandro-meza/telltales/releases/tag/v0.1.0
