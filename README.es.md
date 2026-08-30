@@ -67,11 +67,18 @@ Poné `telltales.py` donde quieras y apuntá Claude Code al script en
 }
 ```
 
-La configuración se busca en este orden, gana la primera que exista:
+La configuración se lee en capas, de menor a mayor prioridad. Cada capa pisa
+solo las claves que declara, así un proyecto que apaga una sección conserva tus
+preferencias globales para las otras ocho:
 
-1. `$TELLTALES_CONFIG`
-2. `~/.claude/telltales.yaml`
-3. `telltales.yaml` al lado del script
+1. `telltales.yaml` al lado del script
+2. `~/.claude/telltales.yaml` — tus preferencias globales
+3. `<proyecto>/.claude/telltales.yaml` — solo este proyecto
+4. `$TELLTALES_CONFIG` — override explícito, por encima de todo
+
+La capa de proyecto se ancla en `project_dir`, como toda sección con alcance de
+proyecto: bajar a un subdirectorio no cambia qué archivo aplica. Una capa
+ausente, malformada o de más de 64 KB se omite en lugar de ser fatal.
 
 ## Secciones
 

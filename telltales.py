@@ -53,16 +53,33 @@ DEFAULTS: dict = {
     },
 }
 
-#: Config lookup order, first hit wins. The script is a single file that may be
-#: dropped anywhere, so it must not assume the config is its sibling.
+#: Config layers, lowest priority first. Each layer overrides only the keys it
+#: declares, so a project that turns one section off keeps the user's global
+#: preferences for the other eight. This is the same shape as `SETTINGS_CHAIN`
+#: below, and it is merged the same way — telltales resolves its own config
+#: exactly as it resolves Claude Code's.
+#:
+#: The script is a single file that may be dropped anywhere, so the sibling file
+#: is the bottom layer, not the primary location.
 CONFIG_ENV_VAR = "TELLTALES_CONFIG"
 
+CONFIG_REL = Path(".claude") / "telltales.yaml"
 
-def _config_candidates() -> list[Path]:
+#: A config file is nine booleans. Anything larger is not one, and the project
+#: layer is read from a tree that is not trusted merely because it is open in
+#: the editor. The cap bounds what a clone can make the render path parse.
+MAX_CONFIG_BYTES = 64 * 1024
+
+
+def _config_candidates(project_dir: str | None = None) -> list[Path]:
+    """Lowest priority first."""
+    paths = [Path(__file__).resolve().parent / "telltales.yaml"]
+    paths.append(Path.home() / CONFIG_REL)
+    if project_dir:
+        paths.append(Path(project_dir) / CONFIG_REL)
     override = os.environ.get(CONFIG_ENV_VAR)
-    paths = [Path(override)] if override else []
-    paths.append(Path.home() / ".claude" / "telltales.yaml")
-    paths.append(Path(__file__).resolve().parent / "telltales.yaml")
+    if override:
+        paths.append(Path(override))
     return paths
 
 
@@ -76,19 +93,32 @@ def _deep_merge(base: dict, override: dict) -> dict:
     return result
 
 
-def load_config() -> dict:
+def _read_config(path: Path) -> dict | None:
+    """One layer, or None when there is nothing usable at `path`.
+
+    Only ever reached with `yaml` imported — `load_config` guards on `_YAML_OK`.
+    A layer that is missing, oversized, unreadable or malformed is skipped
+    rather than fatal: one bad project file must not cost the user the line.
+    """
+    try:
+        if path.stat().st_size > MAX_CONFIG_BYTES:
+            return None
+        with path.open() as f:
+            loaded = yaml.safe_load(f)
+    except (OSError, ValueError, yaml.YAMLError):
+        return None
+    return loaded if isinstance(loaded, dict) else None
+
+
+def load_config(project_dir: str | None = None) -> dict:
     if not _YAML_OK:
         return DEFAULTS
-    for path in _config_candidates():
-        try:
-            with path.open() as f:
-                user = yaml.safe_load(f) or {}
-        except (OSError, ValueError):
-            continue
-        if not isinstance(user, dict):
-            return DEFAULTS
-        return _deep_merge(DEFAULTS, user)
-    return DEFAULTS
+    cfg = DEFAULTS
+    for path in _config_candidates(project_dir):
+        layer = _read_config(path)
+        if layer:
+            cfg = _deep_merge(cfg, layer)
+    return cfg
 
 
 def enabled_sections(cfg: dict) -> dict:
@@ -181,7 +211,12 @@ def session_paths(data: dict) -> tuple[str, str]:
     into a subdirectory. Every section that answers "what is true of this
     project" must key off it, never off the cwd.
     """
-    workspace = data.get("workspace") or {}
+    workspace = data.get("workspace")
+    if not isinstance(workspace, dict):
+        # `main()` resolves the config through this, outside the per-section
+        # guard: a payload with a non-dict `workspace` must cost a field, not
+        # the whole line.
+        workspace = {}
     cwd = data.get("cwd") or workspace.get("current_dir") or "."
     project_dir = workspace.get("project_dir") or cwd
     return cwd, project_dir
@@ -701,7 +736,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        emit(build_line(data, load_config()))
+        _, project_dir = session_paths(data)
+        emit(build_line(data, load_config(project_dir)))
     except Exception:
         return 0
     return 0

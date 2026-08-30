@@ -1,9 +1,12 @@
 # telltales — section configuration
 #
-# Lookup order (first hit wins):
-#   1. $TELLTALES_CONFIG
-#   2. ~/.claude/telltales.yaml
-#   3. telltales.yaml next to the script
+# Layers, lowest priority first. Each layer overrides only the keys it
+# declares, so a project that turns one section off keeps your global
+# preferences for the other eight.
+#   1. telltales.yaml next to the script   (this file)
+#   2. ~/.claude/telltales.yaml            (your global preferences)
+#   3. <project>/.claude/telltales.yaml    (this project only)
+#   4. $TELLTALES_CONFIG                   (explicit override)
 #
 # Only the `sections:` key is read; anything else is ignored. Omitting a
 # section leaves it enabled. The three rig sections always scope to the current

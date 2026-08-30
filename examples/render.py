@@ -75,7 +75,10 @@ def main() -> int:
         parser.error("give a payload path, or --sweep")
 
     data = json.loads(Path(args.payload).read_text(encoding="utf-8"))
-    line = tt.build_line(data, tt.load_config())
+    # Resolve the config exactly as `main()` does, so a fixture pointing at a
+    # project with its own `.claude/telltales.yaml` renders like the real thing.
+    _, project_dir = tt.session_paths(data)
+    line = tt.build_line(data, tt.load_config(project_dir))
 
     if args.ansi:
         from rich.console import Console

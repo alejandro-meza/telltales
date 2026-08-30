@@ -48,3 +48,18 @@ def test_sections_key_present_but_empty(tt):
     """`sections:` with nothing under it parses to None, not {}."""
     assert tt.enabled_sections({"sections": None}) == {}
     assert tt.build_line(payload(), {"sections": None}).plain != ""
+
+
+def test_a_non_dict_workspace_costs_a_field_not_the_line(tt, monkeypatch, capsys):
+    """`main()` resolves the config through `session_paths`, outside the
+    per-section guard — a malformed `workspace` must not blank everything."""
+    monkeypatch.setattr(
+        "sys.stdin",
+        io.StringIO('{"workspace":"nope","cwd":"/tmp","model":{"display_name":"Claude Opus 5"}}'),
+    )
+    assert tt.main([]) == 0
+    assert "Opus 5" in capsys.readouterr().out
+
+
+def test_session_paths_tolerates_a_non_dict_workspace(tt):
+    assert tt.session_paths({"workspace": "nope", "cwd": "/tmp"}) == ("/tmp", "/tmp")

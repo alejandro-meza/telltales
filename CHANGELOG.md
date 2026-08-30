@@ -6,6 +6,32 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Project-scoped configuration: `<project>/.claude/telltales.yaml`, resolved
+  from `project_dir` like every other project-scoped section, so descending
+  into a subdirectory does not change which file applies.
+- A 64 KB cap on any config layer. The project layer is read from a tree that
+  is not trusted merely because it is open in the editor.
+
+### Changed
+
+- **Breaking.** Configuration is read in layers rather than first-hit-wins.
+  Each layer overrides only the keys it declares, so a project that turns one
+  section off keeps the user's global preferences for the other eight. Order,
+  lowest priority first: sibling file, `~/.claude/telltales.yaml`, the project
+  file, `$TELLTALES_CONFIG`. Previously the first readable file replaced the
+  configuration wholesale and the rest fell back to the built-in defaults.
+
+### Fixed
+
+- A malformed config file is skipped instead of blanking the line. YAML parse
+  errors are not `ValueError`, so they escaped the per-file guard and were
+  caught only by the outer never-traceback net in `main()`.
+- A payload whose `workspace` is not an object costs the fields that need it,
+  not the whole line. Resolving the config moved `session_paths` into `main()`,
+  outside the per-section guard, so it now tolerates the malformed shape.
+
 ## [0.1.0] — 2026-08-30
 
 First public release. Renamed from an internal `statusline.py`; the sections and

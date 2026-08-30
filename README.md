@@ -70,11 +70,19 @@ Drop `telltales.py` anywhere and point Claude Code at it in
 }
 ```
 
-Configuration is looked up in this order, first hit wins:
+Configuration is read in layers, lowest priority first. Each layer overrides
+only the keys it declares, so a project that turns one section off keeps your
+global preferences for the other eight:
 
-1. `$TELLTALES_CONFIG`
-2. `~/.claude/telltales.yaml`
-3. `telltales.yaml` next to the script
+1. `telltales.yaml` next to the script
+2. `~/.claude/telltales.yaml` — your global preferences
+3. `<project>/.claude/telltales.yaml` — this project only
+4. `$TELLTALES_CONFIG` — an explicit override, above everything
+
+The project layer keys off `project_dir`, like every other project-scoped
+section: descending into a subdirectory does not change which file applies. A
+layer that is missing, malformed or larger than 64 KB is skipped rather than
+fatal.
 
 ## Sections
 
