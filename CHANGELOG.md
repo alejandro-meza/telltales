@@ -8,6 +8,22 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A management CLI: `telltales`, in the `telltales_cli` package. `status` (with
+  `--json` and exit codes per scenario), `enable`/`disable` scoped to the
+  project or `--global`, `config path`/`config show`, `install`/`uninstall`,
+  and an interactive menu when invoked with no subcommand. `--plain` drops
+  colour and interactivity for agents.
+- `status` names the layer that decided each section — the one question the
+  rendered line cannot answer. Toggling a section that a higher layer overrides
+  now warns instead of appearing to succeed.
+- The config is edited with ruamel.yaml in round-trip mode, so the inline
+  comments documenting each section survive a write.
+- `install` writes `settings.json` atomically (temp file, `fsync`,
+  `os.replace`), touches only the `statusLine` key, preserves the file's mode,
+  is idempotent, and refuses to replace a `statusLine` that is not ours without
+  `--force`. `uninstall` leaves a foreign entry alone.
+- An ASCII logo shown by the interactive menu, generated from pyfiglet and
+  versioned as `telltales_cli/resources/telltales-logo.txt`.
 - Project-scoped configuration: `<project>/.claude/telltales.yaml`, resolved
   from `project_dir` like every other project-scoped section, so descending
   into a subdirectory does not change which file applies.
@@ -16,6 +32,13 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Breaking.** The `telltales` entry point is now the management CLI
+  (`telltales_cli.cli:app`), not the statusline. Claude Code invokes the
+  statusline as `python3 /path/to/telltales.py`, which is what the README has
+  always documented and what `telltales install` writes.
+- The wheel ships the `telltales_cli` package alongside `telltales.py`, and the
+  package now depends on typer, questionary and ruamel.yaml. `telltales.py`
+  imports none of them: dropped on its own it still needs only rich.
 - **Breaking.** Configuration is read in layers rather than first-hit-wins.
   Each layer overrides only the keys it declares, so a project that turns one
   section off keeps the user's global preferences for the other eight. Order,

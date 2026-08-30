@@ -121,6 +121,57 @@ sections:
 Only the `sections:` key is read; anything else is ignored. The three rig
 sections always scope to the current project — there is no global mode.
 
+## The `telltales` command
+
+Installing the package gives you a management CLI. It is a separate module: the
+statusline never imports it, so the render path stays as cheap as it was.
+
+```bash
+pip install -e .        # brings typer, questionary and ruamel.yaml
+telltales               # no subcommand: the interactive menu
+```
+
+| Command | Does |
+|---|---|
+| `telltales status` | Every section, its state, and **which layer decided it** |
+| `telltales enable <section>` | Turn a section on — the project layer, or `--global` |
+| `telltales disable <section>` | The same, off |
+| `telltales config path` | The four layers in priority order, and which exist |
+| `telltales config show` | The effective configuration, after merging |
+| `telltales install` | Register the statusline in `settings.json` |
+| `telltales uninstall` | Remove the registration, if it is ours |
+
+`status` answers the question the line itself cannot: a section can be off
+because of a project file you forgot about, and nothing in the rendered output
+says so. It also reports through its exit code — `0` registered, `3` not
+registered, `4` no pyyaml — so a script can branch without parsing anything.
+
+Toggling a section that a higher layer overrides tells you so instead of
+silently doing nothing:
+
+```
+$ telltales disable codex
+✓ codex → off  (project: /work/api/.claude/telltales.yaml)
+! but codex still renders on: the $TELLTALES_CONFIG layer overrides this one.
+```
+
+Writes are conservative by design:
+
+- **Comments survive.** The config is edited with ruamel.yaml in round-trip
+  mode; a PyYAML `safe_load`/`dump` cycle would delete every inline comment the
+  shipped file uses to explain its own sections.
+- **`install` and `uninstall` are dry runs** until you pass `--write`.
+- **A `statusLine` that is not ours is never touched.** `install` refuses and
+  prints what is already there; `--force` is the only way past it. `uninstall`
+  leaves a foreign entry alone.
+- **`settings.json` is written atomically** — temp file, `fsync`, `os.replace` —
+  and only the `statusLine` key changes. Everything else in the document is
+  preserved, along with the file's mode.
+
+`--plain` drops colour and the interactive menu, for agents and for terminals
+that mangle either. `status` and `config show` take `--json`.
+
+
 ## Design commitments
 
 These are the invariants the test suite exists to protect:

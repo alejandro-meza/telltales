@@ -1,0 +1,140 @@
+"""Registering the statusline in Claude Code's `settings.json`.
+
+This is the only thing the CLI writes outside its own config, so it is the only
+place that can damage something the user did not hand us. The rules, borrowed
+from the handoff kit's installer:
+
+- touch the `statusLine` key and nothing else, preserving the rest of the
+  document byte-for-byte where JSON allows;
+- write atomically (temp file, fsync, `os.replace`) so an interrupted run
+  cannot leave a truncated `settings.json` behind;
+- never remove a `statusLine` that is not ours;
+- compare before writing, so a no-op run performs no I/O at all.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+from pathlib import Path
+
+import telltales
+
+PROJECT_SETTINGS_REL = Path(".claude") / "settings.json"
+
+
+def home_settings() -> Path:
+    """Where Claude Code reads the user's settings.
+
+    Resolved on each call, not at import: `$HOME` can change under us, and a
+    constant bound at import time is invisible to anything that sets it later.
+    """
+    return Path.home() / ".claude" / "settings.json"
+
+
+STATUSLINE_KEY = "statusLine"
+
+
+def script_path() -> Path:
+    """The statusline this CLI installs — the `telltales.py` it imported."""
+    return Path(telltales.__file__).resolve()
+
+
+def command_for(script: Path | None = None) -> str:
+    return f"python3 {script or script_path()}"
+
+
+def desired_entry(script: Path | None = None) -> dict:
+    return {"type": "command", "command": command_for(script)}
+
+
+def settings_path(project_dir: str | None = None) -> Path:
+    return Path(project_dir) / PROJECT_SETTINGS_REL if project_dir else home_settings()
+
+
+def read_settings(path: Path) -> dict:
+    """The document, or `{}` when absent. A corrupt file raises — refusing to
+    write over something we cannot parse is safer than merging into a guess."""
+    if not path.exists():
+        return {}
+    text = path.read_text(encoding="utf-8")
+    if not text.strip():
+        return {}
+    doc = json.loads(text)
+    if not isinstance(doc, dict):
+        raise ValueError(f"{path} is not a JSON object")
+    return doc
+
+
+def is_ours(entry: object) -> bool:
+    """A `statusLine` that runs the telltales script — under any path."""
+    if not isinstance(entry, dict):
+        return False
+    command = entry.get("command")
+    return isinstance(command, str) and "telltales.py" in command
+
+
+def write_atomic(path: Path, doc: dict) -> None:
+    """Temp file in the same directory, fsync, then rename over the target."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".telltales-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(doc, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    # The rename is only durable once the directory entry is flushed too.
+    dir_fd = os.open(str(path.parent), os.O_RDONLY)
+    try:
+        os.fsync(dir_fd)
+    finally:
+        os.close(dir_fd)
+
+
+def plan_install(path: Path, script: Path | None = None) -> tuple[str, dict]:
+    """`(outcome, document)` without touching the disk.
+
+    Outcomes: `already`, `install`, `update`, `foreign`.
+    """
+    doc = read_settings(path)
+    current = doc.get(STATUSLINE_KEY)
+    wanted = desired_entry(script)
+
+    if current == wanted:
+        return "already", doc
+    if current is not None and not is_ours(current):
+        return "foreign", doc
+
+    doc = dict(doc)
+    doc[STATUSLINE_KEY] = wanted
+    return ("update" if current is not None else "install"), doc
+
+
+def plan_uninstall(path: Path) -> tuple[str, dict]:
+    """`(outcome, document)`. Outcomes: `absent`, `remove`, `foreign`."""
+    doc = read_settings(path)
+    current = doc.get(STATUSLINE_KEY)
+
+    if current is None:
+        return "absent", doc
+    if not is_ours(current):
+        return "foreign", doc
+
+    doc = dict(doc)
+    del doc[STATUSLINE_KEY]
+    return "remove", doc
+
+
+def registered(path: Path) -> bool:
+    try:
+        return is_ours(read_settings(path).get(STATUSLINE_KEY))
+    except (OSError, ValueError):
+        return False

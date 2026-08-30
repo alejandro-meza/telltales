@@ -1,0 +1,299 @@
+"""The management CLI: layer provenance, comment-preserving writes, and the
+rules that keep `settings.json` safe.
+
+The statusline's own guarantees are asserted elsewhere. What matters here is
+that the CLI never damages something the user did not hand it: a foreign
+`statusLine` survives, a commented config keeps its comments, and nothing is
+written without `--write`.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+pytest.importorskip("typer")
+pytest.importorskip("ruamel.yaml")
+
+from typer.testing import CliRunner
+
+from telltales_cli import config, settings
+from telltales_cli.cli import app
+
+runner = CliRunner()
+
+
+@pytest.fixture
+def commented_config(tmp_path):
+    """A project config carrying an inline comment on every section."""
+    path = tmp_path / "project" / ".claude" / "telltales.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        "# header comment\nsections:\n"
+        "  codex: true        # delegation plugin\n"
+        "  duration: true     # session duration\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+# ── config layers ─────────────────────────────────────────────────────────────
+
+
+def test_provenance_names_the_deciding_layer(tmp_path, isolated_home):
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    (isolated_home / ".claude" / "telltales.yaml").write_text("sections: {duration: false}\n")
+    (project / ".claude" / "telltales.yaml").write_text("sections: {codex: false}\n")
+
+    resolved = config.provenance(str(project))
+
+    assert resolved["codex"] == (False, "project")
+    assert resolved["duration"] == (False, "home")
+    assert resolved["handoff"][1] in ("default", "sibling")
+
+
+def test_set_section_preserves_comments(commented_config):
+    changed, previous = config.set_section(commented_config, "duration", False)
+    body = commented_config.read_text(encoding="utf-8")
+
+    assert changed is True
+    assert previous is True
+    assert "# header comment" in body
+    assert "# session duration" in body
+    assert "# delegation plugin" in body
+    assert "duration: false" in body
+
+
+def test_set_section_is_idempotent(commented_config):
+    assert config.set_section(commented_config, "codex", True) == (False, True)
+
+
+def test_set_section_creates_a_documented_file(tmp_path):
+    path = tmp_path / ".claude" / "telltales.yaml"
+    config.set_section(path, "kimi", False)
+    body = path.read_text(encoding="utf-8")
+
+    assert "kimi: false" in body
+    assert body.lstrip().startswith("#")  # explains itself to the next reader
+
+
+def test_set_section_rejects_an_unknown_name(tmp_path):
+    with pytest.raises(ValueError):
+        config.set_section(tmp_path / "c.yaml", "nope", True)
+
+
+# ── settings.json ─────────────────────────────────────────────────────────────
+
+
+def test_install_plan_outcomes(tmp_path):
+    path = tmp_path / "settings.json"
+    assert settings.plan_install(path)[0] == "install"
+
+    path.write_text(json.dumps({"statusLine": settings.desired_entry()}))
+    assert settings.plan_install(path)[0] == "already"
+
+    path.write_text(json.dumps({"statusLine": {"type": "command", "command": "python3 /x.py"}}))
+    assert settings.plan_install(path)[0] == "foreign"
+
+
+def test_a_foreign_statusline_survives_uninstall(tmp_path):
+    path = tmp_path / "settings.json"
+    foreign = {"type": "command", "command": "python3 /somebody/else.py"}
+    path.write_text(json.dumps({"statusLine": foreign}))
+
+    outcome, _ = settings.plan_uninstall(path)
+
+    assert outcome == "foreign"
+    assert json.loads(path.read_text())["statusLine"] == foreign
+
+
+def test_write_preserves_every_other_key(tmp_path):
+    path = tmp_path / "settings.json"
+    original = {"model": "opus", "hooks": {"SessionStart": []}, "permissions": {"allow": []}}
+    path.write_text(json.dumps(original))
+
+    _, doc = settings.plan_install(path)
+    settings.write_atomic(path, doc)
+    written = json.loads(path.read_text())
+
+    for key, value in original.items():
+        assert written[key] == value
+    assert written["statusLine"] == settings.desired_entry()
+
+
+def test_write_keeps_the_existing_mode(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text("{}")
+    path.chmod(0o640)
+    settings.write_atomic(path, {"a": 1})
+    assert path.stat().st_mode & 0o777 == 0o640
+
+
+def test_a_corrupt_settings_file_is_not_overwritten(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text("{ not json")
+    with pytest.raises(ValueError):
+        settings.plan_install(path)
+    assert path.read_text() == "{ not json"
+
+
+# ── command surface ───────────────────────────────────────────────────────────
+
+
+def test_version():
+    result = runner.invoke(app, ["--version"])
+    assert result.exit_code == 0
+    assert "telltales" in result.stdout
+
+
+def test_status_json_reports_sources(tmp_path, isolated_home):
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    (project / ".claude" / "telltales.yaml").write_text("sections: {codex: false}\n")
+
+    result = runner.invoke(app, ["status", "--json", "--project-path", str(project)])
+    payload = json.loads(result.stdout)
+
+    assert payload["sections"]["codex"] == {"enabled": False, "source": "project"}
+    assert payload["registered"] is False
+
+
+def test_disable_then_enable_round_trips(tmp_path, isolated_home):
+    project = tmp_path / "project"
+    project.mkdir()
+
+    assert runner.invoke(app, ["disable", "kimi", "--project-path", str(project)]).exit_code == 0
+    assert config.provenance(str(project))["kimi"] == (False, "project")
+
+    assert runner.invoke(app, ["enable", "kimi", "--project-path", str(project)]).exit_code == 0
+    assert config.provenance(str(project))["kimi"] == (True, "project")
+
+
+def test_an_unknown_section_is_rejected(tmp_path):
+    result = runner.invoke(app, ["enable", "nope", "--project-path", str(tmp_path)])
+    assert result.exit_code == 2
+    assert "unknown section" in result.stdout
+
+
+def test_toggling_a_shadowed_section_warns(tmp_path, isolated_home, monkeypatch):
+    """Writing the layer that loses is the mistake worth catching."""
+    project = tmp_path / "project"
+    project.mkdir()
+    override = tmp_path / "override.yaml"
+    override.write_text("sections: {codex: true}\n")
+    monkeypatch.setenv("TELLTALES_CONFIG", str(override))
+
+    result = runner.invoke(app, ["disable", "codex", "--project-path", str(project)])
+
+    assert result.exit_code == 0
+    assert "overrides this one" in result.stdout
+
+
+def test_install_writes_nothing_without_write(tmp_path):
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    path = project / ".claude" / "settings.json"
+    path.write_text("{}")
+
+    result = runner.invoke(app, ["install", "--project-path", str(project)])
+
+    assert result.exit_code == 0
+    assert "dry run" in result.stdout
+    assert path.read_text() == "{}"
+
+
+def test_install_refuses_a_foreign_statusline_without_force(tmp_path):
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    path = project / ".claude" / "settings.json"
+    path.write_text(json.dumps({"statusLine": {"type": "command", "command": "python3 /x.py"}}))
+
+    result = runner.invoke(app, ["install", "--project-path", str(project), "--write"])
+
+    assert result.exit_code == 1
+    assert "--force" in result.stdout
+    assert "/x.py" in path.read_text()
+
+
+# ── logo ──────────────────────────────────────────────────────────────────────
+
+
+def test_the_inline_fallback_matches_the_shipped_resource():
+    """The fallback is pasted tool output. A backslash at the end of an art line
+    is a line continuation in a non-raw string, which silently fuses two rows."""
+    from telltales_cli import logo
+
+    assert logo.display_logo() == logo._FALLBACK
+    lines = logo._FALLBACK.splitlines()
+    assert len(lines) == 6
+    assert len({len(line) for line in lines}) == 1  # padded to equal width
+
+
+def test_the_logo_is_coloured_by_segment_not_as_one_block():
+    """A single style over the whole block is the failure mode the gradient
+    exists to avoid."""
+    from telltales_cli import logo
+
+    text = logo.build_logo_text(logo.display_logo())
+    styles = {style for _, _, style in text.spans}
+
+    assert len(styles) == 3
+    assert {logo.PRIMARY, logo.SEPARATOR, logo.ACCENT} == styles
+
+
+# ── human-readable surfaces ───────────────────────────────────────────────────
+
+
+def test_status_names_the_layer_for_a_human(tmp_path, isolated_home):
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    (project / ".claude" / "telltales.yaml").write_text("sections: {codex: false}\n")
+
+    result = runner.invoke(app, ["--plain", "status", "--project-path", str(project)])
+
+    assert "codex" in result.stdout
+    assert "not registered" in result.stdout
+
+
+def test_install_write_registers_and_is_idempotent(tmp_path):
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    path = project / ".claude" / "settings.json"
+    path.write_text(json.dumps({"model": "opus"}))
+
+    first = runner.invoke(app, ["install", "--project-path", str(project), "--write"])
+    doc = json.loads(path.read_text())
+
+    assert first.exit_code == 0
+    assert doc["model"] == "opus"
+    assert doc["statusLine"] == settings.desired_entry()
+
+    second = runner.invoke(app, ["install", "--project-path", str(project), "--write"])
+    assert "already registered" in second.stdout
+
+
+def test_the_menu_falls_back_to_a_numbered_prompt(monkeypatch, capsys):
+    """Without a terminal, questionary would raise a cursor-position error."""
+    from telltales_cli import interactive
+
+    monkeypatch.setattr(interactive, "_interactive", lambda: False)
+    monkeypatch.setattr("builtins.input", lambda *_: "2")
+
+    choice = interactive._choose("pick", [("a", "first"), ("b", "second")])
+
+    assert choice == "b"
+    assert "1. first" in capsys.readouterr().out
+
+
+def test_the_menu_exits_cleanly_on_eof(monkeypatch):
+    from telltales_cli import interactive
+
+    monkeypatch.setattr(interactive, "_interactive", lambda: False)
+
+    def refuse(*_):
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", refuse)
+    assert interactive.menu(plain=True) == 0

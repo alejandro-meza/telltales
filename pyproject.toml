@@ -27,7 +27,16 @@ classifiers = [
     "Topic :: Software Development :: Build Tools",
     "Topic :: Utilities",
 ]
-dependencies = ["rich>=13.0"]
+dependencies = [
+    "rich>=13.0",
+    # The management CLI. `telltales.py` never imports these — it is dropped
+    # anywhere and needs only rich — but the installed `telltales` command does.
+    "typer>=0.9",
+    "questionary>=2.0",
+    # ruamel, not PyYAML: the config documents every section with an inline
+    # comment, and a safe_load/dump cycle would delete all of them.
+    "ruamel.yaml>=0.17",
+]
 
 [project.optional-dependencies]
 yaml = ["pyyaml>=6.0"]
@@ -39,12 +48,16 @@ Issues = "https://github.com/alejandro-meza/telltales/issues"
 Changelog = "https://github.com/alejandro-meza/telltales/blob/main/CHANGELOG.md"
 
 [project.scripts]
-telltales = "telltales:main"
+# The command is the management CLI. The statusline is invoked by Claude Code
+# as `python3 /path/to/telltales.py`, never through this entry point.
+telltales = "telltales_cli.cli:app"
 
 [tool.hatch.build.targets.wheel]
-# The shipped artifact is one file. The repo around it is tests and docs.
-only-include = ["telltales.py"]
+# The statusline is one file; the CLI is a package beside it. The repo around
+# them is tests and docs.
+only-include = ["telltales.py", "telltales_cli"]
 sources = ["."]
+
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -53,6 +66,8 @@ addopts = "-q --strict-markers"
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+# Local files
+extend-exclude = [".claude", ".codex"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
@@ -60,3 +75,6 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
+# The logo is padded to equal line width so the gradient stays aligned;
+# stripping the trailing spaces would break the art.
+"telltales_cli/logo.py" = ["W291", "W293"]
