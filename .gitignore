@@ -13,3 +13,7 @@ venv/
 
 # Scaffold tarball, not part of the source tree
 *.tar.gz
+
+# Local tool configuration
+.claude/
+.codex/
