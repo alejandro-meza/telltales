@@ -6,6 +6,8 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-09-03
+
 ### Added
 
 - A management CLI: `telltales`, in the `telltales_cli` package. `status` (with
@@ -110,5 +112,6 @@ the colour vocabulary are carried over, everything below is new or fixed.
   dependency-free variant is a goal for the Python script itself, tracked
   against the Rich removal.
 
-[Unreleased]: https://github.com/alejandro-meza/telltales/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/alejandro-meza/telltales/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/alejandro-meza/telltales/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/alejandro-meza/telltales/releases/tag/v0.1.0
