@@ -54,6 +54,33 @@ def test_provenance_names_the_deciding_layer(tmp_path, isolated_home):
     assert resolved["handoff"][1] in ("default", "sibling")
 
 
+def test_the_layers_survive_a_missing_pyyaml(tmp_path, isolated_home, monkeypatch):
+    """The CLI reads layers through `telltales._read_config`, not `load_config`.
+
+    `pyyaml` is installed with the distribution, but the statusline treats it as
+    optional and someone can always end up without it. When that happens the
+    CLI must degrade to defaults, the way the rendered line does — not abort
+    with a traceback the moment any config file exists on disk.
+    """
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    (isolated_home / ".claude" / "telltales.yaml").write_text("sections: {codex: false}\n")
+    (project / ".claude" / "telltales.yaml").write_text("sections: {duration: false}\n")
+    # `config.telltales` and not a fresh `import telltales`: conftest loads the
+    # statusline by path and puts *that* object in sys.modules, so the two are
+    # different modules and patching the wrong one silently does nothing.
+    monkeypatch.setattr(config.telltales, "_YAML_OK", False)
+    monkeypatch.delattr(config.telltales, "yaml", raising=False)
+
+    chain = config.layers(str(project))
+    assert [layer.sections for layer in chain] == [{}] * len(chain)
+    assert all(source == "default" for _value, source in config.provenance(str(project)).values())
+
+    result = runner.invoke(app, ["--plain", "status", "--project-path", str(project)])
+    assert result.exit_code == 4
+    assert "Traceback" not in result.output
+
+
 def test_set_section_preserves_comments(commented_config):
     changed, previous = config.set_section(commented_config, "duration", False)
     body = commented_config.read_text(encoding="utf-8")

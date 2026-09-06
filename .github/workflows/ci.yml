@@ -57,6 +57,29 @@ jobs:
           echo '{"cwd":"/tmp","model":{"display_name":"Claude Opus 5"}}' \
             | python3 telltales.py | grep -q "Opus 5"
 
+      # The statusline guards its own read behind `_YAML_OK`, but the CLI calls
+      # `_read_config` directly, so that guard never covered it. Until 0.2.2 the
+      # CLI raised a NameError out of its own `except` clause the moment any
+      # config file existed on disk — and `pipx`/`uv` installs had no pyyaml,
+      # so the crash was the default experience of the first `enable`.
+      - name: the CLI degrades to defaults instead of crashing
+        run: |
+          set -eu
+          pip install --quiet .
+          pip uninstall --quiet --yes pyyaml
+          mkdir -p ~/.claude
+          printf 'sections:\n  codex: false\n' > ~/.claude/telltales.yaml
+          cd /tmp
+          for cmd in "status" "enable codex" "config path"; do
+            out=$(telltales --plain $cmd 2>&1) || true
+            case "$out" in
+              *Traceback*|*NameError*)
+                echo "$out"
+                echo "::error::\`telltales $cmd\` crashed without pyyaml"; exit 1;;
+            esac
+          done
+          echo "no crash on status, enable or config path"
+
   never-tracebacks:
     runs-on: ubuntu-latest
     steps:

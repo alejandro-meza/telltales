@@ -140,3 +140,20 @@ def test_main_applies_the_project_layer(tt, layers, monkeypatch, capsys):
 
     assert tt.main([]) == 0
     assert "Opus 5" not in capsys.readouterr().out
+
+
+def test_read_config_survives_a_missing_pyyaml(tt, layers, monkeypatch):
+    """Without `yaml`, `_read_config` returns None — it must not raise.
+
+    The `except` clause names `yaml.YAMLError`, so before the guard the missing
+    import raised `NameError` *while handling* the original exception. Nothing
+    upstream can catch that: it comes out of the error handler itself.
+    """
+    layers["write"](layers["project"], {"sections": {"codex": False}})
+    monkeypatch.setattr(tt, "_YAML_OK", False)
+    # The flag alone is not the failure: `yaml` has to be genuinely gone from
+    # the module globals, which is what an install without pyyaml looks like.
+    monkeypatch.delattr(tt, "yaml", raising=False)
+
+    assert tt._read_config(layers["project"]) is None
+    assert tt.load_config(layers["project_dir"]) is tt.DEFAULTS

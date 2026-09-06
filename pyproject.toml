@@ -36,11 +36,18 @@ dependencies = [
     # ruamel, not PyYAML: the config documents every section with an inline
     # comment, and a safe_load/dump cycle would delete all of them.
     "ruamel.yaml>=0.17",
+    # PyYAML is what *reads* the layers, and it is a hard dependency of the
+    # distribution even though `telltales.py` treats it as optional. Both
+    # halves need it: the CLI to report provenance, and the statusline to see
+    # any layer at all. It resolves for the statusline too — the registered
+    # command runs the script out of this same site-packages, which Python
+    # puts on `sys.path`. Shipping it as an extra meant the default
+    # `pipx install` / `uv tool install` silently ignored every config file.
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
-yaml = ["pyyaml>=6.0"]
-dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff==0.16.2", "pyyaml>=6.0"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff==0.16.2"]
 
 [project.urls]
 Homepage = "https://github.com/alejandro-meza/telltales"

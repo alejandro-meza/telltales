@@ -96,10 +96,17 @@ def _deep_merge(base: dict, override: dict) -> dict:
 def _read_config(path: Path) -> dict | None:
     """One layer, or None when there is nothing usable at `path`.
 
-    Only ever reached with `yaml` imported — `load_config` guards on `_YAML_OK`.
     A layer that is missing, oversized, unreadable or malformed is skipped
     rather than fatal: one bad project file must not cost the user the line.
+
+    The `_YAML_OK` guard is here and not only in `load_config` because the
+    `except` clause below names `yaml.YAMLError`: without the import that line
+    raises `NameError` while handling another exception, and no caller can
+    catch what its own error handler raises. The management CLI reaches this
+    function directly, so a guard one level up is not enough.
     """
+    if not _YAML_OK:
+        return None
     try:
         if path.stat().st_size > MAX_CONFIG_BYTES:
             return None
