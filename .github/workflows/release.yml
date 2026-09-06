@@ -1,0 +1,145 @@
+name: Release
+
+# Two ways in:
+#   - pushing a `v*` tag publishes to PyPI;
+#   - running it by hand publishes to TestPyPI, so the pipeline can be
+#     rehearsed without burning a version number on the real index.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Where to publish"
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+
+permissions:
+  contents: read
+
+# Not `cancel-in-progress`: a release that is half-way through an upload is
+# worse than a release that runs twice.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: version agrees everywhere
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # The version lives in three places and nothing keeps them in step:
+      # `pyproject.toml`, `telltales.py:37`, and the tag being pushed. A
+      # mismatch is only visible once the artefact is on PyPI and immutable.
+      - name: pyproject, telltales.py and the tag must all agree
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, sys, tomllib
+
+          proj = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"]
+          match = re.search(r'^__version__ = "([^"]+)"', pathlib.Path("telltales.py").read_text(), re.M)
+          if match is None:
+              sys.exit("no __version__ found in telltales.py")
+          src = match.group(1)
+
+          problems = []
+          if proj != src:
+              problems.append(f"pyproject.toml says {proj}, telltales.py says {src}")
+          if os.environ.get("GITHUB_REF_TYPE") == "tag":
+              tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+              if tag != proj:
+                  problems.append(f"the tag says {tag}, pyproject.toml says {proj}")
+
+          if problems:
+              sys.exit("version mismatch:\n  " + "\n  ".join(problems))
+          print(f"version {proj} agrees everywhere")
+          PY
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build
+
+      # `only-include` in pyproject decides what lands in the wheel. Dropping
+      # either half is silent: the wheel builds, installs, and is useless.
+      - name: the wheel ships both halves
+        run: |
+          set -eu
+          names=$(python3 -m zipfile -l dist/*.whl)
+          echo "$names"
+          case "$names" in
+            *telltales.py*) ;;
+            *) echo "::error::telltales.py missing from the wheel"; exit 1;;
+          esac
+          case "$names" in
+            *telltales_cli/cli.py*) ;;
+            *) echo "::error::telltales_cli missing from the wheel"; exit 1;;
+          esac
+
+      # The registered statusline command is `python3 <site-packages>/telltales.py`,
+      # run by Claude Code under whatever interpreter it finds — not the venv's.
+      # That works only because Python puts the script's own directory on
+      # sys.path, so `rich` resolves from the site-packages it was installed
+      # into. It is the property the whole pipx/uv install story rests on, and
+      # nothing else in the suite would notice if it broke.
+      - name: the installed statusline runs under a foreign interpreter
+        run: |
+          set -eu
+          python3 -m venv /tmp/installed
+          /tmp/installed/bin/pip install --quiet dist/*.whl
+          python3 -m venv /tmp/bare
+          # Resolved from outside the checkout on purpose: run from the repo
+          # root, `import telltales` finds the source copy sitting in the cwd
+          # and this would smoke-test the wrong file.
+          script=$(cd /tmp && /tmp/installed/bin/python -c 'import telltales; print(telltales.__file__)')
+          out=$(echo '{"cwd":"/tmp","model":{"display_name":"Claude Opus 5"}}' \
+                | /tmp/bare/bin/python "$script")
+          echo "$out"
+          case "$out" in
+            *"Opus 5"*) ;;
+            *) echo "::error::the installed statusline did not render"; exit 1;;
+          esac
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      # Trusted publishing. There is no API token in this repository's secrets,
+      # and there should never be one: PyPI checks the OIDC claims instead
+      # (owner, repo, workflow filename). Those survive going public.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      # PEP 740 attestations are on by default and only work through trusted
+      # publishing, which is what this is.
+      - uses: pypa/gh-action-pypi-publish@v1.14.2
+        with:
+          repository-url: >-
+            ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi')
+                && 'https://test.pypi.org/legacy/'
+                || 'https://upload.pypi.org/legacy/' }}
+          # A rehearsal re-runs the same version constantly; a real release
+          # must never quietly succeed against an existing file.
+          skip-existing: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi' }}
