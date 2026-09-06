@@ -6,6 +6,38 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.2] — 2026-09-06
+
+### Fixed
+
+- The management CLI no longer crashes when `pyyaml` is absent. `_read_config`
+  named `yaml.YAMLError` in its own `except` clause, so a missing import raised
+  `NameError` *while handling* another exception — something no caller can
+  catch. The statusline was safe because `load_config` checks `_YAML_OK` first;
+  the CLI reaches `_read_config` directly and had no such guard. Any
+  `telltales` command that resolves provenance — `status`, `enable`, `disable`,
+  the interactive menu — aborted with a traceback as soon as a config file
+  existed on disk. The guard now lives in `_read_config` itself.
+
+### Changed
+
+- `pyyaml` is a dependency of the distribution instead of an optional extra.
+  It was only ever reachable through `pip install telltales[yaml]`, so the
+  recommended installs — `uv tool install telltales`, `pipx install telltales`
+  — shipped without it, and a statusline that cannot import `yaml` ignores
+  every layer and renders the defaults. Layered configuration did not work for
+  an installed user unless the system interpreter happened to carry `pyyaml`
+  for unrelated reasons. `telltales.py` still treats the import as optional and
+  still degrades to defaults without it: that contract is for the single file
+  dropped somewhere by hand, not for the wheel.
+- The `yaml` extra is gone, having become a no-op.
+
+### Added
+
+- CI exercises the CLI without `pyyaml`, not just the statusline. The existing
+  `no-yaml` job proved the rendered line survived; nothing covered the CLI,
+  which is where the crash lived.
+
 ## [0.2.1] — 2026-09-05
 
 Nothing in the wheel changed: `telltales.py` and `telltales_cli/` are identical
@@ -138,7 +170,8 @@ the colour vocabulary are carried over, everything below is new or fixed.
   dependency-free variant is a goal for the Python script itself, tracked
   against the Rich removal.
 
-[Unreleased]: https://github.com/alejandro-meza/telltales/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/alejandro-meza/telltales/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/alejandro-meza/telltales/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/alejandro-meza/telltales/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/alejandro-meza/telltales/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/alejandro-meza/telltales/releases/tag/v0.1.0
