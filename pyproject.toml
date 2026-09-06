@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "telltales"
-version = "0.2.0"
+version = "0.2.1"
 description = "A Claude Code statusline for your project's rig: delegation plugins, handoff freshness, and which skills are actually loaded."
 readme = "README.md"
 requires-python = ">=3.10"

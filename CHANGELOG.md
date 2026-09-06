@@ -6,6 +6,32 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-09-05
+
+Nothing in the wheel changed: `telltales.py` and `telltales_cli/` are identical
+to 0.2.0. This release exists to give the new publishing pipeline a tag to
+build from.
+
+### Added
+
+- A release workflow. Pushing a `v*` tag publishes to PyPI through trusted
+  publishing (OIDC, no API token in the repository); running it by hand
+  publishes to TestPyPI, so the pipeline can be rehearsed without burning a
+  version number on the real index.
+- The release build refuses to ship a version that disagrees with itself: the
+  tag, `pyproject.toml` and `telltales.py` are compared before anything is
+  built. It also asserts the wheel carries both halves, and that the installed
+  statusline still renders under an interpreter that has no `rich` — the
+  property the whole `pipx` / `uv tool` install path rests on.
+- An interactive architecture map, `docs/mapas/arquitectura.mjs`, generated to a
+  single self-contained HTML page that opens offline.
+- A PDF technical manual assembled from `docs/`, with its manifest in
+  `docs/manual.yaml`.
+
+### Changed
+
+- `.gitignore` now covers local working files.
+
 ## [0.2.0] — 2026-09-03
 
 ### Added
@@ -112,6 +138,7 @@ the colour vocabulary are carried over, everything below is new or fixed.
   dependency-free variant is a goal for the Python script itself, tracked
   against the Rich removal.
 
-[Unreleased]: https://github.com/alejandro-meza/telltales/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/alejandro-meza/telltales/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/alejandro-meza/telltales/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/alejandro-meza/telltales/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/alejandro-meza/telltales/releases/tag/v0.1.0
