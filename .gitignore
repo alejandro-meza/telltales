@@ -17,3 +17,14 @@ venv/
 # Local tool configuration
 .claude/
 .codex/
+
+# Local working files
+.local/
+
+CLAUDE.md
+HANDOFF.md
+
+docs/private/
+
+# Temporal del builder del manual PDF; el entregable vive en docs/output/manual/.
+docs/output/.build/
