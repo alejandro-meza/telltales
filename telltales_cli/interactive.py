@@ -18,6 +18,12 @@ import telltales
 from . import _ui, config
 from .logo import build_logo_text
 
+#: Questionary prefixes every prompt with `?` by default. This is the same
+#: middle dot the statusline draws between sections and `status` puts in front
+#: of a layer that is not on disk — a marker the reader has already seen,
+#: rather than punctuation asking a second question.
+QMARK = "·"
+
 ACTIONS = [
     ("status", "Status — what is on, and which layer decided it"),
     ("sections", "Sections — turn them on and off"),
@@ -49,10 +55,11 @@ def _choose(prompt: str, options: list[tuple[str, str]]) -> str | None:
         answer = questionary.select(
             prompt,
             choices=[questionary.Choice(title=label, value=key) for key, label in options],
+            qmark=QMARK,
         ).ask()
         return answer
 
-    _ui.console.print(prompt)
+    _ui.console.print(f"{QMARK} {prompt}")
     for i, (_, label) in enumerate(options, 1):
         _ui.console.print(f"  {i}. {label}")
     try:

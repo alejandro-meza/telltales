@@ -314,6 +314,24 @@ def test_the_menu_falls_back_to_a_numbered_prompt(monkeypatch, capsys):
     assert "1. first" in capsys.readouterr().out
 
 
+def test_the_prompts_carry_no_question_mark(monkeypatch, capsys):
+    """Questionary's default `?` prefix is replaced everywhere, not per prompt.
+
+    Both branches of `_choose` render the marker, so the terminal menu and the
+    numbered fallback agree on what a prompt looks like.
+    """
+    from telltales_cli import interactive
+
+    monkeypatch.setattr(interactive, "_interactive", lambda: False)
+    monkeypatch.setattr("builtins.input", lambda *_a: "")
+
+    interactive._choose("Pick one", [("a", "first"), ("b", "second")])
+
+    out = capsys.readouterr().out
+    assert out.startswith(f"{interactive.QMARK} Pick one")
+    assert "?" not in out
+
+
 def test_the_menu_returns_after_status(tmp_path, isolated_home, monkeypatch, capsys):
     """Status must not end the session.
 

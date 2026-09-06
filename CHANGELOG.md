@@ -36,6 +36,9 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
   still degrades to defaults without it: that contract is for the single file
   dropped somewhere by hand, not for the wheel.
 - The `yaml` extra is gone, having become a no-op.
+- The interactive menu no longer prefixes its prompts with questionary's
+  default `?`. It uses the middle dot the rest of the tool already draws,
+  in the terminal menu and in the numbered fallback alike.
 
 ### Added
 
