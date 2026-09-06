@@ -1,0 +1,50 @@
+# Manifiesto del manual técnico de telltales.
+#
+# Todas las rutas son relativas a la ubicación de ESTE archivo (docs/).
+
+slug: telltales-manual
+
+# Los capítulos, en orden de lectura. Quedan deliberadamente afuera:
+#   CONTRIBUTING.md  guía de método, no capítulo
+#   CHANGELOG.md     bitácora, no capítulo
+#   README.es.md     el mismo contenido que README.md en otro idioma
+#   README.md        portada de GitHub: divs centrados, badges remotos y
+#                    selector de idioma. Es un instrumento de la web, no un
+#                    capítulo, y los badges no resuelven fuera del navegador.
+sources:
+  - design.md
+  - colors.md
+  - integrations/delegation-plugins.md
+  - integrations/handoff-kit.md
+
+contenido:
+  - "1. Design notes: why it reads other tools' state"
+  - "2. The colour contract"
+  - "3. Integration: the delegation plugins"
+  - "4. Integration: the HANDOFF kit"
+
+portada:
+  titulo: telltales
+  subtitulo: Technical documentation
+  autor: Documentación técnica
+  lang: en-US
+  fecha: September 2026
+  resumen: >
+    A Claude Code statusline for your project's rig: delegation plugins,
+    handoff freshness, and which skills are actually loaded.
+
+figuras:
+  escala: 2
+  ancho_max_in: 6.0
+  alto_max_in: 7.5
+
+plantilla:
+  encabezado: "telltales · Technical documentation"
+  numerar_paginas: true
+  tipografia:
+    fuente: Arial
+    color_h1: "1B4F72"
+    color_h2: "2E86C1"
+
+output: output/manual
+build: output/.build
