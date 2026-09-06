@@ -18,6 +18,11 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
   `telltales` command that resolves provenance — `status`, `enable`, `disable`,
   the interactive menu — aborted with a traceback as soon as a config file
   existed on disk. The guard now lives in `_read_config` itself.
+- The interactive menu returns after showing the status instead of ending the
+  session. `status` reports through its exit code, raised as a `typer.Exit`,
+  and the menu suppressed only `SystemExit` — but `typer.Exit` derives from
+  `RuntimeError`, so the exit escaped the loop and click terminated the
+  process. Every menu action after the first status was unreachable.
 
 ### Changed
 

@@ -11,6 +11,8 @@ import contextlib
 import sys
 from pathlib import Path
 
+import typer
+
 import telltales
 
 from . import _ui, config
@@ -113,9 +115,11 @@ def menu(plain: bool = False) -> int:
         if choice == "status":
             from .cli import status
 
-            # `status` reports through its exit code; in the menu we only want
-            # its output.
-            with contextlib.suppress(SystemExit):
+            # `status` reports through its exit code; in the menu we only
+            # want its output. `typer.Exit` derives from RuntimeError, not
+            # SystemExit — suppressing only the latter let the exit escape the
+            # loop, and click ended the session right after the first status.
+            with contextlib.suppress(typer.Exit, SystemExit):
                 status(json=False, project_path=project)
         elif choice == "sections":
             _sections_menu(project)

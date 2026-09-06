@@ -314,6 +314,29 @@ def test_the_menu_falls_back_to_a_numbered_prompt(monkeypatch, capsys):
     assert "1. first" in capsys.readouterr().out
 
 
+def test_the_menu_returns_after_status(tmp_path, isolated_home, monkeypatch, capsys):
+    """Status must not end the session.
+
+    `status` reports through its exit code, raised as a `typer.Exit` — which
+    derives from RuntimeError, not SystemExit. Suppressing only SystemExit let
+    it escape the loop, and click terminated the process right after the first
+    status: every menu action after it was unreachable.
+    """
+    from telltales_cli import interactive
+
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    monkeypatch.chdir(project)
+
+    answers = iter(["status", "status", "quit"])
+    monkeypatch.setattr(interactive, "_choose", lambda *_a, **_k: next(answers))
+
+    assert interactive.menu(plain=True) == 0
+    # Both runs happened: the loop survived the first one.
+    assert capsys.readouterr().out.count("statusLine") == 2
+    assert next(answers, None) is None
+
+
 def test_the_menu_exits_cleanly_on_eof(monkeypatch):
     from telltales_cli import interactive
 
