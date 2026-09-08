@@ -20,6 +20,19 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 - `layout:` in the configuration, a sibling of `sections:` rather than a key
   inside it. `auto` is the default and reflows; `single` keeps one row at any
   width, which is what every earlier version did.
+- `path:`, deciding which path the prompt draws. `project`, the new default,
+  pins it to the session root — the same anchor the rig sections already key
+  off, so every section on the line answers for one place. `cwd` follows the
+  working directory, which is what 0.2.x drew.
+- `telltales set <option> <value>`, and an Options entry in the interactive
+  menu. Sections are booleans and keep `enable`/`disable`; the options beside
+  them take a word, so they get a verb that can carry one. `layout` shipped
+  without any way to edit it from the CLI, and now has one. Both are validated
+  against the values the statusline actually accepts, both report which layer
+  decided the value, and both warn when the layer written is shadowed by a
+  higher one — the same contract `enable`/`disable` already honoured.
+- `telltales status` lists the options with their deciding layer, beside the
+  sections table, and `--json` grows an `options` object alongside `sections`.
 - `duration` is a block of its own, because it is the one section a row can
   shed. The rig block draws no bars, so when it overflows there is nothing to
   compress: at 53 columns it fits until the session crosses an hour and `52m`
@@ -37,6 +50,13 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The prompt no longer follows the cwd by default. It was the one section that
+  legitimately could, being the one that says where you are, but in practice
+  the cwd moves for reasons unrelated to where the work is: a command run
+  against another tree, a tool that leaves you elsewhere. Each move rewrote the
+  widest block on the line, and with the reflow in place that also re-split the
+  rows and resized the bars — a line rearranging itself over a `cd` is
+  reporting on the shell, not on the project. `path: cwd` restores it.
 - The width comes from `$COLUMNS`. Claude Code captures the command's stdout
   into a pipe rather than wiring it to the terminal, so `os.get_terminal_size`,
   `tput cols` and every language-level equivalent are blind inside a statusline

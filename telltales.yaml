@@ -29,3 +29,10 @@ sections:
 #           rate limits), rig (codex, kimi, handoff, skills) and duration
 #   single  everything on one row at any width, wrapped by the terminal
 layout: auto
+
+# Which path the prompt draws.
+#   project  the session root — does not move when the cwd descends into a
+#            subdirectory or steps outside the tree, so the whole line
+#            answers for one place
+#   cwd      follow the working directory, as 0.2.x did
+path: project

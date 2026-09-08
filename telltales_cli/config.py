@@ -28,6 +28,11 @@ LAYER_LABELS = {
 
 SECTION_NAMES: list[str] = list(telltales.DEFAULTS["sections"])
 
+#: The options that sit beside `sections:`, and the values each takes. Both
+#: come from the statusline, so a new option is editable here the moment it
+#: is declared there.
+OPTIONS: dict[str, tuple[str, ...]] = telltales.OPTIONS
+
 HEADER = """\
 # telltales — section configuration
 #
@@ -39,7 +44,8 @@ HEADER = """\
 #   3. <project>/.claude/telltales.yaml    (this project only)
 #   4. $TELLTALES_CONFIG                   (explicit override)
 #
-# Only the `sections:` and `layout:` keys are read; anything else is ignored.
+# Only `sections:` and the options beside it are read; anything else is
+# ignored.
 """
 
 
@@ -59,6 +65,7 @@ class Layer:
     exists: bool
     readable: bool
     sections: dict  # what this layer declares, {} when it declares nothing
+    options: dict  # the non-section keys it declares, same convention
 
     @property
     def label(self) -> str:
@@ -88,6 +95,7 @@ def layers(project_dir: str | None = None) -> list[Layer]:
                 exists=path.exists(),
                 readable=raw is not None,
                 sections=(raw or {}).get("sections") or {},
+                options={k: v for k, v in (raw or {}).items() if k in OPTIONS},
             )
         )
     return out
@@ -106,6 +114,25 @@ def provenance(project_dir: str | None = None) -> dict[str, tuple[bool, str]]:
             if name in resolved:
                 resolved[name] = (bool(value), layer.scope)
     return resolved
+
+
+def option_provenance(project_dir: str | None = None) -> dict[str, tuple[str, str]]:
+    """`{option: (value, source)}` — which layer decided each one.
+
+    The last layer to declare an option wins, exactly as the merge does. A word
+    the statusline does not recognise is not an error to it — `option()` reads
+    it as the default — so a layer declaring one is reported as deciding
+    nothing, which is what will actually render.
+    """
+    resolved = {name: (values[0], "default") for name, values in OPTIONS.items()}
+    for layer in layers(project_dir):
+        for name, value in layer.options.items():
+            if name in resolved:
+                resolved[name] = (value, layer.scope)
+    return {
+        name: (value, source) if value in OPTIONS[name] else (OPTIONS[name][0], "default")
+        for name, (value, source) in resolved.items()
+    }
 
 
 def target_path(scope: str, project_dir: str | None = None) -> Path:
@@ -149,3 +176,34 @@ def set_section(path: Path, section: str, value: bool) -> tuple[bool, bool | Non
     with path.open("w", encoding="utf-8") as f:
         yaml.dump(doc, f)
     return True, None if previous is None else bool(previous)
+
+
+def set_option(path: Path, key: str, value: str) -> tuple[bool, str | None]:
+    """Set one option in `path`. Returns `(changed, previous_value)`.
+
+    The counterpart to `set_section`, and conservative in the same way:
+    comments survive, and a new file is created with the header so the layer
+    explains itself to whoever opens it next.
+    """
+    if key not in OPTIONS:
+        raise ValueError(f"unknown option: {key}")
+    if value not in OPTIONS[key]:
+        raise ValueError(f"{key} takes {' or '.join(OPTIONS[key])}, not {value!r}")
+
+    yaml = _yaml()
+    if path.exists():
+        doc = yaml.load(path.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            raise ValueError(f"{path} is not a mapping")
+    else:
+        doc = yaml.load(HEADER + "\nsections: {}\n")
+
+    previous = doc.get(key)
+    if previous is not None and str(previous) == value:
+        return False, str(previous)
+
+    doc[key] = value
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        yaml.dump(doc, f)
+    return True, None if previous is None else str(previous)

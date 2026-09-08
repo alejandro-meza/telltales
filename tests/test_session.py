@@ -23,6 +23,50 @@ def test_home_is_abbreviated_by_path_component(tt, monkeypatch, tmp_path):
     assert tt.abbreviate_home(f"{home}kit/project") == f"{home}kit/project"
 
 
+def _wandering() -> dict:
+    """A session whose cwd has descended below the root it started at."""
+    return {
+        "cwd": "/work/api/src/handlers",
+        "workspace": {"project_dir": "/work/api"},
+    }
+
+
+def test_the_prompt_pins_to_the_project_root_by_default(tt):
+    """The cwd moves as commands run; the session root does not."""
+    assert tt.render_prompt(_wandering(), tt.DEFAULTS).plain.endswith(":/work/api")
+
+
+def test_path_cwd_follows_the_working_directory(tt):
+    cfg = dict(tt.DEFAULTS, path=tt.PATH_CWD)
+    assert tt.render_prompt(_wandering(), cfg).plain.endswith(":/work/api/src/handlers")
+
+
+def test_an_unknown_path_value_reads_as_the_default(tt):
+    cfg = dict(tt.DEFAULTS, path="sideways")
+    assert tt.render_prompt(_wandering(), cfg).plain.endswith(":/work/api")
+
+
+def test_the_pinned_path_is_the_one_the_rig_sections_use(tt):
+    """One anchor for the whole line, not two."""
+    data = _wandering()
+    _, project_dir = tt.session_paths(data)
+    assert tt.render_prompt(data, tt.DEFAULTS).plain.endswith(f":{project_dir}")
+
+
+# ── options ───────────────────────────────────────────────────────────────────
+
+
+def test_every_option_default_agrees_with_the_defaults(tt):
+    for key, values in tt.OPTIONS.items():
+        assert tt.DEFAULTS[key] == values[0]
+
+
+def test_option_falls_back_rather_than_raising(tt):
+    assert tt.option({}, "path") == "project"
+    assert tt.option({"path": None}, "path") == "project"
+    assert tt.option({"layout": "sideways"}, "layout") == "auto"
+
+
 # ── model ─────────────────────────────────────────────────────────────────────
 
 

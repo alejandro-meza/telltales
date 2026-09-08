@@ -61,6 +61,7 @@ def status(
     """Which section is on, which layer decided it, and is the line registered."""
     project = _project(project_path)
     resolved = config.provenance(project)
+    options = config.option_provenance(project)
     chain = config.layers(project)
     registered = settings.registered(settings.home_settings())
 
@@ -75,13 +76,14 @@ def status(
                     "registered": registered,
                     "yaml": telltales._YAML_OK,
                     "sections": {n: {"enabled": v, "source": s} for n, (v, s) in resolved.items()},
+                    "options": {n: {"value": v, "source": s} for n, (v, s) in options.items()},
                     "layers": [
                         {
                             "scope": layer.scope,
                             "path": str(layer.path),
                             "exists": layer.exists,
                             "readable": layer.readable,
-                            "declares": sorted(layer.sections),
+                            "declares": sorted([*layer.sections, *layer.options]),
                         }
                         for layer in chain
                     ],
@@ -103,9 +105,15 @@ def status(
         _ui.console.print(t)
         _ui.console.print()
 
+        t = _ui.table("option", "value", "decided by")
+        for name, (value, source) in options.items():
+            t.add_row(name, value, config.LAYER_LABELS.get(source, source))
+        _ui.console.print(t)
+        _ui.console.print()
+
         for layer in chain:
             mark = "·" if not layer.exists else ("✓" if layer.readable else "✗")
-            declares = ", ".join(sorted(layer.sections)) or "—"
+            declares = ", ".join(sorted([*layer.sections, *layer.options])) or "—"
             _ui.say(f"{mark} {layer.label:20s} {layer.path}")
             if layer.exists:
                 _ui.say(f"    declares: {declares}", "dim")
@@ -172,6 +180,46 @@ def disable(
 ) -> None:
     """Turn a section off. Writes the project layer unless --global."""
     _toggle(section, False, use_global, project_path)
+
+
+@app.command("set")
+def set_option(
+    key: str = typer.Argument(..., help="Option to set."),
+    value: str = typer.Argument(..., help="Value to set it to."),
+    use_global: bool = typer.Option(False, "--global", help="Write the global layer."),
+    project_path: str = typer.Option(None, "--project-path", help="Project to write."),
+) -> None:
+    """Set an option. Writes the project layer unless --global."""
+    if key not in config.OPTIONS:
+        _ui.fail(f"unknown option: {key}")
+        _ui.say(f"known: {', '.join(config.OPTIONS)}", "dim")
+        raise typer.Exit(2)
+    if value not in config.OPTIONS[key]:
+        _ui.fail(f"{key} takes {' or '.join(config.OPTIONS[key])}, not {value!r}")
+        raise typer.Exit(2)
+
+    scope = "home" if use_global else "project"
+    project = None if use_global else _project(project_path)
+    path = config.target_path(scope, project)
+
+    try:
+        changed, _previous = config.set_option(path, key, value)
+    except (OSError, ValueError) as exc:
+        _ui.fail(str(exc))
+        raise typer.Exit(1) from exc
+
+    if not changed:
+        _ui.say(f"{key} is already {value} in the {config.LAYER_LABELS[scope]} layer", "dim")
+    else:
+        _ui.ok(f"{key} → {value}  ({config.LAYER_LABELS[scope]}: {path})")
+
+    # The layer that was written is not necessarily the one that wins.
+    effective, source = config.option_provenance(_project(project_path))[key]
+    if effective != value:
+        _ui.warn(
+            f"but {key} still renders as {effective}: "
+            f"the {config.LAYER_LABELS.get(source, source)} layer overrides this one."
+        )
 
 
 @config_app.command("path")

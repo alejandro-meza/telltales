@@ -114,7 +114,7 @@ fatal.
 
 | Section | Shows |
 |---|---|
-| `user@host:cwd` | PS1-style, `$HOME` abbreviated to `~` |
+| `user@host:path` | PS1-style, `$HOME` abbreviated to `~`. The project root by default |
 | `Opus 5` | Active model, `Claude` prefix stripped |
 | `ctx:━━╌ N% · Nk` | Context used. `· Nk` only when the payload carries `current_usage` |
 | `5h:━━╌ N% 7d:━━╌ N%` | Rate limits — Pro/Max subscriptions only |
@@ -144,11 +144,15 @@ sections:
   duration: true
 
 layout: auto
+path: project
 ```
 
-Only the `sections:` and `layout:` keys are read; anything else is ignored. The
-three rig sections always scope to the current project — there is no global
+Only `sections:` and the options beside it are read; anything else is ignored.
+The three rig sections always scope to the current project — there is no global
 mode.
+
+The options can be set from the CLI: `telltales set layout single`, `telltales
+set path cwd`. Sections keep their own verbs, `enable` and `disable`.
 
 ### Layout
 
@@ -213,6 +217,26 @@ command. Nothing inside the script can measure the terminal itself: its stdout
 is a pipe, not the terminal, so `tput cols` and every language-level equivalent
 are blind there. Without `$COLUMNS` the line falls back to a single row.
 
+### Path
+
+`path: project`, the default, draws the session root — the same anchor the rig
+sections key off. It does not move when the cwd descends into a subdirectory or
+steps outside the tree:
+
+```
+# path: project (default)
+cd examples/payloads  →  dev@laptop:/work/api
+
+# path: cwd
+cd examples/payloads  →  dev@laptop:/work/api/examples/payloads
+```
+
+The cwd moves for reasons that have nothing to do with where you are working —
+a command run against another tree, a tool that leaves you elsewhere — and each
+move rewrites the widest block on the line, which re-splits the rows and
+resizes the bars with it. `path: cwd` restores the 0.2.x behaviour for anyone
+who wants the line to track the working directory.
+
 ## The `telltales` command
 
 Installing the package gives you a management CLI. It is a separate module: the
@@ -228,6 +252,7 @@ telltales               # no subcommand: the interactive menu
 | `telltales status` | Every section, its state, and **which layer decided it** |
 | `telltales enable <section>` | Turn a section on — the project layer, or `--global` |
 | `telltales disable <section>` | The same, off |
+| `telltales set <option> <value>` | Set `layout` or `path` — the project layer, or `--global` |
 | `telltales config path` | The four layers in priority order, and which exist |
 | `telltales config show` | The effective configuration, after merging |
 | `telltales install` | Register the statusline in `settings.json` |

@@ -110,7 +110,7 @@ ausente, malformada o de más de 64 KB se omite en lugar de ser fatal.
 
 | Sección | Muestra |
 |---|---|
-| `user@host:cwd` | Estilo PS1, `$HOME` abreviado a `~` |
+| `user@host:ruta` | Estilo PS1, `$HOME` abreviado a `~`. La raíz del proyecto por defecto |
 | `Opus 5` | Modelo activo, sin el prefijo `Claude` |
 | `ctx:━━╌ N% · Nk` | Contexto usado. El `· Nk` solo si el payload trae `current_usage` |
 | `5h:━━╌ N% 7d:━━╌ N%` | Rate limits — solo en suscripciones Pro/Max |
@@ -141,11 +141,15 @@ sections:
   duration: true
 
 layout: auto
+path: project
 ```
 
-Solo se leen las claves `sections:` y `layout:`; cualquier otra se ignora. Las
-tres secciones de andamiaje filtran siempre por el proyecto actual — no hay
-modo global.
+Solo se leen `sections:` y las opciones que la acompañan; cualquier otra se
+ignora. Las tres secciones de andamiaje filtran siempre por el proyecto actual
+— no hay modo global.
+
+Las opciones se editan desde el CLI: `telltales set layout single`, `telltales
+set path cwd`. Las secciones conservan sus propios verbos, `enable` y `disable`.
 
 ### Distribución
 
@@ -211,6 +215,27 @@ comando. Nada dentro del script puede medir la terminal por su cuenta: su
 stdout es un pipe, no la terminal, así que `tput cols` y todos sus equivalentes
 a nivel lenguaje quedan ciegos. Sin `$COLUMNS`, la línea vuelve a una sola fila.
 
+### Ruta
+
+`path: project`, el default, dibuja la raíz de la sesión — el mismo ancla que
+usan las secciones de andamiaje. No se mueve cuando el cwd baja a un
+subdirectorio ni cuando sale del árbol:
+
+```
+# path: project (default)
+cd examples/payloads  →  dev@laptop:/work/api
+
+# path: cwd
+cd examples/payloads  →  dev@laptop:/work/api/examples/payloads
+```
+
+El cwd se mueve por razones que no tienen que ver con dónde estás trabajando —
+un comando corrido contra otro árbol, una herramienta que te deja en otro lado
+— y cada movimiento reescribe el bloque más ancho de la línea, que se lleva
+consigo el corte de filas y el tamaño de las barras. Con `path: cwd` vuelve el
+comportamiento de 0.2.x, para quien quiera que la línea siga al directorio
+actual.
+
 ## El comando `telltales`
 
 Instalar el paquete te da un CLI de gestión. Es un módulo aparte: la statusline
@@ -226,6 +251,7 @@ telltales               # sin subcomando: el menú interactivo
 | `telltales status` | Cada sección, su estado, y **qué capa lo decidió** |
 | `telltales enable <sección>` | Enciende una sección — capa de proyecto, o `--global` |
 | `telltales disable <sección>` | Lo mismo, apagando |
+| `telltales set <opción> <valor>` | Fija `layout` o `path` — capa de proyecto, o `--global` |
 | `telltales config path` | Las cuatro capas por prioridad, y cuáles existen |
 | `telltales config show` | La configuración efectiva, ya mergeada |
 | `telltales install` | Registra la statusline en `settings.json` |

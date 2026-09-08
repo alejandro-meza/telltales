@@ -56,7 +56,40 @@ DEFAULTS: dict = {
     #: `single` keeps everything on one row, which is what every version before
     #: this one did, whatever the width.
     "layout": "auto",
+    #: Which path the prompt draws. `project` is the session root, which does
+    #: not move when the cwd descends into a subdirectory or steps outside the
+    #: tree — the same anchor the three rig sections already key off, so the
+    #: whole line answers for one place. `cwd` follows the working directory,
+    #: which is what 0.2.x drew.
+    "path": "project",
 }
+
+#: The options that are not sections, and the values each accepts. The first
+#: value is the default and must agree with `DEFAULTS`. The management CLI
+#: reads this to validate what it writes rather than keeping its own copy, so
+#: a new option becomes editable there by appearing here.
+OPTIONS: dict[str, tuple[str, ...]] = {
+    "layout": ("auto", "single"),
+    "path": ("project", "cwd"),
+}
+
+#: The path mode that follows the working directory instead of pinning the
+#: prompt to the session root.
+PATH_CWD = "cwd"
+
+
+def option(cfg: dict, key: str) -> str:
+    """The value in force for a non-section option.
+
+    An unrecognised value reads as the default rather than as an error. A
+    config file is not a place this script is allowed to fail from: the whole
+    layer chain is skipped on a parse error, and a single bad word must not be
+    stricter than that.
+    """
+    allowed = OPTIONS[key]
+    value = cfg.get(key)
+    return value if value in allowed else allowed[0]
+
 
 #: Config layers, lowest priority first. Each layer overrides only the keys it
 #: declares, so a project that turns one section off keeps the user's global
@@ -281,17 +314,18 @@ def session_paths(data: dict) -> tuple[str, str]:
 # ── Section: prompt ───────────────────────────────────────────────────────────
 
 
-def render_prompt(data: dict, _cfg: dict) -> Segment | None:
+def render_prompt(data: dict, cfg: dict) -> Segment | None:
     try:
         user = os.environ.get("USER") or getpass.getuser()
     except Exception:
         user = ""
     host = platform.node().split(".")[0]
-    cwd, _ = session_paths(data)
+    cwd, project_dir = session_paths(data)
+    shown = cwd if option(cfg, "path") == PATH_CWD else project_dir
     t = Segment()
     t.append(f"{user}@{host}", style="bold green")
     t.append(":")
-    t.append(abbreviate_home(cwd), style="bold blue")
+    t.append(abbreviate_home(shown), style="bold blue")
     return t
 
 
@@ -931,7 +965,7 @@ def build_lines(data: dict, cfg: dict) -> list[Segment]:
     case matters, because a wrong guess about the terminal is worse than the
     long line every earlier version printed.
     """
-    if cfg.get("layout") == LAYOUT_SINGLE:
+    if option(cfg, "layout") == LAYOUT_SINGLE:
         return [build_line(data, cfg)]
     width = terminal_width()
     if width is None:

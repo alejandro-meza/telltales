@@ -27,6 +27,7 @@ QMARK = "·"
 ACTIONS = [
     ("status", "Status — what is on, and which layer decided it"),
     ("sections", "Sections — turn them on and off"),
+    ("options", "Options — the layout, and which path the prompt draws"),
     ("install", "Install — register the statusline with Claude Code"),
     ("uninstall", "Uninstall — remove the registration"),
     ("quit", "Quit"),
@@ -109,6 +110,45 @@ def _sections_menu(project: str) -> None:
     )
 
 
+def _options_menu(project: str) -> None:
+    """The same three steps as `_sections_menu`, over a value instead of a flag."""
+    resolved = config.option_provenance(project)
+    choices = [
+        (name, f"{value:8s} {name:8s} ({config.LAYER_LABELS.get(source, source)})")
+        for name, (value, source) in resolved.items()
+    ]
+    choices.append(("__back", "← back"))
+    key = _choose("Which option?", choices)
+    if key in (None, "__back"):
+        return
+
+    value = _choose(
+        f"Set {key} to?",
+        [(v, v) for v in config.OPTIONS[key]] + [("__back", "← back")],
+    )
+    if value in (None, "__back"):
+        return
+
+    scope = _choose(
+        f"Where should {key} be written?",
+        [
+            ("project", f"this project ({project})"),
+            ("home", "global (~/.claude)"),
+            ("__back", "← back"),
+        ],
+    )
+    if scope in (None, "__back"):
+        return
+
+    path = config.target_path(scope, project if scope == "project" else None)
+    try:
+        changed, _ = config.set_option(path, key, value)
+    except (OSError, ValueError) as exc:
+        _ui.fail(str(exc))
+        return
+    _ui.ok(f"{key} → {value}  ({path})") if changed else _ui.say(f"{key} already {value}", "dim")
+
+
 def menu(plain: bool = False) -> int:
     _ui.PLAIN = plain
     project = str(Path.cwd())
@@ -130,6 +170,8 @@ def menu(plain: bool = False) -> int:
                 status(json=False, project_path=project)
         elif choice == "sections":
             _sections_menu(project)
+        elif choice == "options":
+            _options_menu(project)
         elif choice in ("install", "uninstall"):
             _ui.say(
                 f"Run `telltales {choice} --write` — writing to settings.json is "

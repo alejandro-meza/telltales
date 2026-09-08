@@ -76,8 +76,18 @@ produces a specific and confusing bug: descend two directories and your skills
 drop to zero, your handoff goes grey, and the tool appears to have forgotten
 about a rig that is still perfectly in place.
 
-The only section that legitimately follows the cwd is the prompt, which is
-showing you where you are.
+The prompt is the one section that could legitimately follow the cwd, since it
+is showing you where you are — and for two versions it did. It now pins to
+`project_dir` by default, because in practice the cwd moves for reasons that
+have nothing to do with where you are working: a command run against another
+tree, a tool that leaves you somewhere else. Each move rewrites the widest
+block on the line, which after the reflow landed also re-splits the rows and
+resizes the bars. A line that rearranges itself because of a `cd` is reporting
+on the shell, not on the project.
+
+`path: cwd` restores the old behaviour for anyone who wants the line to track
+the working directory. With the default, every section on the line now answers
+for the same place.
 
 ## Why declared beats inferred
 

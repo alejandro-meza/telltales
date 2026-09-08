@@ -365,3 +365,133 @@ def test_the_menu_exits_cleanly_on_eof(monkeypatch):
 
     monkeypatch.setattr("builtins.input", refuse)
     assert interactive.menu(plain=True) == 0
+
+
+# ── options ───────────────────────────────────────────────────────────────────
+
+
+def test_set_option_preserves_comments(commented_config):
+    changed, previous = config.set_option(commented_config, "path", "cwd")
+    body = commented_config.read_text(encoding="utf-8")
+
+    assert (changed, previous) == (True, None)
+    assert "# header comment" in body
+    assert "# delegation plugin" in body
+    assert "path: cwd" in body
+
+
+def test_set_option_is_idempotent(commented_config):
+    config.set_option(commented_config, "layout", "single")
+    assert config.set_option(commented_config, "layout", "single") == (False, "single")
+
+
+def test_set_option_creates_a_documented_file(tmp_path):
+    path = tmp_path / ".claude" / "telltales.yaml"
+    config.set_option(path, "path", "cwd")
+    body = path.read_text(encoding="utf-8")
+
+    assert "path: cwd" in body
+    assert body.lstrip().startswith("#")
+
+
+def test_set_option_rejects_an_unknown_key(tmp_path):
+    with pytest.raises(ValueError):
+        config.set_option(tmp_path / "c.yaml", "colour", "red")
+
+
+def test_set_option_rejects_a_value_the_statusline_cannot_read(tmp_path):
+    with pytest.raises(ValueError):
+        config.set_option(tmp_path / "c.yaml", "path", "sideways")
+
+
+def test_option_provenance_names_the_deciding_layer(tmp_path, isolated_home):
+    project = tmp_path / "project"
+    config.set_option(isolated_home / ".claude" / "telltales.yaml", "path", "cwd")
+    config.set_option(project / ".claude" / "telltales.yaml", "layout", "single")
+
+    resolved = config.option_provenance(str(project))
+    assert resolved["path"] == ("cwd", "home")
+    assert resolved["layout"] == ("single", "project")
+
+
+def test_an_unreadable_option_value_reports_as_the_default(tmp_path, isolated_home):
+    """The statusline reads a bad word as the default; provenance must agree."""
+    project = tmp_path / "project"
+    path = project / ".claude" / "telltales.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_text("path: sideways\n", encoding="utf-8")
+
+    assert config.option_provenance(str(project))["path"] == ("project", "default")
+
+
+def test_set_command_round_trips(tmp_path, isolated_home):
+    project = tmp_path / "project"
+    project.mkdir()
+
+    assert runner.invoke(app, ["set", "path", "cwd", "--project-path", str(project)]).exit_code == 0
+    assert config.option_provenance(str(project))["path"] == ("cwd", "project")
+
+    runner.invoke(app, ["set", "path", "project", "--project-path", str(project)])
+    assert config.option_provenance(str(project))["path"] == ("project", "project")
+
+
+def test_set_command_rejects_an_unknown_option(tmp_path):
+    result = runner.invoke(app, ["set", "colour", "red", "--project-path", str(tmp_path)])
+    assert result.exit_code == 2
+    assert "unknown option" in result.output
+
+
+def test_set_command_rejects_an_unknown_value(tmp_path):
+    result = runner.invoke(app, ["set", "path", "sideways", "--project-path", str(tmp_path)])
+    assert result.exit_code == 2
+    assert "project or cwd" in result.output
+
+
+def test_setting_a_shadowed_option_warns(tmp_path, isolated_home, monkeypatch):
+    """Writing the global layer while the project layer overrides it."""
+    project = tmp_path / "project"
+    config.set_option(project / ".claude" / "telltales.yaml", "path", "cwd")
+    monkeypatch.chdir(project)
+
+    result = runner.invoke(app, ["set", "path", "project", "--global"])
+    assert "still renders as cwd" in result.output
+
+
+def test_status_json_reports_the_options(tmp_path, isolated_home):
+    project = tmp_path / "project"
+    config.set_option(project / ".claude" / "telltales.yaml", "layout", "single")
+
+    result = runner.invoke(app, ["status", "--json", "--project-path", str(project)])
+    payload = json.loads(result.output)
+    assert payload["options"]["layout"] == {"value": "single", "source": "project"}
+    assert "layout" in payload["layers"][-1]["declares"]
+
+
+def test_the_options_menu_writes_the_chosen_value(tmp_path, isolated_home, monkeypatch):
+    """Menu, option, value, scope — then the same write the `set` command does."""
+    from telltales_cli import interactive
+
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    monkeypatch.chdir(project)
+
+    answers = iter(["options", "path", "cwd", "project", "quit"])
+    monkeypatch.setattr(interactive, "_choose", lambda *_a, **_k: next(answers))
+
+    assert interactive.menu(plain=True) == 0
+    assert config.option_provenance(str(project))["path"] == ("cwd", "project")
+    assert next(answers, None) is None
+
+
+def test_backing_out_of_the_options_menu_writes_nothing(tmp_path, isolated_home, monkeypatch):
+    from telltales_cli import interactive
+
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    monkeypatch.chdir(project)
+
+    answers = iter(["options", "path", "__back", "quit"])
+    monkeypatch.setattr(interactive, "_choose", lambda *_a, **_k: next(answers))
+
+    assert interactive.menu(plain=True) == 0
+    assert not (project / ".claude" / "telltales.yaml").exists()
