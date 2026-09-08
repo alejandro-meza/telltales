@@ -45,11 +45,15 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
   off the bar, and the reduction the widest row needs follows from one
   division. Stepping down a cell at a time would have re-rendered the whole
   line at each step, paying again for the disk work the rig sections do.
-- Two columns are held back from `$COLUMNS`. Claude Code draws the status line
-  inside its own interface, whose spacing the script cannot query, and the
-  `padding` setting adds more on top. Packing to the exact width would let a
-  row that fits by one column wrap anyway, which is the single failure the
-  feature exists to prevent.
+- Four columns are held back from `$COLUMNS`, which is the whole terminal and
+  not the box the row lands in: Claude Code indents the status line by two and
+  reserves two more on the right. The figure is measured rather than assumed —
+  in a 53-column terminal every row Claude Code truncates ends at column 51
+  with an ellipsis in the last cell, its own footer included, putting the
+  content box at 49. Packing any wider hands Claude Code a row to truncate,
+  which is the single failure the feature exists to prevent. The `padding`
+  setting adds more on top and cannot be read from here, so setting it yields a
+  narrower row than the budget, never a wider one.
 
 ## [0.2.2] — 2026-09-06
 

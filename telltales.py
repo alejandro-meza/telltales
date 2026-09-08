@@ -773,11 +773,19 @@ BLOCKS: list[tuple[str, tuple[str, ...]]] = [
 LAYOUT_SINGLE = "single"
 
 #: Columns held back from `$COLUMNS`. Claude Code draws the status line inside
-#: its own interface, which has spacing this script cannot query, and the
-#: `padding` setting adds more on top. Packing to the exact terminal width
-#: would let a row that fits by a single column wrap anyway — which is the one
-#: failure the whole feature exists to prevent.
-WIDTH_MARGIN = 2
+#: its own interface, and `$COLUMNS` is the whole terminal, not the box the row
+#: lands in: the interface indents by two and reserves two more on the right.
+#:
+#: Measured, not guessed. In a 53-column terminal every row Claude Code
+#: truncates — including its own `⏵⏵ auto mode on …` footer, which this script
+#: does not write — ends at column 51, an ellipsis in the last cell. That puts
+#: the content box at 49, four short of the terminal. Packing any wider hands
+#: Claude Code a row to truncate, which is the one failure this exists to
+#: prevent.
+#:
+#: The `padding` setting adds more on top of this and cannot be read from here,
+#: so a user who sets it gets a row narrower than the budget, never wider.
+WIDTH_MARGIN = 4
 
 
 def terminal_width() -> int | None:
