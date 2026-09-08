@@ -26,6 +26,6 @@ sections:
 # How the line uses the terminal it is given.
 #   auto    reflow into as many rows as the width needs, breaking only
 #           between blocks: identity (prompt, model), session (context,
-#           rate limits) and rig (codex, kimi, handoff, skills, duration)
+#           rate limits), rig (codex, kimi, handoff, skills) and duration
 #   single  everything on one row at any width, wrapped by the terminal
 layout: auto

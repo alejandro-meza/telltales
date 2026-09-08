@@ -8,9 +8,9 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- The line reflows. Sections are grouped into three blocks — identity
-  (`prompt`, `model`), session (`context`, `rate_limits`) and rig (`codex`,
-  `kimi`, `handoff`, `skills`, `duration`) — and a terminal too narrow for one
+- The line reflows. Sections are grouped into blocks — identity (`prompt`,
+  `model`), session (`context`, `rate_limits`), rig (`codex`, `kimi`,
+  `handoff`, `skills`) and `duration` on its own — and a terminal too narrow
   row gets as many rows as it needs, breaking only between blocks. Packing is
   greedy, so the layout is monotonic in the width: widening merges rows,
   narrowing splits them, and there is no threshold where the whole line
@@ -20,6 +20,11 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 - `layout:` in the configuration, a sibling of `sections:` rather than a key
   inside it. `auto` is the default and reflows; `single` keeps one row at any
   width, which is what every earlier version did.
+- `duration` is a block of its own, because it is the one section a row can
+  shed. The rig block draws no bars, so when it overflows there is nothing to
+  compress: at 53 columns it fits until the session crosses an hour and `52m`
+  becomes `1h02m`, one cell too many. Alone, the clock rides with the rig
+  whenever it fits and takes its own row when it does not.
 - The bars compress when breaking into rows is not enough. `BAR_WIDTH` becomes
   a maximum rather than a size: 12 cells at full width, down to a floor of 4,
   taken only from the rows that overflow and only in the amount they overflow

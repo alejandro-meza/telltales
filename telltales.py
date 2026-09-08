@@ -762,10 +762,18 @@ SECTIONS: list[tuple[str, object]] = [
 #: makes a narrow terminal legible rather than merely wrapped — the three rig
 #: tell-tales are read against each other, and a break through the middle of
 #: them costs more than the row it saves.
+#:
+#: `duration` is alone in its own block, and that is the point: it is session
+#: information rather than a tell-tale, and it is the one section a row can
+#: shed. The rig block has no bars, so when it overflows there is nothing to
+#: compress — at 53 columns it fits until the session crosses an hour and
+#: `52m` becomes `1h2m`, one cell too many. Alone, `duration` rides with the
+#: rig whenever it fits and drops to its own row when it does not.
 BLOCKS: list[tuple[str, tuple[str, ...]]] = [
     ("identity", ("prompt", "model")),
     ("session", ("context", "rate_limits")),
-    ("rig", ("codex", "kimi", "handoff", "skills", "duration")),
+    ("rig", ("codex", "kimi", "handoff", "skills")),
+    ("duration", ("duration",)),
 ]
 
 #: The layout that keeps every block on one row regardless of width — what the

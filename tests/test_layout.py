@@ -41,7 +41,7 @@ def test_a_terminal_narrower_than_the_margin_reads_as_unknown(tt, monkeypatch):
 # ── blocks ────────────────────────────────────────────────────────────────────
 
 
-def test_the_line_splits_into_the_three_blocks(tt):
+def test_the_line_splits_into_blocks(tt):
     data = payload(
         context_window={"used_percentage": 17},
         rate_limits={"five_hour": {"used_percentage": 18}, "seven_day": {"used_percentage": 1}},
@@ -63,6 +63,30 @@ def test_a_section_no_block_claims_still_reaches_the_line(tt, monkeypatch):
     monkeypatch.setattr(tt, "BLOCKS", [("identity", ("prompt",))])
     blocks = tt.build_blocks(payload(), tt.DEFAULTS)
     assert "Opus 5" in blocks[-1].plain
+
+
+def test_duration_is_a_block_of_its_own(tt, monkeypatch):
+    """The one section a row can shed: the rig block has no bars to compress."""
+    monkeypatch.setattr(
+        tt,
+        "SECTIONS",
+        [("codex", tt.render_codex), ("duration", lambda *_: tt.Segment("⏱ 1h2m"))],
+    )
+    rig, duration = tt.build_blocks(payload(), tt.DEFAULTS)
+    assert "codex" in rig.plain
+    assert duration.plain == "⏱ 1h2m"
+
+
+def test_the_clock_leaves_the_rig_row_only_when_it_must(tt, monkeypatch):
+    monkeypatch.setattr(
+        tt,
+        "SECTIONS",
+        [("codex", tt.render_codex), ("duration", lambda *_: tt.Segment("⏱ 1h2m"))],
+    )
+    blocks = tt.build_blocks(payload(), tt.DEFAULTS)
+    together = sum(b.cell_len for b in blocks) + tt.SEPARATOR.cell_len
+    assert len(tt.pack(blocks, together)) == 1
+    assert len(tt.pack(blocks, together - 1)) == 2
 
 
 def test_blocks_carry_no_dangling_separator(tt):

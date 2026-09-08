@@ -152,13 +152,19 @@ mode.
 
 ### Layout
 
-The sections are grouped into three blocks:
+The sections are grouped into blocks:
 
 | Block | Sections |
 |---|---|
 | identity | `prompt`, `model` |
 | session | `context`, `rate_limits` |
-| rig | `codex`, `kimi`, `handoff`, `skills`, `duration` |
+| rig | `codex`, `kimi`, `handoff`, `skills` |
+| duration | `duration` |
+
+The clock is a block of its own because it is the one section a row can
+shed. The rig block draws no bars, so when it overflows there is nothing to
+compress; alone, `duration` rides with the rig whenever it fits and drops to
+its own row when it does not.
 
 `layout: auto`, the default, gives the line as many rows as the terminal needs
 and breaks only between blocks:

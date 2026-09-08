@@ -149,13 +149,19 @@ modo global.
 
 ### Distribución
 
-Las secciones se agrupan en tres bloques:
+Las secciones se agrupan en bloques:
 
 | Bloque | Secciones |
 |---|---|
 | identidad | `prompt`, `model` |
 | sesión | `context`, `rate_limits` |
-| andamiaje | `codex`, `kimi`, `handoff`, `skills`, `duration` |
+| andamiaje | `codex`, `kimi`, `handoff`, `skills` |
+| duración | `duration` |
+
+El reloj es un bloque aparte porque es la única sección que una fila puede
+soltar. El bloque de andamiaje no dibuja barras, así que cuando desborda no
+hay nada que comprimir; solo, `duration` viaja con el andamiaje siempre que
+entre y baja a su propia fila cuando no.
 
 `layout: auto`, el default, le da a la línea tantas filas como necesite la
 terminal, y corta solo entre bloques:
