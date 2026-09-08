@@ -165,3 +165,102 @@ def test_wide_terminal_prints_a_single_row(tt, monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO('{"cwd":"/tmp"}'))
     assert tt.main([]) == 0
     assert "\n" not in capsys.readouterr().out
+
+
+# ── bar compression ───────────────────────────────────────────────────────────
+
+
+def busy() -> dict:
+    """A payload with all three bars: one for context, two for rate limits."""
+    return payload(
+        context_window={"used_percentage": 12, "current_usage": {"input_tokens": 119000}},
+        rate_limits={"five_hour": {"used_percentage": 14}, "seven_day": {"used_percentage": 45}},
+    )
+
+
+def bar_cells(tt, row) -> int:
+    return row.plain.count(tt.BAR_FILLED) + row.plain.count(tt.BAR_EMPTY)
+
+
+def session_row(tt, rows):
+    return next(row for row in rows if "ctx:" in row.plain)
+
+
+def test_bar_width_defaults_to_the_full_size(tt):
+    assert tt.bar_width(tt.DEFAULTS) == tt.BAR_WIDTH
+
+
+@pytest.mark.parametrize("value", ["8", None, True, 3.5])
+def test_a_bar_width_that_is_not_an_int_is_ignored(tt, value):
+    assert tt.bar_width({"_bar_width": value}) == tt.BAR_WIDTH
+
+
+@pytest.mark.parametrize("value,expected", [(1, "MIN_BAR_WIDTH"), (99, "BAR_WIDTH"), (7, 7)])
+def test_bar_width_is_clamped_to_the_drawable_range(tt, value, expected):
+    wanted = getattr(tt, expected) if isinstance(expected, str) else expected
+    assert tt.bar_width({"_bar_width": value}) == wanted
+
+
+def test_bars_are_counted_from_the_glyphs(tt):
+    row = tt.join([tt.bar(10), tt.bar(20), tt.bar(30)])
+    assert tt.bars_in(row) == 3
+
+
+def test_a_row_without_bars_is_counted_as_none(tt):
+    assert tt.bars_in(tt.Segment("codex | kimi | handoff")) == 0
+
+
+def test_a_wide_terminal_leaves_the_bars_at_full_size(tt, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "400")
+    rows = tt.build_lines(busy(), tt.DEFAULTS)
+    assert bar_cells(tt, session_row(tt, rows)) == 3 * tt.BAR_WIDTH
+
+
+def test_the_bars_give_up_exactly_what_the_overflow_needs(tt, monkeypatch):
+    """One column short costs one cell of resolution, not the whole bar.
+
+    Measured against the session *block*, not a rendered row: at a width where
+    everything still packs onto one row there is no overflow to correct.
+    """
+    session = next(b for b in tt.build_blocks(busy(), tt.DEFAULTS) if "ctx:" in b.plain)
+    monkeypatch.setenv("COLUMNS", str(session.cell_len - 1 + tt.WIDTH_MARGIN))
+    row = session_row(tt, tt.build_lines(busy(), tt.DEFAULTS))
+    assert bar_cells(tt, row) == 3 * (tt.BAR_WIDTH - 1)
+
+
+def test_compression_makes_the_row_fit(tt, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "53")
+    row = session_row(tt, tt.build_lines(busy(), tt.DEFAULTS))
+    assert row.cell_len <= 53 - tt.WIDTH_MARGIN
+    assert bar_cells(tt, row) < 3 * tt.BAR_WIDTH
+
+
+def test_every_bar_narrows_by_the_same_amount(tt, monkeypatch):
+    """Bars are read against each other; two scales on one line is a lie."""
+    monkeypatch.setenv("COLUMNS", "53")
+    row = session_row(tt, tt.build_lines(busy(), tt.DEFAULTS))
+    assert bar_cells(tt, row) % 3 == 0
+
+
+def test_the_bars_never_go_below_the_floor(tt, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "24")
+    row = session_row(tt, tt.build_lines(busy(), tt.DEFAULTS))
+    assert bar_cells(tt, row) == 3 * tt.MIN_BAR_WIDTH
+
+
+def test_a_row_with_nothing_to_give_is_left_alone(tt):
+    """An overflowing row of plain text must not trigger a pointless render."""
+    rows = [tt.Segment("x" * 80)]
+    assert tt.compress_to_fit(payload(), tt.DEFAULTS, 40, rows) is rows
+
+
+def test_rows_that_already_fit_are_returned_untouched(tt):
+    rows = [tt.Segment("short")]
+    assert tt.compress_to_fit(busy(), tt.DEFAULTS, 200, rows) is rows
+
+
+def test_single_layout_keeps_the_bars_at_full_size(tt, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "40")
+    cfg = dict(tt.DEFAULTS, layout=tt.LAYOUT_SINGLE)
+    (row,) = tt.build_lines(busy(), cfg)
+    assert bar_cells(tt, row) == 3 * tt.BAR_WIDTH

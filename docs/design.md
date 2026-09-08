@@ -120,6 +120,15 @@ line into an issue — in every one of those cases a 1% bar reads as 100% full.
 Two glyphs cost nothing and make the fill level survive the loss of colour. The
 colour then carries severity, which is a separate axis and degrades gracefully.
 
+It also survives compression. The bars are the only part of the line whose
+width is negotiable — every other character is a value or a label — so a
+terminal that cannot fit the session block takes it out of them rather than
+truncating the row. `BAR_WIDTH` is a maximum, not a size, and the floor is four
+cells: 25% per cell still separates "just started" from "half" from "nearly
+full", and below that the bar has stopped carrying the reading. All bars narrow
+by the same amount, because they are read against each other and two scales on
+one line would be a lie.
+
 ## Why it never tracebacks
 
 A statusline runs on every render. If it throws, the user sees a stack trace
@@ -138,10 +147,10 @@ section is a small, self-explanatory degradation. A traceback is not.
   primitives block so it can be swapped for hand-rolled ANSI without touching a
   single section. Whether to do that is a question of whether ~60 ms per render
   is felt in practice.
-- **No truncation inside a block.** The line reflows between blocks when
-  `$COLUMNS` says it must, but nothing is abbreviated within one: a long cwd
+- **No truncation of text.** The line reflows between blocks when `$COLUMNS`
+  says it must, and the bars compress, but no *text* is abbreviated: a long cwd
   still pushes the identity block past the width and leaves the wrap to Claude
-  Code. Abbreviating intermediate path components (`~/w/d/status`) past a
+  Code — that block has no bars to give. Abbreviating intermediate path components (`~/w/d/status`) past a
   threshold is the likely answer. Width is no longer the obstacle it was — the
   payload still does not carry it, but Claude Code exports `$COLUMNS` before
   running the command.

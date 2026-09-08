@@ -20,6 +20,15 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 - `layout:` in the configuration, a sibling of `sections:` rather than a key
   inside it. `auto` is the default and reflows; `single` keeps one row at any
   width, which is what every earlier version did.
+- The bars compress when breaking into rows is not enough. `BAR_WIDTH` becomes
+  a maximum rather than a size: 12 cells at full width, down to a floor of 4,
+  taken only from the rows that overflow and only in the amount they overflow
+  by. The bars are the sole negotiable width on the line — every other
+  character is a value or a label — and the session block is what a narrow
+  terminal truncates first. Every bar narrows by the same amount, since the
+  three are read against each other and two scales on one line would misreport
+  both. Below four cells the bar stops carrying the reading, so a block that
+  needs more than that overflows instead, as does one with no bars to give.
 
 ### Changed
 
@@ -31,6 +40,11 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
   the only handle on the real geometry. When it is absent the line falls back
   to a single row: a wrong guess about the terminal is worse than the long line
   that shipped before.
+- The compression is solved, not searched. `bar()` draws exactly its width in
+  glyphs, so a row with `b` bars loses exactly `b` cells for every cell taken
+  off the bar, and the reduction the widest row needs follows from one
+  division. Stepping down a cell at a time would have re-rendered the whole
+  line at each step, paying again for the disk work the rig sections do.
 - Two columns are held back from `$COLUMNS`. Claude Code draws the status line
   inside its own interface, whose spacing the script cannot query, and the
   `padding` setting adds more on top. Packing to the exact width would let a

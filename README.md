@@ -182,6 +182,26 @@ splits, so one wider than the terminal keeps its row and wraps — a break
 through the middle of the three rig tell-tales costs more than the row it would
 save. Set `layout: single` to keep everything on one row at any width.
 
+When a block still does not fit after that, the bars give up the difference.
+`ctx:`, `5h:` and `7d:` draw 12 cells at full size and narrow to as few as 4 —
+all by the same amount, since they are read against each other, and never by
+more than the overflow needs:
+
+```
+# 100 columns — full size
+ctx:━╌╌╌╌╌╌╌╌╌╌╌ 12% · 119k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 14% 7d:━━━━━╌╌╌╌╌╌╌ 45%
+
+# 60
+ctx:━╌╌╌╌╌╌╌ 12% · 119k | 5h:━╌╌╌╌╌╌╌ 14% 7d:━━━━╌╌╌╌ 45%
+
+# 53
+ctx:━╌╌╌╌╌ 12% · 119k | 5h:━╌╌╌╌╌ 14% 7d:━━━╌╌╌ 45%
+```
+
+Nothing else shrinks: every other character on the line is a value or a label.
+A block with no bars to give — identity, rig — overflows and lets the terminal
+wrap it.
+
 The width comes from `$COLUMNS`, which Claude Code exports before running the
 command. Nothing inside the script can measure the terminal itself: its stdout
 is a pipe, not the terminal, so `tput cols` and every language-level equivalent

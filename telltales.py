@@ -151,7 +151,31 @@ SEPARATOR = Text(" | ", style="dim")
 #: themes, and when the line is copied as plain text.
 BAR_FILLED = "━"
 BAR_EMPTY = "╌"
+
+#: The bar at full size. Anything narrower is a compression a narrow terminal
+#: forced, never a preference: the bars are the only part of the line whose
+#: width is negotiable, since every other character is a value or a label.
 BAR_WIDTH = 12
+
+#: The narrowest bar still worth drawing. Four cells is 25% per cell, which
+#: still separates "just started" from "half" from "nearly full" at a glance.
+#: Below that the bar has stopped carrying the reading and the percentage
+#: beside it is doing all the work alone.
+MIN_BAR_WIDTH = 4
+
+
+def bar_width(cfg: dict) -> int:
+    """The bar width for this render.
+
+    `BAR_WIDTH` unless the layout had to compress to fit the terminal, in which
+    case it passes the narrowed value down through a copy of the config — the
+    renderers stay pure functions of `(data, cfg)` and nothing reaches for
+    global state mid-render.
+    """
+    width = cfg.get("_bar_width", BAR_WIDTH)
+    if not isinstance(width, int) or isinstance(width, bool):
+        return BAR_WIDTH
+    return max(MIN_BAR_WIDTH, min(BAR_WIDTH, width))
 
 
 def bar(pct: float, width: int = BAR_WIDTH, color: str = "white") -> Segment:
@@ -295,7 +319,7 @@ CONTEXT_TOKEN_KEYS = (
 )
 
 
-def render_context(data: dict, _cfg: dict) -> Segment | None:
+def render_context(data: dict, cfg: dict) -> Segment | None:
     ctx = data.get("context_window") or {}
     if not ctx:
         return None
@@ -320,7 +344,7 @@ def render_context(data: dict, _cfg: dict) -> Segment | None:
     color = level_color(pct_int)
     t = Segment()
     t.append("ctx:", style="dim")
-    t.append_text(bar(pct_int, BAR_WIDTH, color))
+    t.append_text(bar(pct_int, bar_width(cfg), color))
     t.append(f" {min(pct_int, 999)}%", style=color)
     if used_tokens:
         t.append(" · ", style="dim")
@@ -331,7 +355,7 @@ def render_context(data: dict, _cfg: dict) -> Segment | None:
 # ── Section: rate limits ──────────────────────────────────────────────────────
 
 
-def render_rate_limits(data: dict, _cfg: dict) -> Segment | None:
+def render_rate_limits(data: dict, cfg: dict) -> Segment | None:
     rl = data.get("rate_limits") or {}
     windows = [
         ("5h", (rl.get("five_hour") or {}).get("used_percentage")),
@@ -348,7 +372,7 @@ def render_rate_limits(data: dict, _cfg: dict) -> Segment | None:
         if index:
             t.append(" ")
         t.append(f"{label}:", style="dim")
-        t.append_text(bar(value, BAR_WIDTH, color))
+        t.append_text(bar(value, bar_width(cfg), color))
         t.append(f" {value}%", style=color)
     return t
 
@@ -846,6 +870,44 @@ def pack(blocks: list[Segment], width: int) -> list[Segment]:
     return lines
 
 
+def bars_in(row: Segment) -> int:
+    """How many bars a row drew, counted from the glyphs themselves.
+
+    Reading it back off the rendered text keeps this from having to know which
+    sections draw bars: a new one that uses `bar()` is counted for free, and
+    one that stops using it stops counting.
+    """
+    cells = row.plain.count(BAR_FILLED) + row.plain.count(BAR_EMPTY)
+    return cells // BAR_WIDTH
+
+
+def compress_to_fit(data: dict, cfg: dict, width: int, rows: list[Segment]) -> list[Segment]:
+    """Narrow the bars until the widest overflow is gone, in one more render.
+
+    `bar()` always draws exactly `width` glyphs, so a row with `b` bars loses
+    exactly `b` cells for every cell taken off the bar. The reduction is
+    therefore solved rather than searched: no stepping down one cell at a time,
+    re-rendering the whole line at each step and paying for the disk work the
+    rig sections do.
+
+    Compression is the last resort, after breaking into rows has already done
+    what it can. The bars give up exactly what the worst row needs and no more,
+    so a terminal one column too narrow costs one cell of resolution, not the
+    whole bar.
+    """
+    reduction = 0
+    for row in rows:
+        overflow = row.cell_len - width
+        bars = bars_in(row)
+        if overflow > 0 and bars:
+            reduction = max(reduction, (overflow + bars - 1) // bars)
+
+    narrowed = max(MIN_BAR_WIDTH, BAR_WIDTH - reduction)
+    if not reduction or narrowed == BAR_WIDTH:
+        return rows
+    return pack(build_blocks(data, dict(cfg, _bar_width=narrowed)), width)
+
+
 def build_lines(data: dict, cfg: dict) -> list[Segment]:
     """The rows to print.
 
@@ -858,7 +920,8 @@ def build_lines(data: dict, cfg: dict) -> list[Segment]:
     width = terminal_width()
     if width is None:
         return [build_line(data, cfg)]
-    return pack(build_blocks(data, cfg), width)
+    rows = pack(build_blocks(data, cfg), width)
+    return compress_to_fit(data, cfg, width, rows)
 
 
 def main(argv: list[str] | None = None) -> int:

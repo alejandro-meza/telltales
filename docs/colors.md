@@ -124,6 +124,10 @@ Filled and empty use **different glyphs** (`━` and `╌`), so the fill level s
 readable under `NO_COLOR`, in high-contrast themes, and when the line is copied
 as plain text. A same-glyph bar reads as 100% full in all three cases.
 
+The bar is 12 cells at full size and narrows to as few as 4 when the terminal
+cannot fit the row otherwise. Colour is unaffected: the thresholds are read off
+the percentage, never off the number of filled cells.
+
 ## `skills:G L +P`
 
 Each counter is `cyan` when non-zero and `dim` when zero — a zero should recede,

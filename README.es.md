@@ -180,6 +180,26 @@ queda con su fila y la envuelve — cortar por el medio de los tres tell-tales
 del andamiaje cuesta más que la fila que ahorraría. Con `layout: single` todo
 vuelve a una sola fila, sea cual sea el ancho.
 
+Si después de eso un bloque sigue sin entrar, la diferencia la ponen las
+barras. `ctx:`, `5h:` y `7d:` dibujan 12 celdas a tamaño completo y se achican
+hasta 4 — todas en la misma medida, porque se leen unas contra otras, y nunca
+más de lo que el desborde necesita:
+
+```
+# 100 columnas — tamaño completo
+ctx:━╌╌╌╌╌╌╌╌╌╌╌ 12% · 119k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 14% 7d:━━━━━╌╌╌╌╌╌╌ 45%
+
+# 60
+ctx:━╌╌╌╌╌╌╌ 12% · 119k | 5h:━╌╌╌╌╌╌╌ 14% 7d:━━━━╌╌╌╌ 45%
+
+# 53
+ctx:━╌╌╌╌╌ 12% · 119k | 5h:━╌╌╌╌╌ 14% 7d:━━━╌╌╌ 45%
+```
+
+Nada más se achica: cada otro carácter de la línea es un valor o una etiqueta.
+Un bloque que no tiene barras para ceder — identidad, andamiaje — desborda y
+deja que la terminal lo envuelva.
+
 El ancho sale de `$COLUMNS`, que Claude Code exporta antes de ejecutar el
 comando. Nada dentro del script puede medir la terminal por su cuenta: su
 stdout es un pipe, no la terminal, así que `tput cols` y todos sus equivalentes
