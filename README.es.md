@@ -139,10 +139,51 @@ sections:
   handoff: true
   skills: true
   duration: true
+
+layout: auto
 ```
 
-Solo se lee la clave `sections:`; cualquier otra se ignora. Las tres secciones
-de andamiaje filtran siempre por el proyecto actual — no hay modo global.
+Solo se leen las claves `sections:` y `layout:`; cualquier otra se ignora. Las
+tres secciones de andamiaje filtran siempre por el proyecto actual — no hay
+modo global.
+
+### Distribución
+
+Las secciones se agrupan en tres bloques:
+
+| Bloque | Secciones |
+|---|---|
+| identidad | `prompt`, `model` |
+| sesión | `context`, `rate_limits` |
+| andamiaje | `codex`, `kimi`, `handoff`, `skills`, `duration` |
+
+`layout: auto`, el default, le da a la línea tantas filas como necesite la
+terminal, y corta solo entre bloques:
+
+```
+# 220 columnas
+dev@laptop:~/work/api | Opus 5 | ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 165k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 18% 7d:╌╌╌╌╌╌╌╌╌╌╌╌ 1% | codex | kimi | handoff | skills:G0 L0 +40
+
+# 120 — el andamiaje baja a su propia fila
+dev@laptop:~/work/api | Opus 5 | ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 165k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 18% 7d:╌╌╌╌╌╌╌╌╌╌╌╌ 1%
+codex | kimi | handoff | skills:G0 L0 +40
+
+# 90 — un bloque por fila
+dev@laptop:~/work/api | Opus 5
+ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 165k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 18% 7d:╌╌╌╌╌╌╌╌╌╌╌╌ 1%
+codex | kimi | handoff | skills:G0 L0 +40
+```
+
+El acomodado es greedy: cada fila se lleva todos los bloques que todavía
+entren. Un bloque nunca se parte, así que uno más ancho que la terminal se
+queda con su fila y la envuelve — cortar por el medio de los tres tell-tales
+del andamiaje cuesta más que la fila que ahorraría. Con `layout: single` todo
+vuelve a una sola fila, sea cual sea el ancho.
+
+El ancho sale de `$COLUMNS`, que Claude Code exporta antes de ejecutar el
+comando. Nada dentro del script puede medir la terminal por su cuenta: su
+stdout es un pipe, no la terminal, así que `tput cols` y todos sus equivalentes
+a nivel lenguaje quedan ciegos. Sin `$COLUMNS`, la línea vuelve a una sola fila.
 
 ## El comando `telltales`
 

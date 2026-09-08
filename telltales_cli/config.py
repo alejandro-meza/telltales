@@ -39,7 +39,7 @@ HEADER = """\
 #   3. <project>/.claude/telltales.yaml    (this project only)
 #   4. $TELLTALES_CONFIG                   (explicit override)
 #
-# Only the `sections:` key is read; anything else is ignored.
+# Only the `sections:` and `layout:` keys are read; anything else is ignored.
 """
 
 

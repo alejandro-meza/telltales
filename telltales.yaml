@@ -8,9 +8,9 @@
 #   3. <project>/.claude/telltales.yaml    (this project only)
 #   4. $TELLTALES_CONFIG                   (explicit override)
 #
-# Only the `sections:` key is read; anything else is ignored. Omitting a
-# section leaves it enabled. The three rig sections always scope to the current
-# project — there is no global mode.
+# Only the `sections:` and `layout:` keys are read; anything else is ignored.
+# Omitting a section leaves it enabled. The three rig sections always scope to
+# the current project — there is no global mode.
 
 sections:
   prompt: true       # user@host:cwd
@@ -22,3 +22,10 @@ sections:
   handoff: true      # HANDOFF kit state in this project, by colour
   skills: true       # skill counter: G(lobal) L(ocal) +Plugins
   duration: true     # current session duration
+
+# How the line uses the terminal it is given.
+#   auto    reflow into as many rows as the width needs, breaking only
+#           between blocks: identity (prompt, model), session (context,
+#           rate limits) and rig (codex, kimi, handoff, skills, duration)
+#   single  everything on one row at any width, wrapped by the terminal
+layout: auto

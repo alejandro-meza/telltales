@@ -6,6 +6,37 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The line reflows. Sections are grouped into three blocks — identity
+  (`prompt`, `model`), session (`context`, `rate_limits`) and rig (`codex`,
+  `kimi`, `handoff`, `skills`, `duration`) — and a terminal too narrow for one
+  row gets as many rows as it needs, breaking only between blocks. Packing is
+  greedy, so the layout is monotonic in the width: widening merges rows,
+  narrowing splits them, and there is no threshold where the whole line
+  rearranges. A block never splits; one wider than the terminal keeps its row
+  and wraps, because a break through the middle of the three rig tell-tales
+  costs more than the row it saves.
+- `layout:` in the configuration, a sibling of `sections:` rather than a key
+  inside it. `auto` is the default and reflows; `single` keeps one row at any
+  width, which is what every earlier version did.
+
+### Changed
+
+- The width comes from `$COLUMNS`. Claude Code captures the command's stdout
+  into a pipe rather than wiring it to the terminal, so `os.get_terminal_size`,
+  `tput cols` and every language-level equivalent are blind inside a statusline
+  — Rich would have fallen back to 80 columns. Claude Code exports `$COLUMNS`
+  and `$LINES` from its own terminal before running the command, and that is
+  the only handle on the real geometry. When it is absent the line falls back
+  to a single row: a wrong guess about the terminal is worse than the long line
+  that shipped before.
+- Two columns are held back from `$COLUMNS`. Claude Code draws the status line
+  inside its own interface, whose spacing the script cannot query, and the
+  `padding` setting adds more on top. Packing to the exact width would let a
+  row that fits by one column wrap anyway, which is the single failure the
+  feature exists to prevent.
+
 ## [0.2.2] — 2026-09-06
 
 ### Fixed

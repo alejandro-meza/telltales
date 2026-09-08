@@ -7,7 +7,8 @@ That is exactly what the `codex`, `kimi` and `handoff` sections are: a fixed
 label whose entire meaning is carried by its colour. No width is spent on
 status text, icons or job types.
 
-Reads the session JSON on stdin, writes one styled line on stdout.
+Reads the session JSON on stdin, writes the styled line on stdout — as one
+row, or reflowed into several when the terminal is too narrow for one.
 """
 
 from __future__ import annotations
@@ -51,6 +52,10 @@ DEFAULTS: dict = {
         "skills": True,
         "duration": True,
     },
+    #: `auto` reflows the blocks into as many rows as the terminal needs.
+    #: `single` keeps everything on one row, which is what every version before
+    #: this one did, whatever the width.
+    "layout": "auto",
 }
 
 #: Config layers, lowest priority first. Each layer overrides only the keys it
@@ -166,14 +171,34 @@ def level_color(pct: float) -> str:
     return "red"
 
 
-def emit(line: Segment) -> None:
-    console = Console(
+def _console() -> Console:
+    #: `width=9999` so Rich never wraps or truncates on our behalf: the only
+    #: thing allowed to decide where a row ends is `pack`, which measures the
+    #: real terminal. Rich would otherwise fall back to 80 columns, having been
+    #: handed a pipe rather than a terminal.
+    return Console(
         highlight=False,
         markup=False,
         width=9999,
         force_terminal=os.environ.get("NO_COLOR") is None,
     )
-    console.print(line, end="")
+
+
+def emit(line: Segment) -> None:
+    emit_lines([line])
+
+
+def emit_lines(lines: list[Segment]) -> None:
+    """One row per segment.
+
+    Claude Code splits the command's stdout on newlines and renders a row for
+    each — but it also trims every row and drops the empty ones, so a row
+    cannot be indented and a blank row cannot be used as a spacer.
+    """
+    console = _console()
+    last = len(lines) - 1
+    for i, line in enumerate(lines):
+        console.print(line, end="" if i == last else "\n")
 
 
 # ── Formatting helpers ────────────────────────────────────────────────────────
@@ -706,12 +731,53 @@ SECTIONS: list[tuple[str, object]] = [
 ]
 
 
+# ── Layout ────────────────────────────────────────────────────────────────────
+
+#: Blocks, in display order. A block is the unit a row breaks at: its sections
+#: travel together or not at all. Nothing ever splits inside one, which is what
+#: makes a narrow terminal legible rather than merely wrapped — the three rig
+#: tell-tales are read against each other, and a break through the middle of
+#: them costs more than the row it saves.
+BLOCKS: list[tuple[str, tuple[str, ...]]] = [
+    ("identity", ("prompt", "model")),
+    ("session", ("context", "rate_limits")),
+    ("rig", ("codex", "kimi", "handoff", "skills", "duration")),
+]
+
+#: The layout that keeps every block on one row regardless of width — what the
+#: statusline did before blocks existed.
+LAYOUT_SINGLE = "single"
+
+#: Columns held back from `$COLUMNS`. Claude Code draws the status line inside
+#: its own interface, which has spacing this script cannot query, and the
+#: `padding` setting adds more on top. Packing to the exact terminal width
+#: would let a row that fits by a single column wrap anyway — which is the one
+#: failure the whole feature exists to prevent.
+WIDTH_MARGIN = 2
+
+
+def terminal_width() -> int | None:
+    """Usable columns, or None when the terminal cannot be measured.
+
+    Claude Code captures this command's stdout into a pipe instead of wiring it
+    to the terminal, so `os.get_terminal_size` and `tput cols` see nothing from
+    in here. It exports its own `$COLUMNS` and `$LINES` before running the
+    command, and those are the only handle on the real geometry.
+    """
+    raw = os.environ.get("COLUMNS", "")
+    if not raw.strip().isdigit():
+        return None
+    usable = int(raw) - WIDTH_MARGIN
+    return usable if usable > 0 else None
+
+
 # ── Entry point ───────────────────────────────────────────────────────────────
 
 
-def build_line(data: dict, cfg: dict) -> Segment:
+def render_sections(data: dict, cfg: dict) -> list[tuple[str, Segment]]:
+    """Every enabled section that had something to say, in display order."""
     sections = enabled_sections(cfg)
-    line = Segment()
+    out: list[tuple[str, Segment]] = []
     for name, renderer in SECTIONS:
         if not sections.get(name, True):
             continue
@@ -722,10 +788,77 @@ def build_line(data: dict, cfg: dict) -> Segment:
             continue
         if part is None:
             continue
+        out.append((name, part))
+    return out
+
+
+def join(parts: list[Segment]) -> Segment:
+    """Segments joined by `SEPARATOR`, with no dangling one at either end."""
+    line = Segment()
+    for part in parts:
         if len(line):
             line.append_text(SEPARATOR)
         line.append_text(part)
     return line
+
+
+def build_line(data: dict, cfg: dict) -> Segment:
+    """Everything on one row — the layout when the width is unknowable."""
+    return join([part for _, part in render_sections(data, cfg)])
+
+
+def build_blocks(data: dict, cfg: dict) -> list[Segment]:
+    """The rendered sections grouped into blocks, with the empty ones dropped.
+
+    A section that no block claims trails the last block, so a section added to
+    `SECTIONS` and forgotten here still reaches the line.
+    """
+    rendered = render_sections(data, cfg)
+    claimed = {name for _, names in BLOCKS for name in names}
+    groups = [[part for name, part in rendered if name in names] for _, names in BLOCKS]
+    leftover = [part for name, part in rendered if name not in claimed]
+    if leftover:
+        groups.append(leftover)
+    return [join(parts) for parts in groups if parts]
+
+
+def pack(blocks: list[Segment], width: int) -> list[Segment]:
+    """Greedy: as many blocks per row as `width` allows.
+
+    A block wider than the terminal takes a row of its own and overflows.
+    Breaking inside it is the one thing the grouping exists to prevent, and the
+    terminal's own wrap is the honest failure — it shows the width is gone.
+    """
+    lines: list[Segment] = []
+    current = Segment()
+    for block in blocks:
+        if not len(current):
+            current = block.copy()
+            continue
+        if current.cell_len + SEPARATOR.cell_len + block.cell_len <= width:
+            current.append_text(SEPARATOR)
+            current.append_text(block)
+        else:
+            lines.append(current)
+            current = block.copy()
+    if len(current):
+        lines.append(current)
+    return lines
+
+
+def build_lines(data: dict, cfg: dict) -> list[Segment]:
+    """The rows to print.
+
+    One row when the layout is `single` or the width is unknown — the second
+    case matters, because a wrong guess about the terminal is worse than the
+    long line every earlier version printed.
+    """
+    if cfg.get("layout") == LAYOUT_SINGLE:
+        return [build_line(data, cfg)]
+    width = terminal_width()
+    if width is None:
+        return [build_line(data, cfg)]
+    return pack(build_blocks(data, cfg), width)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -744,7 +877,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         _, project_dir = session_paths(data)
-        emit(build_line(data, load_config(project_dir)))
+        emit_lines(build_lines(data, load_config(project_dir)))
     except Exception:
         return 0
     return 0

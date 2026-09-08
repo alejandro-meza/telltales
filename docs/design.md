@@ -43,6 +43,28 @@ red, and neither one costs more than the other.
 The corollary is that **the colour vocabulary is the API**, which is why
 [colors.md](colors.md) is normative and the tests assert against it.
 
+## Why the line breaks between blocks and never inside one
+
+A terminal too narrow for one row gets several, and the break lands only
+between identity, session and rig. The alternative — filling each row to the
+column and letting the break fall wherever it lands — reads as wrapped text,
+not as a dashboard: `codex` and `kimi` and `handoff` mean what they mean
+against each other, and a row boundary through the middle of them costs more
+than the row it saves.
+
+So a block is the atom. Packing is greedy, which keeps the layout monotonic in
+the width: widen the terminal and rows merge, narrow it and they split, with no
+threshold where the whole line rearranges itself. A block wider than the
+terminal keeps its row and wraps — the honest failure, and the one the
+truncation question above is still open on.
+
+The width itself cannot be measured from inside the script: Claude Code
+captures stdout into a pipe, so `tput cols` and every language-level equivalent
+see nothing. It exports `$COLUMNS` and `$LINES` from its own terminal before
+running the command, and that is the only handle there is. When it is absent
+the line falls back to a single row, because a wrong guess about the terminal
+is worse than the long line every earlier version printed.
+
 ## Why `project_dir` and not the cwd
 
 `workspace.project_dir` is the session root. It does not move when you `cd` into
@@ -116,9 +138,12 @@ section is a small, self-explanatory degradation. A traceback is not.
   primitives block so it can be swapped for hand-rolled ANSI without touching a
   single section. Whether to do that is a question of whether ~60 ms per render
   is felt in practice.
-- **No truncation.** A long cwd can push the line past the terminal width and
-  leave the wrapping to Claude Code. Abbreviating intermediate path components
-  (`~/w/d/status`) past a threshold is the likely answer, but it needs the actual
-  terminal width, which the payload does not provide.
+- **No truncation inside a block.** The line reflows between blocks when
+  `$COLUMNS` says it must, but nothing is abbreviated within one: a long cwd
+  still pushes the identity block past the width and leaves the wrap to Claude
+  Code. Abbreviating intermediate path components (`~/w/d/status`) past a
+  threshold is the likely answer. Width is no longer the obstacle it was — the
+  payload still does not carry it, but Claude Code exports `$COLUMNS` before
+  running the command.
 - **The tmpdir fallback.** See
   [integrations/delegation-plugins.md](integrations/delegation-plugins.md).

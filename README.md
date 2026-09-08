@@ -142,10 +142,50 @@ sections:
   handoff: true
   skills: true
   duration: true
+
+layout: auto
 ```
 
-Only the `sections:` key is read; anything else is ignored. The three rig
-sections always scope to the current project — there is no global mode.
+Only the `sections:` and `layout:` keys are read; anything else is ignored. The
+three rig sections always scope to the current project — there is no global
+mode.
+
+### Layout
+
+The sections are grouped into three blocks:
+
+| Block | Sections |
+|---|---|
+| identity | `prompt`, `model` |
+| session | `context`, `rate_limits` |
+| rig | `codex`, `kimi`, `handoff`, `skills`, `duration` |
+
+`layout: auto`, the default, gives the line as many rows as the terminal needs
+and breaks only between blocks:
+
+```
+# 220 columns
+dev@laptop:~/work/api | Opus 5 | ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 165k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 18% 7d:╌╌╌╌╌╌╌╌╌╌╌╌ 1% | codex | kimi | handoff | skills:G0 L0 +40
+
+# 120 — the rig drops to its own row
+dev@laptop:~/work/api | Opus 5 | ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 165k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 18% 7d:╌╌╌╌╌╌╌╌╌╌╌╌ 1%
+codex | kimi | handoff | skills:G0 L0 +40
+
+# 90 — one block per row
+dev@laptop:~/work/api | Opus 5
+ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 165k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 18% 7d:╌╌╌╌╌╌╌╌╌╌╌╌ 1%
+codex | kimi | handoff | skills:G0 L0 +40
+```
+
+Packing is greedy: every row takes as many blocks as still fit. A block never
+splits, so one wider than the terminal keeps its row and wraps — a break
+through the middle of the three rig tell-tales costs more than the row it would
+save. Set `layout: single` to keep everything on one row at any width.
+
+The width comes from `$COLUMNS`, which Claude Code exports before running the
+command. Nothing inside the script can measure the terminal itself: its stdout
+is a pipe, not the terminal, so `tput cols` and every language-level equivalent
+are blind there. Without `$COLUMNS` the line falls back to a single row.
 
 ## The `telltales` command
 
