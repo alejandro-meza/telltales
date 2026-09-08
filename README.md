@@ -53,12 +53,33 @@ characters and carries six states.
 
 ## Install
 
+### Recommended: install the package
+
 ```bash
-pip install rich          # required
-pip install pyyaml        # optional: without it, all sections are on
+uv tool install telltales     # or: pipx install telltales
+telltales install --write     # register the statusline in Claude Code
 ```
 
-Drop `telltales.py` anywhere and point Claude Code at it in
+`telltales install` writes the `statusLine` entry into
+`~/.claude/settings.json` for you, pointing at the `telltales.py` that came
+with the wheel. Without `--write` it prints the plan and touches nothing. Pass
+`--project-path <dir>` to register it in one project instead of globally, or
+`--force` to replace a `statusLine` that belongs to something else.
+
+`pip install telltales` also works, but PEP 668 makes it fail against a system
+Python. `uv tool` and `pipx` give the tool an environment of its own and
+sidestep that.
+
+### Or: the single file
+
+`telltales.py` is self-contained. It imports `rich` and nothing else of ours —
+the management CLI is never loaded on the render path.
+
+```bash
+pip install rich
+```
+
+Drop the file anywhere and point Claude Code at it in
 `~/.claude/settings.json`:
 
 ```json
@@ -69,6 +90,11 @@ Drop `telltales.py` anywhere and point Claude Code at it in
   }
 }
 ```
+
+On this rail `pyyaml` is optional: without it every configuration layer is
+skipped and all nine sections render. The wheel ships it as a hard dependency
+instead — a statusline that cannot import `yaml` ignores your configuration
+entirely.
 
 Configuration is read in layers, lowest priority first. Each layer overrides
 only the keys it declares, so a project that turns one section off keeps your

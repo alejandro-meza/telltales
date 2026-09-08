@@ -23,6 +23,17 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
   and the menu suppressed only `SystemExit` — but `typer.Exit` derives from
   `RuntimeError`, so the exit escaped the loop and click terminated the
   process. Every menu action after the first status was unreachable.
+- The Install section of both READMEs documented the 0.1.0 installation path
+  and nothing since. It opened with `pip install rich` and a `telltales.py`
+  copied somewhere by hand, called `pyyaml` optional without qualification,
+  and never mentioned `telltales install` — which has registered the
+  statusline since 0.2.0. A reader following it got the one route PEP 668
+  breaks against a system Python, plus the impression that layered
+  configuration works without `pyyaml` on an installed package, where it does
+  not. The section now leads with `uv tool install` / `pipx install` followed
+  by `telltales install --write`, documents that command's `--write`,
+  `--project-path` and `--force`, and keeps the loose file as an explicit
+  second rail — the only one where the `yaml` import is genuinely optional.
 
 ### Changed
 

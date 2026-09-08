@@ -50,12 +50,33 @@ seis caracteres y transporta seis estados.
 
 ## Instalación
 
+### Recomendado: instalar el paquete
+
 ```bash
-pip install rich          # requerido
-pip install pyyaml        # opcional: sin él, todas las secciones quedan activas
+uv tool install telltales     # o: pipx install telltales
+telltales install --write     # registra la statusline en Claude Code
 ```
 
-Poné `telltales.py` donde quieras y apuntá Claude Code al script en
+`telltales install` escribe por vos la entrada `statusLine` en
+`~/.claude/settings.json`, apuntando al `telltales.py` que vino en el wheel.
+Sin `--write` imprime el plan y no toca nada. Pasale `--project-path <dir>`
+para registrarla en un proyecto en lugar de globalmente, o `--force` para
+reemplazar una `statusLine` que es de otra herramienta.
+
+`pip install telltales` también funciona, pero PEP 668 hace que falle contra el
+Python del sistema. `uv tool` y `pipx` le dan a la herramienta un entorno
+propio y esquivan el problema.
+
+### O bien: el archivo suelto
+
+`telltales.py` se basta solo. Importa `rich` y nada más nuestro — el CLI de
+gestión nunca se carga en el camino de render.
+
+```bash
+pip install rich
+```
+
+Poné el archivo donde quieras y apuntá Claude Code al script en
 `~/.claude/settings.json`:
 
 ```json
@@ -66,6 +87,11 @@ Poné `telltales.py` donde quieras y apuntá Claude Code al script en
   }
 }
 ```
+
+En este carril `pyyaml` es opcional: sin él se omite toda capa de configuración
+y se renderizan las nueve secciones. El wheel, en cambio, lo trae como
+dependencia dura — una statusline que no puede importar `yaml` ignora tu
+configuración por completo.
 
 La configuración se lee en capas, de menor a mayor prioridad. Cada capa pisa
 solo las claves que declara, así un proyecto que apaga una sección conserva tus
