@@ -35,7 +35,7 @@ try:
 except ImportError:  # pragma: no cover - exercised by the no-yaml install path
     _YAML_OK = False
 
-__version__ = "0.2.2"
+__version__ = "0.3.0"
 
 
 # ── Configuration ─────────────────────────────────────────────────────────────
