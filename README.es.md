@@ -2,12 +2,12 @@
 
 # telltales
 
-**Una statusline de Claude Code para el andamiaje de tu proyecto.**
+**Una statusline de Claude Code y un preset nativo de Codex para el andamiaje de tu proyecto.**
 
 Plugins de delegación, frescura del handoff y qué skills están *realmente* cargadas.
 El estado vive en el color, no en el ancho.
 
-[English](README.md) · [Contrato de colores](docs/colors.md) · [Notas de diseño](docs/design.md)
+[English](README.md) · [Contrato de colores](docs/colors.md) · [Notas de diseño](docs/design.md) · [Backend Codex](docs/integrations/codex-native.md)
 
 </div>
 
@@ -55,6 +55,7 @@ seis caracteres y transporta seis estados.
 ```bash
 uv tool install telltales     # o: pipx install telltales
 telltales install --write     # registra la statusline en Claude Code
+telltales install --backend codex-native --write  # configura Codex CLI
 ```
 
 `telltales install` escribe por vos la entrada `statusLine` en
@@ -62,6 +63,21 @@ telltales install --write     # registra la statusline en Claude Code
 Sin `--write` imprime el plan y no toca nada. Pasale `--project-path <dir>`
 para registrarla en un proyecto en lugar de globalmente, o `--force` para
 reemplazar una `statusLine` que es de otra herramienta.
+
+El backend de Codex escribe un preset nativo en `~/.codex/config.toml`:
+
+```toml
+[tui]
+status_line = ["hostname", "current-dir", "model-with-reasoning", "context-used", "five-hour-limit", "weekly-limit"]
+```
+
+Codex no ejecuta renderers externos para su statusline, así que este backend usa
+sus ítems incorporados en lugar de las barras, colores y distribución multilínea
+de Telltales. Agregá `--project-path /ruta/al/proyecto` para escribir
+`.codex/config.toml` dentro de ese proyecto confiable. Una lista nativa existente
+queda intacta salvo que pases `--force`.
+El contrato completo de implementación está en
+[docs/integrations/codex-native.md](docs/integrations/codex-native.md).
 
 `pip install telltales` también funciona, pero PEP 668 hace que falle contra el
 Python del sistema. `uv tool` y `pipx` le dan a la herramienta un entorno
@@ -249,13 +265,15 @@ telltales               # sin subcomando: el menú interactivo
 | Comando | Hace |
 |---|---|
 | `telltales status` | Cada sección, su estado, y **qué capa lo decidió** |
+| `telltales status --backend codex-native` | Inspecciona el preset nativo de Codex |
 | `telltales enable <sección>` | Enciende una sección — capa de proyecto, o `--global` |
 | `telltales disable <sección>` | Lo mismo, apagando |
 | `telltales set <opción> <valor>` | Fija `layout` o `path` — capa de proyecto, o `--global` |
 | `telltales config path` | Las cuatro capas por prioridad, y cuáles existen |
 | `telltales config show` | La configuración efectiva, ya mergeada |
-| `telltales install` | Registra la statusline en `settings.json` |
-| `telltales uninstall` | Quita el registro, si es nuestro |
+| `telltales install` | Registra la statusline de Claude en `settings.json` |
+| `telltales install --backend codex-native` | Registra el preset nativo de Codex |
+| `telltales uninstall [--backend ...]` | Quita el registro de ese backend, si es nuestro |
 
 `status` responde lo que la línea no puede: una sección puede estar apagada por
 un archivo de proyecto que olvidaste, y nada en la salida lo dice. Además
@@ -276,12 +294,17 @@ Las escrituras son conservadoras por diseño:
 - **Los comentarios sobreviven.** La config se edita con ruamel.yaml en modo
   round-trip; un ciclo `safe_load`/`dump` de PyYAML borraría todos los
   comentarios inline con los que el archivo explica sus propias secciones.
-- **`install` y `uninstall` son simulaciones** hasta que pasás `--write`.
+- **`install` y `uninstall` son simulaciones** hasta que pasás `--write`, en
+  ambos backends.
 - **Un `statusLine` ajeno no se toca nunca.** `install` se niega y muestra lo que
   ya hay; `--force` es la única salida. `uninstall` deja en paz una entrada ajena.
 - **`settings.json` se escribe de forma atómica** — archivo temporal, `fsync`,
   `os.replace` — y solo cambia la clave `statusLine`. Todo lo demás del
   documento se preserva, junto con los permisos del archivo.
+- **El backend de Codex sigue la misma regla de propiedad.** Conserva los
+  comentarios y el formato TOML, toca solamente `tui.status_line` y quita solo
+  el preset exacto de Telltales. Una lista ajena requiere `--force` para ser
+  reemplazada y nunca se elimina.
 
 `--plain` quita color y menú interactivo, para agentes y para terminales que
 rompen alguno de los dos. `status` y `config show` aceptan `--json`.

@@ -5,13 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "telltales"
 version = "0.3.0"
-description = "A Claude Code statusline for your project's rig: delegation plugins, handoff freshness, and which skills are actually loaded."
+description = "A Claude Code statusline and Codex-native status preset for your project's rig."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "Alejandro Meza" }]
 keywords = [
     "claude-code",
+    "codex-cli",
     "statusline",
     "status-line",
     "cli",
@@ -33,6 +34,10 @@ dependencies = [
     # anywhere and needs only rich — but the installed `telltales` command does.
     "typer>=0.9",
     "questionary>=2.0",
+    # Codex keeps its native status-line selection in config.toml.  tomlkit
+    # lets the management CLI touch that one value without erasing comments or
+    # reformatting the rest of a user's configuration.
+    "tomlkit>=0.12",
     # ruamel, not PyYAML: the config documents every section with an inline
     # comment, and a safe_load/dump cycle would delete all of them.
     "ruamel.yaml>=0.17",

@@ -16,12 +16,14 @@ sources:
   - colors.md
   - integrations/delegation-plugins.md
   - integrations/handoff-kit.md
+  - integrations/codex-native.md
 
 contenido:
   - "1. Design notes: why it reads other tools' state"
   - "2. The colour contract"
   - "3. Integration: the delegation plugins"
   - "4. Integration: the HANDOFF kit"
+  - "5. Integration: the Codex native status line"
 
 portada:
   titulo: telltales
@@ -30,8 +32,8 @@ portada:
   lang: en-US
   fecha: September 2026
   resumen: >
-    A Claude Code statusline for your project's rig: delegation plugins,
-    handoff freshness, and which skills are actually loaded.
+    A Claude Code statusline and Codex-native status preset for your project's
+    rig: delegation plugins, handoff freshness, and active skills.
 
 figuras:
   escala: 2

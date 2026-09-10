@@ -6,7 +6,7 @@ date: September 2026
 lang: en-US
 ---
 
-A Claude Code statusline for your project's rig: delegation plugins, handoff freshness, and which skills are actually loaded.
+A Claude Code statusline and Codex-native status preset for your project's rig: delegation plugins, handoff freshness, and active skills.
 
 
 ```{=openxml}
@@ -22,6 +22,8 @@ A Claude Code statusline for your project's rig: delegation plugins, handoff fre
 3. Integration: the delegation plugins
 
 4. Integration: the HANDOFF kit
+
+5. Integration: the Codex native status line
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
@@ -72,6 +74,28 @@ red, and neither one costs more than the other.
 The corollary is that **the colour vocabulary is the API**, which is why
 colors.md is normative and the tests assert against it.
 
+## Why the line breaks between blocks and never inside one
+
+A terminal too narrow for one row gets several, and the break lands only
+between identity, session and rig. The alternative — filling each row to the
+column and letting the break fall wherever it lands — reads as wrapped text,
+not as a dashboard: `codex` and `kimi` and `handoff` mean what they mean
+against each other, and a row boundary through the middle of them costs more
+than the row it saves.
+
+So a block is the atom. Packing is greedy, which keeps the layout monotonic in
+the width: widen the terminal and rows merge, narrow it and they split, with no
+threshold where the whole line rearranges itself. A block wider than the
+terminal keeps its row and wraps — the honest failure, and the one the
+truncation question above is still open on.
+
+The width itself cannot be measured from inside the script: Claude Code
+captures stdout into a pipe, so `tput cols` and every language-level equivalent
+see nothing. It exports `$COLUMNS` and `$LINES` from its own terminal before
+running the command, and that is the only handle there is. When it is absent
+the line falls back to a single row, because a wrong guess about the terminal
+is worse than the long line every earlier version printed.
+
 ## Why `project_dir` and not the cwd
 
 `workspace.project_dir` is the session root. It does not move when you `cd` into
@@ -83,8 +107,18 @@ produces a specific and confusing bug: descend two directories and your skills
 drop to zero, your handoff goes grey, and the tool appears to have forgotten
 about a rig that is still perfectly in place.
 
-The only section that legitimately follows the cwd is the prompt, which is
-showing you where you are.
+The prompt is the one section that could legitimately follow the cwd, since it
+is showing you where you are — and for two versions it did. It now pins to
+`project_dir` by default, because in practice the cwd moves for reasons that
+have nothing to do with where you are working: a command run against another
+tree, a tool that leaves you somewhere else. Each move rewrites the widest
+block on the line, which after the reflow landed also re-splits the rows and
+resizes the bars. A line that rearranges itself because of a `cd` is reporting
+on the shell, not on the project.
+
+`path: cwd` restores the old behaviour for anyone who wants the line to track
+the working directory. With the default, every section on the line now answers
+for the same place.
 
 ## Why declared beats inferred
 
@@ -127,6 +161,15 @@ line into an issue — in every one of those cases a 1% bar reads as 100% full.
 Two glyphs cost nothing and make the fill level survive the loss of colour. The
 colour then carries severity, which is a separate axis and degrades gracefully.
 
+It also survives compression. The bars are the only part of the line whose
+width is negotiable — every other character is a value or a label — so a
+terminal that cannot fit the session block takes it out of them rather than
+truncating the row. `BAR_WIDTH` is a maximum, not a size, and the floor is four
+cells: 25% per cell still separates "just started" from "half" from "nearly
+full", and below that the bar has stopped carrying the reading. All bars narrow
+by the same amount, because they are read against each other and two scales on
+one line would be a lie.
+
 ## Why it never tracebacks
 
 A statusline runs on every render. If it throws, the user sees a stack trace
@@ -145,10 +188,13 @@ section is a small, self-explanatory degradation. A traceback is not.
   primitives block so it can be swapped for hand-rolled ANSI without touching a
   single section. Whether to do that is a question of whether ~60 ms per render
   is felt in practice.
-- **No truncation.** A long cwd can push the line past the terminal width and
-  leave the wrapping to Claude Code. Abbreviating intermediate path components
-  (`~/w/d/status`) past a threshold is the likely answer, but it needs the actual
-  terminal width, which the payload does not provide.
+- **No truncation of text.** The line reflows between blocks when `$COLUMNS`
+  says it must, and the bars compress, but no *text* is abbreviated: a long cwd
+  still pushes the identity block past the width and leaves the wrap to Claude
+  Code — that block has no bars to give. Abbreviating intermediate path components (`~/w/d/status`) past a
+  threshold is the likely answer. Width is no longer the obstacle it was — the
+  payload still does not carry it, but Claude Code exports `$COLUMNS` before
+  running the command.
 - **The tmpdir fallback.** See
   integrations/delegation-plugins.md.
 
@@ -281,6 +327,10 @@ counts as unreadable.
 Filled and empty use **different glyphs** (`━` and `╌`), so the fill level stays
 readable under `NO_COLOR`, in high-contrast themes, and when the line is copied
 as plain text. A same-glyph bar reads as 100% full in all three cases.
+
+The bar is 12 cells at full size and narrows to as few as 4 when the terminal
+cannot fit the row otherwise. Colour is unaffected: the thresholds are read off
+the percentage, never off the number of filled cells.
 
 ## `skills:G L +P`
 
@@ -450,3 +500,151 @@ would mean inferring "just written" from evidence that something is broken.
 
 **If they change in the kit, they change here.** `tests/test_handoff.py` pins
 every state transition, including the future-mark and touch-resistance cases.
+
+```{=openxml}
+<w:p><w:r><w:br w:type="page"/></w:r></w:p>
+```
+
+# Integration: Codex native status line
+
+## Scope
+
+Codex CLI and Claude Code expose two different extension contracts. Claude Code
+runs `telltales.py`, sends session JSON on stdin and prints whatever the script
+returns. Codex CLI does not run an external renderer: it reads an ordered list
+of built-in footer items from `tui.status_line` in `config.toml`.
+
+The `codex-native` backend therefore makes the management CLI compatible with
+Codex; it does not port the Claude renderer into Codex. Codex remains
+responsible for drawing, refreshing, colouring and fitting the footer.
+
+## Native preset
+
+Telltales installs the closest native counterpart to its session blocks:
+
+```toml
+[tui]
+status_line = [
+  "hostname",
+  "current-dir",
+  "model-with-reasoning",
+  "context-used",
+  "five-hour-limit",
+  "weekly-limit",
+]
+```
+
+| Item | Native value | Telltales counterpart |
+|---|---|---|
+| `hostname` | Current machine | Host in `user@host:path` |
+| `current-dir` | Current working directory | Prompt path with `path: cwd` |
+| `model-with-reasoning` | Model and reasoning level | `model` |
+| `context-used` | Context percentage consumed | `context` |
+| `five-hour-limit` | Five-hour account window | First half of `rate_limits` |
+| `weekly-limit` | Weekly account window | Second half of `rate_limits` |
+
+The identifiers live in `NATIVE_ITEMS` in
+`telltales_cli/codex_settings.py`. Before adding one, verify it against the
+oldest supported Codex version: Codex warns about an unknown identifier and
+drops it at startup.
+
+Rig-only sections have no native equivalent. Codex cannot display the Claude
+delegation state, HANDOFF freshness, the active-skills count or Telltales'
+session clock through this interface.
+
+## Command surface
+
+The existing commands select the backend explicitly; `claude` remains the
+default so every command line from earlier releases keeps its meaning.
+
+```bash
+# Preview; no file is written
+telltales install --backend codex-native
+
+# Global registration
+telltales install --backend codex-native --write
+
+# Project registration
+telltales install --backend codex-native \
+  --project-path /work/project --write
+
+# Inspect as text or JSON
+telltales status --backend codex-native
+telltales status --backend codex-native --json
+
+# Remove only a preset owned by Telltales
+telltales uninstall --backend codex-native --write
+```
+
+Global registration targets `~/.codex/config.toml`. With `--project-path`, the
+target is `<project>/.codex/config.toml`; Codex applies project configuration
+only when that project is trusted.
+
+`status` exits with `0` when the exact managed preset is present and `3` when
+it is absent or foreign. Invalid TOML and I/O failures exit with `1`.
+
+## Planning and ownership
+
+`plan_install()` and `plan_uninstall()` are pure planning operations: they read
+and parse the document but never write it. Their outcomes drive the CLI:
+
+| Operation | State | Outcome |
+|---|---|---|
+| install | no `tui.status_line` | `install` |
+| install | current `NATIVE_ITEMS` | `already` |
+| install | an older entry in `MANAGED_PRESETS` | `update` |
+| install | any other list | `foreign` |
+| uninstall | no `tui.status_line` | `absent` |
+| uninstall | an entry in `MANAGED_PRESETS` | `remove` |
+| uninstall | any other list | `foreign` |
+
+A foreign list is user-owned. Installation refuses to replace it unless the
+user passes `--force`, and uninstallation never removes it. `MANAGED_PRESETS`
+exists so a future Telltales release can recognise and upgrade its own previous
+preset without claiming arbitrary lists.
+
+The backend deliberately does not write a marker beside the setting. Exact
+preset membership is the ownership record, which keeps the Codex configuration
+valid for Codex itself and leaves no metadata behind after uninstalling.
+
+## TOML preservation and atomic writes
+
+`tomlkit` parses and serialises the document in round-trip mode. Updating the
+status line changes only `tui.status_line`; comments, ordering, scalar styles
+and unrelated tables survive. If `tui` does not exist, installation creates it.
+If uninstalling removes its only key, the now-empty table is removed too.
+
+The file is replaced atomically:
+
+1. create a temporary file beside `config.toml`;
+2. write and `fsync` its complete contents;
+3. preserve the existing mode, or use `0600` for a new file;
+4. replace the target with `os.replace`;
+5. `fsync` the parent directory.
+
+A malformed document is never overwritten. Parsing fails before a plan can be
+produced, and the CLI reports the path and error.
+
+## Dynamic behaviour and its boundary
+
+The values are dynamic because Codex owns them. Context usage and account
+windows update as the session progresses, and Codex redraws its footer when its
+state or terminal geometry changes.
+
+The composition is static. `tui.status_line` cannot run Telltales, inspect
+`$COLUMNS`, reorder items at runtime, compress a bar or return multiple rows.
+On a narrow terminal Codex decides how the single native line fits; Telltales
+cannot apply the greedy block packing used by the Claude backend. Dynamic
+multiline parity requires a future Codex interface for external renderers or
+custom footer items.
+
+## Test contract
+
+`tests/test_codex_settings.py` pins the storage boundary: install planning,
+idempotency, foreign ownership, forced replacement, selective uninstall,
+comment preservation, corrupt input and file modes. `tests/test_cli.py` covers
+the public dry-run, install/status/uninstall cycle, JSON shape, foreign-list
+refusal and backend validation.
+
+The tests use temporary home and project directories. They never read or write
+the developer's real `~/.codex/config.toml`.

@@ -10,11 +10,12 @@ from __future__ import annotations
 import json as jsonlib
 from pathlib import Path
 
+import tomlkit
 import typer
 
 import telltales
 
-from . import _ui, config, settings
+from . import _ui, codex_settings, config, settings
 
 app = typer.Typer(
     name="telltales",
@@ -31,6 +32,16 @@ app.add_typer(config_app, name="config")
 EXIT_OK = 0
 EXIT_NOT_REGISTERED = 3
 EXIT_NO_YAML = 4
+
+BACKENDS = ("claude", "codex-native")
+
+
+def _backend(value: str) -> str:
+    if value not in BACKENDS:
+        _ui.fail(f"unknown backend: {value}")
+        _ui.say(f"known: {', '.join(BACKENDS)}", "dim")
+        raise typer.Exit(2)
+    return value
 
 
 def _project(project_path: str | None) -> str:
@@ -57,9 +68,47 @@ def main(
 def status(
     json: bool = typer.Option(False, "--json", help="Machine-readable output."),
     project_path: str = typer.Option(None, "--project-path", help="Project to inspect."),
+    backend: str = typer.Option("claude", "--backend", help="claude or codex-native."),
 ) -> None:
     """Which section is on, which layer decided it, and is the line registered."""
+    backend = _backend(backend)
     project = _project(project_path)
+    if backend == "codex-native":
+        path = codex_settings.config_path(project if project_path else None)
+        try:
+            items = codex_settings.current_items(codex_settings.read_config(path))
+        except (OSError, ValueError, tomlkit.exceptions.ParseError) as exc:
+            _ui.fail(f"{path}: {exc}")
+            raise typer.Exit(1) from exc
+        registered = codex_settings.is_ours(items)
+        if json:
+            print(
+                jsonlib.dumps(
+                    {
+                        "version": telltales.__version__,
+                        "backend": backend,
+                        "path": str(path),
+                        "registered": registered,
+                        "items": list(items) if items is not None else None,
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            _ui.say(f"backend     {backend}")
+            _ui.say(f"config      {path}")
+            _ui.say(f"items       {', '.join(items) if items else '—'}")
+            if registered:
+                _ui.ok("native status line registered with Codex")
+            elif items is None:
+                _ui.warn(
+                    "native status line not registered — run "
+                    "`telltales install --backend codex-native`"
+                )
+            else:
+                _ui.warn("Codex has a native status line that is not the Telltales preset")
+        raise typer.Exit(EXIT_OK if registered else EXIT_NOT_REGISTERED)
+
     resolved = config.provenance(project)
     options = config.option_provenance(project)
     chain = config.layers(project)
@@ -248,8 +297,40 @@ def install(
     project_path: str = typer.Option(
         None, "--project-path", help="Register in this project instead."
     ),
+    backend: str = typer.Option("claude", "--backend", help="claude or codex-native."),
 ) -> None:
-    """Register the statusline in Claude Code's settings.json."""
+    """Register the statusline with Claude Code or Codex."""
+    backend = _backend(backend)
+    if backend == "codex-native":
+        path = codex_settings.config_path(_project(project_path) if project_path else None)
+        try:
+            outcome, doc = codex_settings.plan_install(path)
+        except (OSError, ValueError, tomlkit.exceptions.ParseError) as exc:
+            _ui.fail(f"{path}: {exc}")
+            raise typer.Exit(1) from exc
+
+        if outcome == "already":
+            _ui.ok(f"already registered in {path}")
+            raise typer.Exit(EXIT_OK)
+        if outcome == "foreign" and not force:
+            current = codex_settings.current_items(codex_settings.read_config(path))
+            _ui.warn(f"{path} already has a Codex status line that is not telltales:")
+            _ui.say(f"    {list(current or ())}", "dim")
+            _ui.say("Re-run with --force to replace it.", "dim")
+            raise typer.Exit(1)
+        if outcome == "foreign":
+            doc = codex_settings.force_install(path)
+
+        verb = {"install": "register", "update": "update", "foreign": "replace"}[outcome]
+        _ui.say(f"{verb} native status line in {path}")
+        _ui.say(f"    items: {', '.join(codex_settings.NATIVE_ITEMS)}", "dim")
+        if not write:
+            _ui.warn("dry run — nothing written. Re-run with --write.")
+            raise typer.Exit(EXIT_OK)
+        codex_settings.write_atomic(path, doc)
+        _ui.ok("written")
+        raise typer.Exit(EXIT_OK)
+
     path = settings.settings_path(_project(project_path) if project_path else None)
     try:
         outcome, doc = settings.plan_install(path)
@@ -288,8 +369,31 @@ def install(
 def uninstall(
     write: bool = typer.Option(False, "--write", help="Apply. Without it, only the plan is shown."),
     project_path: str = typer.Option(None, "--project-path", help="Unregister in this project."),
+    backend: str = typer.Option("claude", "--backend", help="claude or codex-native."),
 ) -> None:
     """Remove the statusline registration, if it is ours."""
+    backend = _backend(backend)
+    if backend == "codex-native":
+        path = codex_settings.config_path(_project(project_path) if project_path else None)
+        try:
+            outcome, doc = codex_settings.plan_uninstall(path)
+        except (OSError, ValueError, tomlkit.exceptions.ParseError) as exc:
+            _ui.fail(f"{path}: {exc}")
+            raise typer.Exit(1) from exc
+        if outcome == "absent":
+            _ui.say(f"no native status line in {path}", "dim")
+            raise typer.Exit(EXIT_OK)
+        if outcome == "foreign":
+            _ui.warn(f"the native status line in {path} is not telltales — leaving it alone")
+            raise typer.Exit(EXIT_OK)
+        _ui.say(f"remove native status line from {path}")
+        if not write:
+            _ui.warn("dry run — nothing written. Re-run with --write.")
+            raise typer.Exit(EXIT_OK)
+        codex_settings.write_atomic(path, doc)
+        _ui.ok("removed")
+        raise typer.Exit(EXIT_OK)
+
     path = settings.settings_path(_project(project_path) if project_path else None)
     try:
         outcome, doc = settings.plan_uninstall(path)

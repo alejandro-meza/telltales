@@ -2,7 +2,7 @@
 
 # telltales
 
-**A Claude Code statusline for your project's rig.**
+**A Claude Code statusline and Codex-native status preset for your project's rig.**
 
 Delegation plugins, handoff freshness, and which skills are *actually* loaded.
 State lives in the colour, not in the width.
@@ -11,7 +11,7 @@ State lives in the colour, not in the width.
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Español](README.es.md) · [Colour contract](docs/colors.md) · [Design notes](docs/design.md)
+[Español](README.es.md) · [Colour contract](docs/colors.md) · [Design notes](docs/design.md) · [Codex backend](docs/integrations/codex-native.md)
 
 </div>
 
@@ -58,6 +58,7 @@ characters and carries six states.
 ```bash
 uv tool install telltales     # or: pipx install telltales
 telltales install --write     # register the statusline in Claude Code
+telltales install --backend codex-native --write  # configure Codex CLI
 ```
 
 `telltales install` writes the `statusLine` entry into
@@ -65,6 +66,20 @@ telltales install --write     # register the statusline in Claude Code
 with the wheel. Without `--write` it prints the plan and touches nothing. Pass
 `--project-path <dir>` to register it in one project instead of globally, or
 `--force` to replace a `statusLine` that belongs to something else.
+
+The Codex backend writes a native preset to `~/.codex/config.toml`:
+
+```toml
+[tui]
+status_line = ["hostname", "current-dir", "model-with-reasoning", "context-used", "five-hour-limit", "weekly-limit"]
+```
+
+Codex does not execute external status-line renderers, so this backend uses its
+built-in items rather than Telltales' bars, colours and multiline layout. Add
+`--project-path /path/to/project` to write `.codex/config.toml` in that trusted
+project instead. An existing native list is left untouched unless you pass
+`--force`. The complete implementation contract is in
+[docs/integrations/codex-native.md](docs/integrations/codex-native.md).
 
 `pip install telltales` also works, but PEP 668 makes it fail against a system
 Python. `uv tool` and `pipx` give the tool an environment of its own and
@@ -250,13 +265,15 @@ telltales               # no subcommand: the interactive menu
 | Command | Does |
 |---|---|
 | `telltales status` | Every section, its state, and **which layer decided it** |
+| `telltales status --backend codex-native` | Inspect the Codex native preset |
 | `telltales enable <section>` | Turn a section on — the project layer, or `--global` |
 | `telltales disable <section>` | The same, off |
 | `telltales set <option> <value>` | Set `layout` or `path` — the project layer, or `--global` |
 | `telltales config path` | The four layers in priority order, and which exist |
 | `telltales config show` | The effective configuration, after merging |
-| `telltales install` | Register the statusline in `settings.json` |
-| `telltales uninstall` | Remove the registration, if it is ours |
+| `telltales install` | Register the Claude statusline in `settings.json` |
+| `telltales install --backend codex-native` | Register the native Codex preset |
+| `telltales uninstall [--backend ...]` | Remove that backend's registration, if it is ours |
 
 `status` answers the question the line itself cannot: a section can be off
 because of a project file you forgot about, and nothing in the rendered output
@@ -277,13 +294,18 @@ Writes are conservative by design:
 - **Comments survive.** The config is edited with ruamel.yaml in round-trip
   mode; a PyYAML `safe_load`/`dump` cycle would delete every inline comment the
   shipped file uses to explain its own sections.
-- **`install` and `uninstall` are dry runs** until you pass `--write`.
+- **`install` and `uninstall` are dry runs** until you pass `--write`, for both
+  backends.
 - **A `statusLine` that is not ours is never touched.** `install` refuses and
   prints what is already there; `--force` is the only way past it. `uninstall`
   leaves a foreign entry alone.
 - **`settings.json` is written atomically** — temp file, `fsync`, `os.replace` —
   and only the `statusLine` key changes. Everything else in the document is
   preserved, along with the file's mode.
+- **The Codex backend has the same ownership rule.** It round-trips TOML
+  comments and formatting, touches only `tui.status_line`, and removes only the
+  exact Telltales preset. A foreign list requires `--force` to replace and is
+  never removed.
 
 `--plain` drops colour and the interactive menu, for agents and for terminals
 that mangle either. `status` and `config show` take `--json`.

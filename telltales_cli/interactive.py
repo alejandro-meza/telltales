@@ -28,7 +28,7 @@ ACTIONS = [
     ("status", "Status — what is on, and which layer decided it"),
     ("sections", "Sections — turn them on and off"),
     ("options", "Options — the layout, and which path the prompt draws"),
-    ("install", "Install — register the statusline with Claude Code"),
+    ("install", "Install — register with Claude Code or Codex"),
     ("uninstall", "Uninstall — remove the registration"),
     ("quit", "Quit"),
 ]
@@ -167,14 +167,15 @@ def menu(plain: bool = False) -> int:
             # SystemExit — suppressing only the latter let the exit escape the
             # loop, and click ended the session right after the first status.
             with contextlib.suppress(typer.Exit, SystemExit):
-                status(json=False, project_path=project)
+                status(json=False, project_path=project, backend="claude")
         elif choice == "sections":
             _sections_menu(project)
         elif choice == "options":
             _options_menu(project)
         elif choice in ("install", "uninstall"):
             _ui.say(
-                f"Run `telltales {choice} --write` — writing to settings.json is "
+                f"Run `telltales {choice} --write` for Claude Code, or add "
+                "`--backend codex-native` for Codex — writing configuration is "
                 "deliberately not a menu action.",
                 "dim",
             )

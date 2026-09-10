@@ -18,7 +18,7 @@ pytest.importorskip("ruamel.yaml")
 
 from typer.testing import CliRunner
 
-from telltales_cli import config, settings
+from telltales_cli import codex_settings, config, settings
 from telltales_cli.cli import app
 
 runner = CliRunner()
@@ -242,6 +242,58 @@ def test_install_refuses_a_foreign_statusline_without_force(tmp_path):
     assert result.exit_code == 1
     assert "--force" in result.stdout
     assert "/x.py" in path.read_text()
+
+
+def test_codex_native_install_is_a_dry_run_by_default(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    path = project / ".codex" / "config.toml"
+
+    result = runner.invoke(
+        app, ["install", "--backend", "codex-native", "--project-path", str(project)]
+    )
+
+    assert result.exit_code == 0
+    assert "dry run" in result.output
+    assert not path.exists()
+
+
+def test_codex_native_install_status_and_uninstall(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    common = ["--backend", "codex-native", "--project-path", str(project)]
+
+    installed = runner.invoke(app, ["install", *common, "--write"])
+    status = runner.invoke(app, ["status", *common, "--json"])
+    removed = runner.invoke(app, ["uninstall", *common, "--write"])
+
+    assert installed.exit_code == 0
+    assert json.loads(status.output)["items"] == list(codex_settings.NATIVE_ITEMS)
+    assert json.loads(status.output)["registered"] is True
+    assert removed.exit_code == 0
+    assert not codex_settings.registered(project / ".codex" / "config.toml")
+
+
+def test_codex_native_install_refuses_a_foreign_list(tmp_path):
+    project = tmp_path / "project"
+    path = project / ".codex" / "config.toml"
+    path.parent.mkdir(parents=True)
+    path.write_text('[tui]\nstatus_line = ["model"]\n', encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        ["install", "--backend", "codex-native", "--project-path", str(project), "--write"],
+    )
+
+    assert result.exit_code == 1
+    assert "--force" in result.output
+    assert '["model"]' in path.read_text(encoding="utf-8")
+
+
+def test_unknown_backend_is_rejected(tmp_path):
+    result = runner.invoke(app, ["install", "--backend", "other", "--project-path", str(tmp_path)])
+    assert result.exit_code == 2
+    assert "unknown backend" in result.output
 
 
 # ── logo ──────────────────────────────────────────────────────────────────────

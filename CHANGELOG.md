@@ -6,6 +6,20 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A `codex-native` installation backend. Codex CLI does not expose Claude
+  Code's external-command protocol, so Telltales configures the closest native
+  preset through `tui.status_line`: hostname, current directory, model and
+  reasoning, context usage, and both account windows. `install`, `uninstall`
+  and `status` select it with `--backend codex-native`; the default remains
+  `claude`, preserving every existing command line.
+- Safe TOML ownership for the Codex backend. Global installs target
+  `~/.codex/config.toml`, `--project-path` targets the trusted project's
+  `.codex/config.toml`, comments and unrelated settings survive round-trip,
+  writes are atomic and mode-preserving, and a foreign `tui.status_line` is
+  neither replaced without `--force` nor removed at all.
+
 ## [0.3.0] — 2026-09-09
 
 ### Added
