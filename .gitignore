@@ -15,6 +15,7 @@ venv/
 *.tar.gz
 
 # Local tool configuration
+.agents/
 .claude/
 .codex/
 
