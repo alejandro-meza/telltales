@@ -20,6 +20,8 @@ from pathlib import Path
 
 import tomlkit
 
+from telltales_cli import settings
+
 PROJECT_CONFIG_REL = Path(".codex") / "config.toml"
 TUI_KEY = "tui"
 STATUS_LINE_KEY = "status_line"
@@ -140,11 +142,7 @@ def write_atomic(path: Path, doc) -> None:
         Path(tmp).unlink(missing_ok=True)
         raise
 
-    dir_fd = os.open(str(path.parent), os.O_RDONLY)
-    try:
-        os.fsync(dir_fd)
-    finally:
-        os.close(dir_fd)
+    settings.fsync_dir(path.parent)
 
 
 def registered(path: Path) -> bool:

@@ -20,6 +20,21 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
   writes are atomic and mode-preserving, and a foreign `tui.status_line` is
   neither replaced without `--force` nor removed at all.
 
+### Fixed
+
+- `telltales install` registers the interpreter it runs under instead of a
+  bare `python3`. On Windows `python3` is the Microsoft Store stub, and on any
+  system it can be a Python without `rich`. Paths are quoted, and on Windows
+  written with forward slashes, so the command survives Git Bash — where an
+  unquoted backslash is an escape — as well as cmd.
+- The line no longer stops at `ctx:` on Windows. The bars are box-drawing
+  glyphs that a legacy code page such as cp1252 cannot encode; stdout is now
+  written as UTF-8. The CLI does the same, so its `✓` no longer crashes a
+  command whose output is piped.
+- `install --write` and `uninstall --write` no longer fail with
+  `PermissionError` on Windows, which cannot open a directory to fsync it.
+- CI runs the test suite on Windows too.
+
 ## [0.3.0] — 2026-09-09
 
 ### Added

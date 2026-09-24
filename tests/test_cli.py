@@ -10,6 +10,9 @@ written without `--write`.
 from __future__ import annotations
 
 import json
+import os
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -125,6 +128,24 @@ def test_install_plan_outcomes(tmp_path):
     assert settings.plan_install(path)[0] == "foreign"
 
 
+def test_command_runs_the_interpreter_running_the_cli(monkeypatch):
+    monkeypatch.setattr(os, "name", "posix")
+    monkeypatch.setattr(sys, "executable", "/opt/tools/telltales/bin/python")
+
+    command = settings.command_for(Path("/opt/my tools/telltales.py"))
+
+    assert command == "/opt/tools/telltales/bin/python '/opt/my tools/telltales.py'"
+
+
+def test_windows_command_survives_git_bash_and_cmd(monkeypatch):
+    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.setattr(sys, "executable", r"C:\Program Files\Python313\python.exe")
+
+    command = settings.command_for(r"C:\Users\me\telltales.py")
+
+    assert command == '"C:/Program Files/Python313/python.exe" "C:/Users/me/telltales.py"'
+
+
 def test_a_foreign_statusline_survives_uninstall(tmp_path):
     path = tmp_path / "settings.json"
     foreign = {"type": "command", "command": "python3 /somebody/else.py"}
@@ -150,6 +171,7 @@ def test_write_preserves_every_other_key(tmp_path):
     assert written["statusLine"] == settings.desired_entry()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no POSIX permission bits")
 def test_write_keeps_the_existing_mode(tmp_path):
     path = tmp_path / "settings.json"
     path.write_text("{}")

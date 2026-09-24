@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
+import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import telltales
 
@@ -41,8 +43,27 @@ def script_path() -> Path:
     return Path(telltales.__file__).resolve()
 
 
+def _shell_arg(path: str | Path) -> str:
+    r"""One path, as a word the statusline shell will not split or mangle.
+
+    On Windows the command can reach Git Bash, where an unquoted backslash is
+    an escape and `C:\Users\me` collapses to `C:Usersme`. Forward slashes are
+    valid Windows paths, and double quotes keep a space in `Program Files`
+    together under both bash and cmd.
+    """
+    if os.name == "nt":
+        return f'"{PureWindowsPath(path).as_posix()}"'
+    return shlex.quote(str(path))
+
+
 def command_for(script: Path | None = None) -> str:
-    return f"python3 {script or script_path()}"
+    """Run the script with the interpreter running us — the one that has `rich`.
+
+    A bare `python3` is whatever the shell finds first: a system Python without
+    our dependencies, or on Windows the Microsoft Store stub.
+    """
+    python = sys.executable or "python3"
+    return f"{_shell_arg(python)} {_shell_arg(script or script_path())}"
 
 
 def desired_entry(script: Path | None = None) -> dict:
@@ -92,7 +113,18 @@ def write_atomic(path: Path, doc: dict) -> None:
         Path(tmp).unlink(missing_ok=True)
         raise
     # The rename is only durable once the directory entry is flushed too.
-    dir_fd = os.open(str(path.parent), os.O_RDONLY)
+    fsync_dir(path.parent)
+
+
+def fsync_dir(directory: Path) -> None:
+    """Flush a directory entry, so a rename inside it survives a crash.
+
+    Windows cannot open a directory as a file descriptor — `os.open` raises
+    `PermissionError` — and does not need to: NTFS journals the rename itself.
+    """
+    if os.name == "nt":
+        return
+    dir_fd = os.open(str(directory), os.O_RDONLY)
     try:
         os.fsync(dir_fd)
     finally:

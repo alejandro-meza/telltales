@@ -59,8 +59,8 @@ telltales install --backend codex-native --write  # configura Codex CLI
 ```
 
 `telltales install` escribe por vos la entrada `statusLine` en
-`~/.claude/settings.json`, apuntando al `telltales.py` que vino en el wheel.
-Sin `--write` imprime el plan y no toca nada. Pasale `--project-path <dir>`
+`~/.claude/settings.json`, apuntando al `telltales.py` que vino en el wheel y al Python que lo
+instaló, que ya tiene `rich` y `pyyaml`. Sin `--write` imprime el plan y no toca nada. Pasale `--project-path <dir>`
 para registrarla en un proyecto en lugar de globalmente, o `--force` para
 reemplazar una `statusLine` que es de otra herramienta.
 

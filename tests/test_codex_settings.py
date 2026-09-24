@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+
+import pytest
 import tomlkit
 
 from telltales_cli import codex_settings
@@ -93,6 +96,7 @@ def test_a_corrupt_file_is_not_overwritten(tmp_path):
     assert path.read_text(encoding="utf-8") == "[tui\n"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no POSIX permission bits")
 def test_write_keeps_the_existing_mode(tmp_path):
     path = tmp_path / "config.toml"
     path.write_text("", encoding="utf-8")
