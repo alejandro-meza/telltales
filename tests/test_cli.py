@@ -12,7 +12,6 @@ from __future__ import annotations
 import json
 import os
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -129,16 +128,16 @@ def test_install_plan_outcomes(tmp_path):
 
 
 def test_command_runs_the_interpreter_running_the_cli(monkeypatch):
-    monkeypatch.setattr(os, "name", "posix")
+    monkeypatch.setattr(settings, "_windows", lambda: False)
     monkeypatch.setattr(sys, "executable", "/opt/tools/telltales/bin/python")
 
-    command = settings.command_for(Path("/opt/my tools/telltales.py"))
+    command = settings.command_for("/opt/my tools/telltales.py")
 
     assert command == "/opt/tools/telltales/bin/python '/opt/my tools/telltales.py'"
 
 
 def test_windows_command_survives_git_bash_and_cmd(monkeypatch):
-    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.setattr(settings, "_windows", lambda: True)
     monkeypatch.setattr(sys, "executable", r"C:\Program Files\Python313\python.exe")
 
     command = settings.command_for(r"C:\Users\me\telltales.py")

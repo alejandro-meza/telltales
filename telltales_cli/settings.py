@@ -43,6 +43,10 @@ def script_path() -> Path:
     return Path(telltales.__file__).resolve()
 
 
+def _windows() -> bool:
+    return os.name == "nt"
+
+
 def _shell_arg(path: str | Path) -> str:
     r"""One path, as a word the statusline shell will not split or mangle.
 
@@ -51,7 +55,7 @@ def _shell_arg(path: str | Path) -> str:
     valid Windows paths, and double quotes keep a space in `Program Files`
     together under both bash and cmd.
     """
-    if os.name == "nt":
+    if _windows():
         return f'"{PureWindowsPath(path).as_posix()}"'
     return shlex.quote(str(path))
 
