@@ -31,6 +31,9 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
   glyphs that a legacy code page such as cp1252 cannot encode; stdout is now
   written as UTF-8. The CLI does the same, so its `✓` no longer crashes a
   command whose output is piped.
+- The line is coloured on Windows. Rich took the pipe for a legacy console
+  and coloured through Win32 calls that never reach Claude Code; colour is
+  now always ANSI escape codes.
 - `install --write` and `uninstall --write` no longer fail with
   `PermissionError` on Windows, which cannot open a directory to fsync it.
 - CI runs the test suite on Windows too.

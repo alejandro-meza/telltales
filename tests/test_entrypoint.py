@@ -77,3 +77,10 @@ def test_the_bar_survives_a_legacy_windows_code_page(tt, monkeypatch):
     sys.stdout.flush()
 
     assert "17%" in raw.getvalue().decode("utf-8")
+
+
+def test_colour_is_ansi_even_where_rich_sees_a_legacy_windows_console(tt, monkeypatch):
+    # Claude Code reads the line through a pipe: colour must travel as escape
+    # codes, not as Win32 console calls that the pipe never carries.
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    assert tt._console().legacy_windows is False

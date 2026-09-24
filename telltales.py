@@ -247,11 +247,16 @@ def _console() -> Console:
     #: thing allowed to decide where a row ends is `pack`, which measures the
     #: real terminal. Rich would otherwise fall back to 80 columns, having been
     #: handed a pipe rather than a terminal.
+    #:
+    #: `legacy_windows=False` because a pipe has no Windows console behind it:
+    #: Rich would detect a legacy console and colour through Win32 calls that
+    #: never reach the reader, leaving the line without a single ANSI code.
     return Console(
         highlight=False,
         markup=False,
         width=9999,
         force_terminal=os.environ.get("NO_COLOR") is None,
+        legacy_windows=False,
     )
 
 
