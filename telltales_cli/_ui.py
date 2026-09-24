@@ -13,8 +13,11 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
+import telltales
+
 # soft_wrap: Rich must not hard-wrap our output. Paths and section lists are
 # long, and a newline inserted mid-path is both ugly and unpasteable.
+telltales.utf8_stdout()
 console = Console(highlight=False, soft_wrap=True)
 
 #: Set by the root callback. `--plain` drops colour and the interactive menu,

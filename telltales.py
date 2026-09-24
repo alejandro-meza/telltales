@@ -13,6 +13,7 @@ row, or reflowed into several when the terminal is too narrow for one.
 
 from __future__ import annotations
 
+import contextlib
 import getpass
 import hashlib
 import json
@@ -228,7 +229,20 @@ def level_color(pct: float) -> str:
     return "red"
 
 
+def utf8_stdout() -> None:
+    """The bars are box-drawing glyphs, which a Windows code page such as cp1252
+    cannot encode: Rich would raise mid-row and the line would stop at `ctx:`.
+    Write UTF-8 whatever the console's code page is. The CLI shares this: its
+    `✓` crashes the same way when its output is piped."""
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is None:
+        return
+    with contextlib.suppress(ValueError, OSError):
+        reconfigure(encoding="utf-8")
+
+
 def _console() -> Console:
+    utf8_stdout()
     #: `width=9999` so Rich never wraps or truncates on our behalf: the only
     #: thing allowed to decide where a row ends is `pack`, which measures the
     #: real terminal. Rich would otherwise fall back to 80 columns, having been

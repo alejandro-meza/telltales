@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import io
+import json
+import sys
 
 import pytest
 
@@ -63,3 +65,15 @@ def test_a_non_dict_workspace_costs_a_field_not_the_line(tt, monkeypatch, capsys
 
 def test_session_paths_tolerates_a_non_dict_workspace(tt):
     assert tt.session_paths({"workspace": "nope", "cwd": "/tmp"}) == ("/tmp", "/tmp")
+
+
+def test_the_bar_survives_a_legacy_windows_code_page(tt, monkeypatch):
+    raw = io.BytesIO()
+    monkeypatch.setattr("sys.stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    data = payload(context_window={"used_percentage": 17, "context_window_size": 200_000})
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(data)))
+
+    assert tt.main([]) == 0
+    sys.stdout.flush()
+
+    assert "17%" in raw.getvalue().decode("utf-8")
