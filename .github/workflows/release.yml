@@ -35,7 +35,7 @@ jobs:
           python-version: "3.12"
 
       # The version lives in three places and nothing keeps them in step:
-      # `pyproject.toml`, `telltales.py:37`, and the tag being pushed. A
+      # `pyproject.toml`, `telltales.py:39`, and the tag being pushed. A
       # mismatch is only visible once the artefact is on PyPI and immutable.
       - name: pyproject, telltales.py and the tag must all agree
         run: |
