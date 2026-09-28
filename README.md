@@ -43,7 +43,7 @@ resolves them.
 > *An indicator of malfunction or operation of a system, indicated by a binary
 > (on/off) illuminated light, symbol or text legend.* — FMVSS 101
 
-That is the design in one sentence. The `codex`, `kimi` and `handoff` sections
+That is the design in one sentence. The `codex`, `kimi`, `kilo` and `handoff` sections
 print **only their name**. No icons, no job types, no counters. The entire state
 is the colour, following the dashboard convention: red means stop, amber means
 attend to it, grey means the system is not fitted.
@@ -136,6 +136,7 @@ fatal.
 | `5h:━━╌ N% 7d:━━╌ N%` | Rate limits — Pro/Max subscriptions only |
 | `codex` | Delegation plugin: enabled here, and its last job — all by colour |
 | `kimi` | Same |
+| `kilo` | Same |
 | `handoff` | Context-persistence kit state in this project, by colour |
 | `skills:G0 L2 +6` | Skill counter: **G**lobal, **L**ocal, **+**Plugins |
 | `⏱ 8m` | Session duration, from the first transcript timestamp |
@@ -155,6 +156,7 @@ sections:
   rate_limits: true
   codex: true
   kimi: true
+  kilo: true
   handoff: true
   skills: true
   duration: true
@@ -178,7 +180,7 @@ The sections are grouped into blocks:
 |---|---|
 | identity | `prompt`, `model` |
 | session | `context`, `rate_limits` |
-| rig | `codex`, `kimi`, `handoff`, `skills` |
+| rig | `codex`, `kimi`, `kilo`, `handoff`, `skills` |
 | duration | `duration` |
 
 The clock is a block of its own because it is the one section a row can

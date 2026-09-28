@@ -1,4 +1,4 @@
-# Integration: delegation plugins (`codex`, `kimi`)
+# Integration: delegation plugins (`codex`, `kimi`, `kilo`)
 
 ## What is read
 
@@ -10,6 +10,7 @@
 |---|---|---|
 | `codex` | `codex@<marketplace>` | `codex-openai-codex` |
 | `kimi` | `kimi@<marketplace>` | `kimi-kimi-plugin-cc` |
+| `kilo` | `kilo@<marketplace>` | `kilo-kilo-plugin-cc` |
 
 Note that the plugin name and the marketplace name are different things. The
 data directory encodes both (`<plugin>-<marketplace>`), while `enabledPlugins`
@@ -45,12 +46,14 @@ through to idle, so a drift between the two repos shows up instead of hiding.
 ## Known limit: the tmpdir fallback
 
 The plugins resolve their state root from `CODEX_PLUGIN_DATA` /
-`KIMI_PLUGIN_DATA`, which their `SessionStart` hooks export. A job that runs
-**without** those variables set — invoking the companion by hand, or enabling
-the plugin mid-session — writes its state to a fallback under:
+`KIMI_PLUGIN_DATA` / `KILOCC_PLUGIN_DATA` (kilo does not follow the `KILO_`
+prefix the other two suggest — check `state.mjs` before assuming otherwise),
+which their `SessionStart` hooks export. A job that runs **without** those
+variables set — invoking the companion by hand, or enabling the plugin
+mid-session — writes its state to a fallback under:
 
 ```
-<tmpdir>/{codex,kimi}-companion/
+<tmpdir>/{codex,kimi,kilo}-companion/
 ```
 
 `telltales` does not read that path, so the section stays idle (white) even

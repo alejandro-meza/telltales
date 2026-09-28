@@ -40,7 +40,7 @@ forma en que los resuelve el propio Claude Code.
 > *Un indicador de mal funcionamiento o de operación de un sistema, señalado
 > mediante una luz, símbolo o leyenda binaria (encendido/apagado).* — FMVSS 101
 
-Es el diseño en una oración. Las secciones `codex`, `kimi` y `handoff` imprimen
+Es el diseño en una oración. Las secciones `codex`, `kimi`, `kilo` y `handoff` imprimen
 **solo su nombre**. Sin íconos, sin tipo de job, sin contadores. Todo el estado
 es el color, siguiendo la convención del tablero: rojo es pará, ámbar es
 atendelo, gris es que el sistema no está instalado.
@@ -132,6 +132,7 @@ ausente, malformada o de más de 64 KB se omite en lugar de ser fatal.
 | `5h:━━╌ N% 7d:━━╌ N%` | Rate limits — solo en suscripciones Pro/Max |
 | `codex` | Plugin de delegación: si está habilitado acá, y su último job — todo por color |
 | `kimi` | Ídem |
+| `kilo` | Ídem |
 | `handoff` | Estado del kit de persistencia de contexto en este proyecto, por color |
 | `skills:G0 L2 +6` | Contador de skills: **G**lobales, **L**ocales, **+**Plugins |
 | `⏱ 8m` | Duración de la sesión, desde el primer timestamp del transcript |
@@ -152,6 +153,7 @@ sections:
   rate_limits: true
   codex: true
   kimi: true
+  kilo: true
   handoff: true
   skills: true
   duration: true
@@ -175,7 +177,7 @@ Las secciones se agrupan en bloques:
 |---|---|
 | identidad | `prompt`, `model` |
 | sesión | `context`, `rate_limits` |
-| andamiaje | `codex`, `kimi`, `handoff`, `skills` |
+| andamiaje | `codex`, `kimi`, `kilo`, `handoff`, `skills` |
 | duración | `duration` |
 
 El reloj es un bloque aparte porque es la única sección que una fila puede
