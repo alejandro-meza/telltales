@@ -122,7 +122,7 @@ for the same place.
 
 ## Why declared beats inferred
 
-Handoff age could come from `HANDOFF.md`'s mtime. It does not, for two reasons.
+Handoff age could come from the state file's mtime. It does not, for two reasons.
 
 The first is correctness: any tool that rewrites the file — a formatter, a
 `touch`, a git checkout — resets the mtime without the content having been
@@ -222,7 +222,7 @@ changes in `telltales.py`, and vice versa.
 The convention is the automotive dashboard: **red means you cannot continue as
 you are, amber means it needs attention, grey means the system is absent.**
 
-## `codex` / `kimi`
+## `codex` / `kimi` / `kilo`
 
 The colour communicates two things in cascade: first whether the plugin is
 enabled for this project, and if it is, the status of its last job. The job type
@@ -284,18 +284,18 @@ symlink is involved.
 
 ## `handoff`
 
-The kit persists session context into a `HANDOFF.md` at the project root,
-reinjected by a `SessionStart` hook. This section warns when that file has
-stopped representing the session.
+The kit persists session context into one state file per session,
+`.handoff/claude-<session id>.md`, reinjected by a `SessionStart` hook. This
+section warns when this session's file has stopped representing it.
 
 | Colour | State | Meaning |
 |---|---|---|
 | `bright_black` | `absent` | Kit not installed in this project |
 | `white` | `unregistered` | Installed, but its hooks are not registered — it reinjects nothing |
-| `cyan` | `fresh` | Active and current (mark under 45 minutes old) |
+| `cyan` | `fresh` | Active and current (mark younger than the threshold, 45 minutes by default) |
 | `bold yellow` | `stale` | Active but **old** — time to run `/handoff` |
-| `bold red` | `missing` | Active with no `HANDOFF.md` — context is being lost |
-| `bold red` | `unreadable` | Mark absent, malformed, or in the future |
+| `bold red` | `missing` | Active with no state for this session — context is being lost |
+| `bold red` | `unreadable` | No valid session id in the payload, or mark absent, malformed, or in the future |
 
 **Installing and activating are separate axes**, and the section distinguishes
 them: the scripts in `.claude/hooks/` decide grey vs. the rest, and their
@@ -306,15 +306,20 @@ Registration is validated **by content** — the registered command has to name
 event key: other plugins register their own `SessionStart` too. Both
 `settings.local.json` and `settings.json` are read.
 
+The session id comes from the payload's `session_id` and is validated before
+any path is formed; neither another session's state nor `.handoff/legacy.md`
+counts for this one.
+
 Age comes from the mark **declared in the body**
-(`_Last updated: YYYY-MM-DD HH:MM_` or `_Última actualización: …_`, searched in
-the first 30 lines), never from the mtime: that is what the kit itself does, and
+(`_Última actualización: YYYY-MM-DD HH:MM_`, searched in the first 10 lines),
+never from the mtime: that is what the kit itself does, and
 it stops a `touch` from passing a stale handoff off as fresh. A mark in the
 future describes no age at all — it betrays a skewed clock or a hand edit — and
-counts as unreadable.
+counts as unreadable. The threshold is 45 minutes unless the project sets
+`antiguedad` in `.claude/handoff.json`.
 
-> `HANDOFF_TIMESTAMP_RE` and `HANDOFF_STALE_MINUTES` mirror the kit's
-> `precompact_check.py`. If they change there, they change here.
+> The `HANDOFF_*` constants mirror the kit's hooks. If they change there, they
+> change here — see the integration notes.
 
 ## Bars (`ctx`, `5h`, `7d`)
 
@@ -353,7 +358,7 @@ To sweep every state without depending on what is on disk, see
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# Integration: delegation plugins (`codex`, `kimi`)
+# Integration: delegation plugins (`codex`, `kimi`, `kilo`)
 
 ## What is read
 
@@ -365,6 +370,7 @@ To sweep every state without depending on what is on disk, see
 |---|---|---|
 | `codex` | `codex@<marketplace>` | `codex-openai-codex` |
 | `kimi` | `kimi@<marketplace>` | `kimi-kimi-plugin-cc` |
+| `kilo` | `kilo@<marketplace>` | `kilo-kilo-plugin-cc` |
 
 Note that the plugin name and the marketplace name are different things. The
 data directory encodes both (`<plugin>-<marketplace>`), while `enabledPlugins`
@@ -400,12 +406,14 @@ through to idle, so a drift between the two repos shows up instead of hiding.
 ## Known limit: the tmpdir fallback
 
 The plugins resolve their state root from `CODEX_PLUGIN_DATA` /
-`KIMI_PLUGIN_DATA`, which their `SessionStart` hooks export. A job that runs
-**without** those variables set — invoking the companion by hand, or enabling
-the plugin mid-session — writes its state to a fallback under:
+`KIMI_PLUGIN_DATA` / `KILOCC_PLUGIN_DATA` (kilo does not follow the `KILO_`
+prefix the other two suggest — check `state.mjs` before assuming otherwise),
+which their `SessionStart` hooks export. A job that runs **without** those
+variables set — invoking the companion by hand, or enabling the plugin
+mid-session — writes its state to a fallback under:
 
 ```
-<tmpdir>/{codex,kimi}-companion/
+<tmpdir>/{codex,kimi,kilo}-companion/
 ```
 
 `telltales` does not read that path, so the section stays idle (white) even
@@ -433,9 +441,14 @@ with them:
 
 # Integration: the HANDOFF kit
 
-The kit persists session context into a `HANDOFF.md` at the project root and
-reinjects it through a `SessionStart` hook. The `handoff` telltale answers one
-question: **is that file still representing this session?**
+The kit persists session context into one state file **per session** —
+`.handoff/claude-<session id>.md` — and reinjects it through a `SessionStart`
+hook. The `handoff` telltale answers one question: **is this session's state
+still representing it?**
+
+Up to kit v0.32 the state was a single `HANDOFF.md` at the project root. Since
+v0.33.0 that file belongs to nobody: `handoff update` moves it to
+`.handoff/legacy.md`, and the telltale reads neither.
 
 ## Four independent conditions
 
@@ -445,28 +458,42 @@ The section resolves them in order and stops at the first failure.
 |---|---|---|---|
 | 1 | Installed | `.claude/hooks/{load_handoff,precompact_check}.py` both exist | `absent` (grey) |
 | 2 | Registered | a registered hook command *names* each script | `unregistered` (white) |
-| 3 | Present | `HANDOFF.md` exists at the project root | `missing` (bold red) |
-| 4 | Fresh | declared mark is under 45 minutes old | `stale` (bold yellow) |
+| 3 | Present | `.handoff/claude-<session_id>.md` exists | `missing` (bold red) |
+| 4 | Fresh | declared mark is younger than the project's threshold | `stale` (bold yellow) |
 
 Installing and activating are separate axes in the kit, and the section keeps
 them separate. A kit whose scripts are in place but whose hooks were never
 registered reinjects nothing — that is a real and easily-missed condition, and it
 deserves its own colour rather than being lumped in with "not installed".
 
+## Whose state
+
+The session id comes from the statusline payload's `session_id`, the same id the
+kit's hooks read from `CLAUDE_CODE_SESSION_ID`. It is validated against
+`[A-Za-z0-9_-]+` before any path is formed, exactly as the kit does: an id with
+a separator must not reach any other file.
+
+Without a valid id there is no state to speak of, and the section shows
+`unreadable`. It never falls back to another session's file or to
+`legacy.md` — that would report on somebody else's work. A session that has not
+written its state yet is `missing` even when `legacy.md` exists; the kit offers
+`handoff copy legacy --escribir` to seed it.
+
 ## Why registration is validated by content
 
 ```json
 {
   "hooks": {
-    "SessionStart": [{ "hooks": [{ "command": "python3 .claude/hooks/load_handoff.py" }] }],
-    "PreCompact":   [{ "hooks": [{ "command": "python3 .claude/hooks/precompact_check.py" }] }]
+    "SessionStart": [{ "hooks": [{ "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/load_handoff.py" }] }],
+    "PreCompact":   [{ "hooks": [{ "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/precompact_check.py" }] }]
   }
 }
 ```
 
 Other plugins register their own `SessionStart`. The mere presence of the event
 key proves nothing, so the check requires that some registered command for that
-event contains the kit's script filename.
+event contains the kit's script filename. The kit's third hook,
+`prompt_check.py` (`UserPromptSubmit`), is not required.
 
 Both `.claude/settings.local.json` and `.claude/settings.json` are read, so it
 does not matter whether the registration is gitted.
@@ -474,11 +501,11 @@ does not matter whether the registration is gitted.
 ## Why the mark, not the mtime
 
 ```
-_Last updated: 2026-08-12 14:30_
 _Última actualización: 2026-08-12 14:30_
 ```
 
-Searched in the first 30 lines of the body, both spellings accepted.
+Searched in the first 10 lines of the body. A line whose date cannot exist is
+skipped and the search goes on, as the kit does.
 
 The kit itself writes and reads this mark, and mirroring it is the point: two
 components disagreeing about what "stale" means is worse than either being
@@ -489,17 +516,32 @@ A mark in the **future** counts as `unreadable`, not `fresh`. It describes no ag
 at all — it betrays a skewed clock or a hand edit — and reading it optimistically
 would mean inferring "just written" from evidence that something is broken.
 
+## The project's threshold
+
+The default is 45 minutes. A project can choose its own with `antiguedad` in
+`.claude/handoff.json`:
+
+```json
+{ "antiguedad": 90 }
+```
+
+It is read the way the kit reads it: a positive integer, booleans excluded, and
+anything broken — the file, its shape, or the knob — falls back to the default.
+
 ## Mirrored constants
 
 | Constant | Value | Mirrors |
 |---|---|---|
-| `HANDOFF_TIMESTAMP_RE` | see source | the kit's `precompact_check.py` |
-| `HANDOFF_STALE_MINUTES` | `45` | idem |
-| `HANDOFF_SCAN_LINES` | `30` | idem, relaxed |
+| `HANDOFF_TIMESTAMP_RE` | see source | `TIMESTAMP_RE` in the kit's hooks |
+| `HANDOFF_SCAN_LINES` | `10` | `timestamp_from_body()` |
+| `HANDOFF_STALE_MINUTES` | `45` (default) | `STALE_MINUTES` |
+| `HANDOFF_CONFIG`, `HANDOFF_CONFIG_STALE_KEY` | `.claude/handoff.json`, `antiguedad` | `CONFIG_NAME`, `CONFIG_KEY_ANTIGUEDAD` |
+| `HANDOFF_STATE_DIR`, `HANDOFF_STATE_AGENT`, `HANDOFF_STATE_ID_RE` | `.handoff`, `claude`, `[A-Za-z0-9_-]+` | `session_state_path()` |
 | `HANDOFF_HOOKS` | `{SessionStart: load_handoff.py, PreCompact: precompact_check.py}` | the kit's installer |
 
-**If they change in the kit, they change here.** `tests/test_handoff.py` pins
-every state transition, including the future-mark and touch-resistance cases.
+Verified against kit v0.34.0 (2026-10-07). **If they change in the kit, they
+change here.** `tests/test_handoff.py` pins every state transition, including
+the future-mark, touch-resistance, foreign-session and path-traversal cases.
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>

@@ -91,7 +91,7 @@ for the same place.
 
 ## Why declared beats inferred
 
-Handoff age could come from `HANDOFF.md`'s mtime. It does not, for two reasons.
+Handoff age could come from the state file's mtime. It does not, for two reasons.
 
 The first is correctness: any tool that rewrites the file — a formatter, a
 `touch`, a git checkout — resets the mtime without the content having been

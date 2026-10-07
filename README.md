@@ -31,7 +31,7 @@ model, duration.
 
 - Are your delegation plugins enabled *here*, and what did their last job do?
 - Is the context-persistence kit installed, registered, and still fresh — or is
-  it about to hand you a stale `HANDOFF.md`?
+  it about to hand this session stale state?
 - How many skills are genuinely loaded, as opposed to sitting in the plugin cache?
 
 None of that is in the session JSON. It is inferred from the settings chain, the

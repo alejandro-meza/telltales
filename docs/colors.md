@@ -80,18 +80,18 @@ symlink is involved.
 
 ## `handoff`
 
-The kit persists session context into a `HANDOFF.md` at the project root,
-reinjected by a `SessionStart` hook. This section warns when that file has
-stopped representing the session.
+The kit persists session context into one state file per session,
+`.handoff/claude-<session id>.md`, reinjected by a `SessionStart` hook. This
+section warns when this session's file has stopped representing it.
 
 | Colour | State | Meaning |
 |---|---|---|
 | `bright_black` | `absent` | Kit not installed in this project |
 | `white` | `unregistered` | Installed, but its hooks are not registered — it reinjects nothing |
-| `cyan` | `fresh` | Active and current (mark under 45 minutes old) |
+| `cyan` | `fresh` | Active and current (mark younger than the threshold, 45 minutes by default) |
 | `bold yellow` | `stale` | Active but **old** — time to run `/handoff` |
-| `bold red` | `missing` | Active with no `HANDOFF.md` — context is being lost |
-| `bold red` | `unreadable` | Mark absent, malformed, or in the future |
+| `bold red` | `missing` | Active with no state for this session — context is being lost |
+| `bold red` | `unreadable` | No valid session id in the payload, or mark absent, malformed, or in the future |
 
 **Installing and activating are separate axes**, and the section distinguishes
 them: the scripts in `.claude/hooks/` decide grey vs. the rest, and their
@@ -102,15 +102,20 @@ Registration is validated **by content** — the registered command has to name
 event key: other plugins register their own `SessionStart` too. Both
 `settings.local.json` and `settings.json` are read.
 
+The session id comes from the payload's `session_id` and is validated before
+any path is formed; neither another session's state nor `.handoff/legacy.md`
+counts for this one.
+
 Age comes from the mark **declared in the body**
-(`_Last updated: YYYY-MM-DD HH:MM_` or `_Última actualización: …_`, searched in
-the first 30 lines), never from the mtime: that is what the kit itself does, and
+(`_Última actualización: YYYY-MM-DD HH:MM_`, searched in the first 10 lines),
+never from the mtime: that is what the kit itself does, and
 it stops a `touch` from passing a stale handoff off as fresh. A mark in the
 future describes no age at all — it betrays a skewed clock or a hand edit — and
-counts as unreadable.
+counts as unreadable. The threshold is 45 minutes unless the project sets
+`antiguedad` in `.claude/handoff.json`.
 
-> `HANDOFF_TIMESTAMP_RE` and `HANDOFF_STALE_MINUTES` mirror the kit's
-> `precompact_check.py`. If they change there, they change here.
+> The `HANDOFF_*` constants mirror the kit's hooks. If they change there, they
+> change here — see [the integration notes](integrations/handoff-kit.md).
 
 ## Bars (`ctx`, `5h`, `7d`)
 

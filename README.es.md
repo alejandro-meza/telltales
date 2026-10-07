@@ -27,7 +27,7 @@ duración.
 
 - ¿Están habilitados *acá* los plugins de delegación, y qué hizo su último job?
 - ¿El kit de persistencia de contexto está emplazado, registrado y todavía
-  fresco — o está por entregarte un `HANDOFF.md` viejo?
+  fresco — o está por entregarle a esta sesión un estado viejo?
 - ¿Cuántas skills están genuinamente cargadas, y no simplemente tiradas en el
   cache de plugins?
 

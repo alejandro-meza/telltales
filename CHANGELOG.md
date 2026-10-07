@@ -6,6 +6,19 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The `handoff` telltale follows the kit's per-session state (kit v0.33.0).
+  It read a root `HANDOFF.md` that the kit no longer writes, so it showed
+  `missing` in every session. It now reads `.handoff/claude-<session_id>.md`
+  for the payload's `session_id`, validated as the kit validates it; neither
+  another session's state nor `.handoff/legacy.md` counts, and without a valid
+  id the section is `unreadable`.
+- The staleness threshold honours the project's `antiguedad` in
+  `.claude/handoff.json` (kit v0.32.0) instead of a fixed 45 minutes.
+- The mark is read as the kit reads it: only `_Última actualización: …_`, in
+  the first 10 lines, skipping a date that cannot exist.
+
 ## [0.4.0] — 2026-09-24
 
 ### Added

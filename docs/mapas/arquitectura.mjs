@@ -11,7 +11,7 @@ export default {
     payload JSON por stdin; el script responde una sola línea. Lo interesante no es el render: es de
     dónde sale cada dato. Cuatro de las nueve secciones se responden con el payload, y las otras cinco
     salen a leer archivos que escribieron otras herramientas — la config de Claude Code, los jobs de
-    los plugins de delegación, el <code>HANDOFF.md</code>, las skills instaladas y el transcript de la
+    los plugins de delegación, el estado de sesión del handoff kit, las skills instaladas y el transcript de la
     sesión. Este mapa muestra ese cableado.`,
   chips: [
     "<b>9</b> secciones",
@@ -120,7 +120,7 @@ flowchart LR
         YAML[("telltales.yaml<br/>4 capas")]
         SETTINGS[("settings.json")]
         JOBS[("jobs de delegación")]
-        HANDOFF[("HANDOFF.md")]
+        HANDOFF[(".handoff/claude-id.md")]
         SKILLS[("skills instaladas")]
         TRANS[("transcript jsonl")]
     end
@@ -270,14 +270,16 @@ flowchart LR
       layer: "control",
       kicker: "Renderers",
       title: "handoff",
-      role: `Informa la frescura del <code>HANDOFF.md</code>. Es la única sección que cruza dos
-        fuentes: el mtime del archivo y si los hooks del kit están efectivamente registrados en la
-        cadena de <code>settings.json</code>.`,
+      role: `Informa la frescura del estado de <em>esta</em> sesión,
+        <code>.handoff/claude-&lt;session_id&gt;.md</code>. Cruza la marca declarada en el cuerpo
+        (nunca el mtime), el umbral de <code>.claude/handoff.json</code> y si los hooks del kit
+        están efectivamente registrados en la cadena de <code>settings.json</code>.`,
       status: "estable",
       refs: [
-        "telltales.py:590 render_handoff()",
-        "telltales.py:553 handoff_state()",
-        "telltales.py:526 _handoff_hooks_registered()",
+        "telltales.py:744 render_handoff()",
+        "telltales.py:702 handoff_state()",
+        "telltales.py:678 handoff_state_path()",
+        "telltales.py:651 _handoff_hooks_registered()",
       ],
     },
     RSKI: {
@@ -355,11 +357,12 @@ flowchart LR
     HANDOFF: {
       layer: "data",
       kicker: "Fuente",
-      title: "HANDOFF.md",
-      role: `El estado de sesión que mantiene el handoff kit. telltales sólo mira su frescura; no lo
-        lee ni lo escribe.`,
+      title: ".handoff/claude-{id}.md",
+      role: `El estado de sesión que mantiene el handoff kit, uno por sesión desde su v0.33.0.
+        telltales sólo mira su frescura; no lo escribe. Ni el estado de otra sesión ni
+        <code>.handoff/legacy.md</code> cuentan.`,
       status: "escrito por otro proyecto",
-      refs: ["HANDOFF.md"],
+      refs: [".handoff/", ".claude/handoff.json"],
       warn: `Está en <code>.gitignore</code>: es material de trabajo, no del proyecto. La statusline
         tolera que no exista.`,
     },

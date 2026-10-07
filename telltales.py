@@ -608,23 +608,33 @@ def render_kilo(data: dict, _cfg: dict) -> Segment | None:
 #: Mirrors `precompact_check.py` in the HANDOFF kit. The mark is the one
 #: *declared in the body*, not the mtime: the hook infers nothing from the
 #: filesystem, and a `touch` must not make a stale handoff look fresh. If the
-#: regex or the threshold change over there, they change here.
+#: regex, the scan depth or the default threshold change over there, they
+#: change here.
 HANDOFF_TIMESTAMP_RE = re.compile(
-    r"^_(?:Última actualización|Last updated)\s*:\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})_?$"
+    r"^_Última actualización\s*:\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})_?$"
 )
+#: The project can override it with `antiguedad` in `.claude/handoff.json`.
 HANDOFF_STALE_MINUTES = 45
-HANDOFF_SCAN_LINES = 30
+HANDOFF_SCAN_LINES = 10
 #: Hook event → the script whose name must appear in the registered command.
 #: A dict, not two parallel tuples: they cannot drift out of sync.
 HANDOFF_HOOKS = {
     "SessionStart": "load_handoff.py",
     "PreCompact": "precompact_check.py",
 }
+#: The state belongs to one session: `.handoff/<agent>-<session id>.md`. Mirrors
+#: `session_state_path` in the kit's hooks, validation included — an id with a
+#: separator must not reach any other file.
+HANDOFF_STATE_DIR = ".handoff"
+HANDOFF_STATE_AGENT = "claude"
+HANDOFF_STATE_ID_RE = re.compile(r"[A-Za-z0-9_-]+")
+HANDOFF_CONFIG = Path(".claude") / "handoff.json"
+HANDOFF_CONFIG_STALE_KEY = "antiguedad"
 
 STATE_ABSENT = "absent"  # kit not installed in this project
 STATE_UNREGISTERED = "unregistered"  # installed, hooks not registered
-STATE_MISSING = "missing"  # active, no HANDOFF.md
-STATE_UNREADABLE = "unreadable"  # mark corrupt, absent or in the future
+STATE_MISSING = "missing"  # active, no state for this session
+STATE_UNREADABLE = "unreadable"  # no session id; mark corrupt, absent or in the future
 STATE_STALE = "stale"  # past the threshold
 STATE_FRESH = "fresh"
 
@@ -665,7 +675,31 @@ def _handoff_hooks_registered(project_dir: Path) -> bool:
     return True
 
 
-def handoff_state(project_dir: Path, now: datetime | None = None) -> str:
+def handoff_state_path(project_dir: Path, session_id: object) -> Path | None:
+    """The state file of this session, or None without a valid session id."""
+    if not isinstance(session_id, str) or not HANDOFF_STATE_ID_RE.fullmatch(session_id):
+        return None
+    return project_dir / HANDOFF_STATE_DIR / f"{HANDOFF_STATE_AGENT}-{session_id}.md"
+
+
+def handoff_stale_minutes(project_dir: Path) -> int:
+    """The project's threshold, read the way the kit reads it.
+
+    A broken file or knob falls back to the default; `True` is an `int` in
+    Python and is excluded, as the kit does, so it cannot pass for 1.
+    """
+    try:
+        with (project_dir / HANDOFF_CONFIG).open(encoding="utf-8") as f:
+            document = json.load(f)
+    except (OSError, ValueError, RecursionError):
+        return HANDOFF_STALE_MINUTES
+    value = document.get(HANDOFF_CONFIG_STALE_KEY) if isinstance(document, dict) else None
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        return HANDOFF_STALE_MINUTES
+    return value
+
+
+def handoff_state(project_dir: Path, session_id: object, now: datetime | None = None) -> str:
     now = now or datetime.now()
 
     hooks_dir = project_dir / ".claude" / "hooks"
@@ -677,7 +711,11 @@ def handoff_state(project_dir: Path, now: datetime | None = None) -> str:
     if not _handoff_hooks_registered(project_dir):
         return STATE_UNREGISTERED
 
-    handoff = project_dir / "HANDOFF.md"
+    # Without a session id there is no state to speak of, and falling back to
+    # another session's file would report on somebody else's work.
+    handoff = handoff_state_path(project_dir, session_id)
+    if handoff is None:
+        return STATE_UNREADABLE
     if not handoff.is_file():
         return STATE_MISSING
     try:
@@ -692,19 +730,20 @@ def handoff_state(project_dir: Path, now: datetime | None = None) -> str:
         try:
             stamp = datetime.strptime(match.group(1), "%Y-%m-%d %H:%M")
         except ValueError:
-            return STATE_UNREADABLE
+            continue  # the kit skips an impossible date and keeps looking
         # A future mark describes no age at all — it betrays a skewed clock or
         # a hand edit, so it cannot pass for just-written.
         elapsed = (now - stamp).total_seconds()
         if elapsed < 0:
             return STATE_UNREADABLE
-        return STATE_STALE if elapsed > HANDOFF_STALE_MINUTES * 60 else STATE_FRESH
+        threshold = handoff_stale_minutes(project_dir) * 60
+        return STATE_STALE if elapsed > threshold else STATE_FRESH
     return STATE_UNREADABLE
 
 
 def render_handoff(data: dict, _cfg: dict) -> Segment | None:
     _, project_dir = session_paths(data)
-    state = handoff_state(Path(project_dir))
+    state = handoff_state(Path(project_dir), data.get("session_id"))
     return Segment("handoff", style=HANDOFF_STYLES.get(state, STYLE_DISABLED))
 
 
