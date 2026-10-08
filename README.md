@@ -43,7 +43,7 @@ resolves them.
 > *An indicator of malfunction or operation of a system, indicated by a binary
 > (on/off) illuminated light, symbol or text legend.* — FMVSS 101
 
-That is the design in one sentence. The `codex`, `kimi`, `kilo` and `handoff` sections
+That is the design in one sentence. The `codex`, `kimi`, `kilo`, `jev` and `handoff` sections
 print **only their name**. No icons, no job types, no counters. The entire state
 is the colour, following the dashboard convention: red means stop, amber means
 attend to it, grey means the system is not fitted.
@@ -137,6 +137,7 @@ fatal.
 | `codex` | Delegation plugin: enabled here, and its last job — all by colour |
 | `kimi` | Same |
 | `kilo` | Same |
+| `jev` | Judgment plugin: enabled here, can it be consulted, and was its last decision closed — by colour |
 | `handoff` | Context-persistence kit state in this project, by colour |
 | `skills:G0 L2 +6` | Skill counter: **G**lobal, **L**ocal, **+**Plugins |
 | `⏱ 8m` | Session duration, from the first transcript timestamp |
@@ -157,6 +158,7 @@ sections:
   codex: true
   kimi: true
   kilo: true
+  jev: true
   handoff: true
   skills: true
   duration: true
@@ -166,7 +168,7 @@ path: project
 ```
 
 Only `sections:` and the options beside it are read; anything else is ignored.
-The three rig sections always scope to the current project — there is no global
+The rig sections always scope to the current project — there is no global
 mode.
 
 The options can be set from the CLI: `telltales set layout single`, `telltales
@@ -180,7 +182,7 @@ The sections are grouped into blocks:
 |---|---|
 | identity | `prompt`, `model` |
 | session | `context`, `rate_limits` |
-| rig | `codex`, `kimi`, `kilo`, `handoff`, `skills` |
+| rig | `codex`, `kimi`, `kilo`, `jev`, `handoff`, `skills` |
 | duration | `duration` |
 
 The clock is a block of its own because it is the one section a row can

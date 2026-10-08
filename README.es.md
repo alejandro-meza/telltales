@@ -40,7 +40,7 @@ forma en que los resuelve el propio Claude Code.
 > *Un indicador de mal funcionamiento o de operación de un sistema, señalado
 > mediante una luz, símbolo o leyenda binaria (encendido/apagado).* — FMVSS 101
 
-Es el diseño en una oración. Las secciones `codex`, `kimi`, `kilo` y `handoff` imprimen
+Es el diseño en una oración. Las secciones `codex`, `kimi`, `kilo`, `jev` y `handoff` imprimen
 **solo su nombre**. Sin íconos, sin tipo de job, sin contadores. Todo el estado
 es el color, siguiendo la convención del tablero: rojo es pará, ámbar es
 atendelo, gris es que el sistema no está instalado.
@@ -133,6 +133,7 @@ ausente, malformada o de más de 64 KB se omite en lugar de ser fatal.
 | `codex` | Plugin de delegación: si está habilitado acá, y su último job — todo por color |
 | `kimi` | Ídem |
 | `kilo` | Ídem |
+| `jev` | Plugin de juicio: si está habilitado acá, si se lo puede consultar y si su última decisión quedó cerrada — por color |
 | `handoff` | Estado del kit de persistencia de contexto en este proyecto, por color |
 | `skills:G0 L2 +6` | Contador de skills: **G**lobales, **L**ocales, **+**Plugins |
 | `⏱ 8m` | Duración de la sesión, desde el primer timestamp del transcript |
@@ -154,6 +155,7 @@ sections:
   codex: true
   kimi: true
   kilo: true
+  jev: true
   handoff: true
   skills: true
   duration: true
@@ -163,7 +165,7 @@ path: project
 ```
 
 Solo se leen `sections:` y las opciones que la acompañan; cualquier otra se
-ignora. Las tres secciones de andamiaje filtran siempre por el proyecto actual
+ignora. Las secciones de andamiaje filtran siempre por el proyecto actual
 — no hay modo global.
 
 Las opciones se editan desde el CLI: `telltales set layout single`, `telltales
@@ -177,7 +179,7 @@ Las secciones se agrupan en bloques:
 |---|---|
 | identidad | `prompt`, `model` |
 | sesión | `context`, `rate_limits` |
-| andamiaje | `codex`, `kimi`, `kilo`, `handoff`, `skills` |
+| andamiaje | `codex`, `kimi`, `kilo`, `jev`, `handoff`, `skills` |
 | duración | `duration` |
 
 El reloj es un bloque aparte porque es la única sección que una fila puede

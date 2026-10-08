@@ -46,6 +46,11 @@ def sweep(tt) -> None:
         label = status or "no jobs"
         console.print(tt.render_delegation("codex", data).append(f"   {label}", style="dim"))
 
+    console.print("\n[bold]jev[/bold]", markup=True)
+    console.print(tt.Segment("jev", style=tt.STYLE_DISABLED).append("   disabled", style="dim"))
+    for state, style in tt.JEV_STYLES.items():
+        console.print(tt.Segment("jev", style=style).append(f"   {state}", style="dim"))
+
     console.print("\n[bold]handoff[/bold]", markup=True)
     for state, style in tt.HANDOFF_STYLES.items():
         console.print(tt.Segment("handoff", style=style).append(f"   {state}", style="dim"))

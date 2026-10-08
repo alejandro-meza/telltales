@@ -3,7 +3,7 @@
 
 A tell-tale is "an indicator of malfunction or operation of a system, indicated
 by a binary (on/off) illuminated light, symbol or text legend" (FMVSS 101).
-That is exactly what the `codex`, `kimi`, `kilo` and `handoff` sections are: a fixed
+That is exactly what the `codex`, `kimi`, `kilo`, `jev` and `handoff` sections are: a fixed
 label whose entire meaning is carried by its colour. No width is spent on
 status text, icons or job types.
 
@@ -50,6 +50,7 @@ DEFAULTS: dict = {
         "codex": True,
         "kimi": True,
         "kilo": True,
+        "jev": True,
         "handoff": True,
         "skills": True,
         "duration": True,
@@ -603,6 +604,114 @@ def render_kilo(data: dict, _cfg: dict) -> Segment | None:
     return render_delegation("kilo", data)
 
 
+# ── Section: jev (judgment plugin) ────────────────────────────────────────────
+
+#: jev-plugin-cc runs no jobs: it asks Jev a typed question, logs the decision
+#: and expects the outcome to be logged once acted on (`/jev:log --outcome`).
+#: The colour says whether it *can* be consulted and whether the last decision
+#: was closed. Its log lives in the same per-workspace state dir as the
+#: delegation plugins, keyed by the same `<slug>-<hash16>`.
+JEV_PLUGIN = "jev"
+JEV_DATA_DIR = "jev-jev-plugin-cc"
+JEV_DATA_ENV = "JEV_PLUGIN_DATA"
+JEV_LOG_NAME = "decisions.jsonl"
+#: Mirrors `BACKENDS` / `resolveConfig` in the plugin's `client.mjs`: a forced
+#: backend needs *its* key; otherwise either key will do.
+JEV_BACKEND_ENV = "JEV_PLUGIN_BACKEND"
+JEV_BACKEND_KEYS = {"openrouter": "OPENROUTER_API_KEY", "typesafe": "TYPESAFE_API_KEY"}
+#: The log is append-only and each row carries the full `state`, so it is read
+#: from the end, a block at a time, until the newest decision turns up.
+JEV_READ_BLOCK = 64 * 1024
+
+JEV_NO_CREDENTIAL = "no-credential"
+JEV_NONE = "none"  # no decision logged in this workspace
+JEV_OPEN = "open"  # newest decision has no outcome yet
+JEV_CLOSED = "closed"
+JEV_OVERRIDDEN = "overridden"  # closed by a human overriding Jev
+
+JEV_STYLES: dict[str, str] = {
+    JEV_NO_CREDENTIAL: "bold red",
+    JEV_NONE: STYLE_IDLE,
+    JEV_OPEN: "bold yellow",
+    JEV_CLOSED: "cyan",
+    JEV_OVERRIDDEN: "magenta",
+}
+
+
+def jev_has_credential(env: dict | None = None) -> bool:
+    env = os.environ if env is None else env
+    forced = env.get(JEV_BACKEND_ENV)
+    if forced:
+        key = JEV_BACKEND_KEYS.get(forced)
+        return bool(key and env.get(key))
+    return any(env.get(key) for key in JEV_BACKEND_KEYS.values())
+
+
+def _jev_log_path(data: dict) -> Path:
+    data_dir = os.environ.get(JEV_DATA_ENV) or (
+        Path.home() / ".claude" / "plugins" / "data" / JEV_DATA_DIR
+    )
+    return Path(data_dir) / "state" / state_dir_name(workspace_root(data)) / JEV_LOG_NAME
+
+
+def _lines_from_end(path: Path):
+    """The file's lines, newest first, without reading what is not needed."""
+    with path.open("rb") as f:
+        f.seek(0, os.SEEK_END)
+        position = f.tell()
+        tail = b""
+        while position > 0:
+            step = min(JEV_READ_BLOCK, position)
+            position -= step
+            f.seek(position)
+            chunk = f.read(step) + tail
+            lines = chunk.split(b"\n")
+            tail = lines.pop(0)  # may be cut; completed by the next block
+            yield from reversed(lines)
+        yield tail
+
+
+def jev_decision_state(log: Path) -> str:
+    """Whether the newest decision in the log was closed, and how.
+
+    Rows of one decision are appended together and outcomes only ever follow
+    their decision, so walking backwards every outcome of the newest decision
+    has been seen by the time its first row turns up. A later outcome wins, as
+    in the plugin's `groupDecisions`.
+    """
+    outcomes: dict[str, dict] = {}
+    try:
+        for raw in _lines_from_end(log):
+            if not raw.strip():
+                continue
+            try:
+                row = json.loads(raw)
+            except ValueError:
+                continue  # a line cut by a dying writer spoils nothing else
+            if not isinstance(row, dict) or not row.get("decision_id"):
+                continue
+            if row.get("type") == "outcome":
+                outcomes.setdefault(row["decision_id"], row)
+                continue
+            outcome = outcomes.get(row["decision_id"])
+            if outcome is None:
+                return JEV_OPEN
+            return JEV_OVERRIDDEN if outcome.get("human_override") else JEV_CLOSED
+    except OSError:
+        return JEV_NONE
+    return JEV_NONE
+
+
+def render_jev(data: dict, _cfg: dict) -> Segment | None:
+    _, project_dir = session_paths(data)
+    if not is_plugin_enabled(project_dir, JEV_PLUGIN):
+        return Segment("jev", style=STYLE_DISABLED)
+    if not jev_has_credential():
+        # Nothing it logged matters if it cannot be asked anything now.
+        return Segment("jev", style=JEV_STYLES[JEV_NO_CREDENTIAL])
+    return Segment("jev", style=JEV_STYLES[jev_decision_state(_jev_log_path(data))])
+
+
 # ── Section: handoff (context persistence kit) ────────────────────────────────
 
 #: Mirrors `precompact_check.py` in the HANDOFF kit. The mark is the one
@@ -848,6 +957,7 @@ SECTIONS: list[tuple[str, object]] = [
     ("codex", render_codex),
     ("kimi", render_kimi),
     ("kilo", render_kilo),
+    ("jev", render_jev),
     ("handoff", render_handoff),
     ("skills", render_skills),
     ("duration", render_duration),
@@ -871,7 +981,7 @@ SECTIONS: list[tuple[str, object]] = [
 BLOCKS: list[tuple[str, tuple[str, ...]]] = [
     ("identity", ("prompt", "model")),
     ("session", ("context", "rate_limits")),
-    ("rig", ("codex", "kimi", "kilo", "handoff", "skills")),
+    ("rig", ("codex", "kimi", "kilo", "jev", "handoff", "skills")),
     ("duration", ("duration",)),
 ]
 

@@ -6,6 +6,15 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A `jev` tell-tale for jev-plugin-cc, the judgment plugin. It runs no jobs,
+  so the colour cascades through enablement, a credential in the environment
+  (red without one), and whether the newest decision in this workspace's
+  `decisions.jsonl` has its outcome logged: yellow while open, cyan once
+  closed, magenta when a human overrode Jev. The log is read from the end, so
+  its size does not slow the line down.
+
 ### Fixed
 
 - The `handoff` telltale follows the kit's per-session state (kit v0.33.0).

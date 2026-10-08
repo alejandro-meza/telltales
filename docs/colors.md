@@ -78,6 +78,24 @@ derive from the canonical (`realpath`) form of the workspace root — deriving o
 from each yields two different directories for the same workspace whenever a
 symlink is involved.
 
+## `jev`
+
+The judgment plugin runs no jobs. The colour cascades through enablement, then
+whether Jev can be consulted at all, then whether the newest decision logged in
+this workspace was closed with `/jev:log --outcome`.
+
+| Colour | Meaning |
+|---|---|
+| `bright_black` | **Plugin disabled** in this project |
+| `bold red` | Enabled, but no credential in the environment — it cannot be consulted |
+| `white` | Enabled, no decisions in this workspace |
+| `bold yellow` | The newest decision has no outcome logged yet |
+| `cyan` | The newest decision was closed |
+| `magenta` | The newest decision was closed by a human overriding Jev |
+
+Credentials and the log are detailed in
+[the integration notes](integrations/jev-plugin.md).
+
 ## `handoff`
 
 The kit persists session context into one state file per session,

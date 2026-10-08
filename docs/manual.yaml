@@ -15,6 +15,7 @@ sources:
   - design.md
   - colors.md
   - integrations/delegation-plugins.md
+  - integrations/jev-plugin.md
   - integrations/handoff-kit.md
   - integrations/codex-native.md
 
@@ -22,8 +23,9 @@ contenido:
   - "1. Design notes: why it reads other tools' state"
   - "2. The colour contract"
   - "3. Integration: the delegation plugins"
-  - "4. Integration: the HANDOFF kit"
-  - "5. Integration: the Codex native status line"
+  - "4. Integration: the jev judgment plugin"
+  - "5. Integration: the HANDOFF kit"
+  - "6. Integration: the Codex native status line"
 
 portada:
   titulo: telltales
