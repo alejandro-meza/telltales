@@ -436,7 +436,7 @@ flowchart LR
         El de <code>main</code> es la red externa: pase lo que pase, exit 0 y sin stack trace.`,
       status: "verificado en CI",
       refs: ["telltales.py:713 guard por sección", "telltales.py:741 red externa"],
-      doc: [".github/workflows/ci.yml", "CI · el job never-tracebacks"],
+      doc: ["../.github/workflows/ci.yml", "CI · el job never-tracebacks"],
       change: `En 0.2.0 se descubrió que los errores de parseo de YAML no son <code>ValueError</code>,
         así que se escapaban del guard por archivo y sólo los agarraba la red externa — que blanqueaba
         la línea entera en vez de saltear una capa.`,
