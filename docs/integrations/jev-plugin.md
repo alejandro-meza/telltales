@@ -49,7 +49,7 @@ read red here. Export it before launching Claude Code.
 ```
 
 The `<slug>-<hash16>` segment is the same one the delegation plugins use,
-derived from the canonical git root; `JEV_PLUGIN_DATA`, when set, replaces the
+slug from the git root as given, hash from its `realpath`; `JEV_PLUGIN_DATA`, when set, replaces the
 data dir as it does in the plugin.
 
 The log is append-only: one row per answered question, all rows of one

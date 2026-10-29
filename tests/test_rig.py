@@ -4,6 +4,7 @@ things that must key off `project_dir` rather than the cwd.
 
 from __future__ import annotations
 
+import hashlib
 import json
 
 from .conftest import payload, write_json
@@ -50,16 +51,16 @@ def test_malformed_settings_are_skipped_not_fatal(tt, isolated_home, project):
 # ── workspace identity ────────────────────────────────────────────────────────
 
 
-def test_state_dir_is_stable_across_symlinked_paths(tt, tmp_path):
-    """Slug and hash must both derive from the canonical path."""
+def test_state_dir_mirrors_the_plugins_through_a_symlink(tt, tmp_path):
+    """Slug from the path as given, hash from its realpath — as state.mjs does."""
     real = tmp_path / "real" / "my-repo"
     real.mkdir(parents=True)
     link = tmp_path / "alias"
     link.symlink_to(real)
 
-    import os
-
-    assert tt.state_dir_name(os.path.realpath(link)) == tt.state_dir_name(str(real))
+    digest = hashlib.sha256(str(real).encode()).hexdigest()[:16]
+    assert tt.state_dir_name(str(link)) == f"alias-{digest}"
+    assert tt.state_dir_name(str(real)) == f"my-repo-{digest}"
 
 
 def test_state_dir_slug_is_filesystem_safe(tt):
@@ -76,6 +77,16 @@ def test_workspace_root_falls_back_to_project_dir_not_cwd(tt, tmp_path):
     assert tt.workspace_root(data) == tt.workspace_root(
         {"cwd": str(root), "workspace": {"project_dir": str(root)}}
     )
+
+
+def test_workspace_root_keeps_a_symlinked_project_dir_as_given(tt, tmp_path):
+    """Outside git the plugins slug the alias, so telltales must not resolve it."""
+    real = tmp_path / "real" / "no-git"
+    real.mkdir(parents=True)
+    link = tmp_path / "alias"
+    link.symlink_to(real)
+    data = {"cwd": str(link), "workspace": {"project_dir": str(link)}}
+    assert tt.workspace_root(data) == str(link)
 
 
 # ── last job ──────────────────────────────────────────────────────────────────

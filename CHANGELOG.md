@@ -20,6 +20,10 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The per-workspace state directory now takes its slug from the workspace
+  root as given and only the hash from its `realpath`, as every delegation
+  plugin and jev do. Canonicalising both halves missed the plugin's directory
+  when the root was reached through a symlink, leaving the section idle.
 - The `handoff` telltale follows the kit's per-session state (kit v0.33.0).
   It read a root `HANDOFF.md` that the kit no longer writes, so it showed
   `missing` in every session. It now reads `.handoff/claude-<session_id>.md`

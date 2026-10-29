@@ -503,28 +503,33 @@ def _resolve_workspace_root(cwd: str, project_dir: str) -> str:
             root = r.stdout.strip()
     except (OSError, subprocess.SubprocessError):
         pass
-    try:
-        return os.path.realpath(root)
-    except OSError:
-        return root
+    return root
 
 
 def workspace_root(data: dict) -> str:
-    """Canonical root the delegation plugins key their state directory on."""
+    """Root the delegation plugins key their state directory on, as resolved.
+
+    Not canonicalised here: `state_dir_name` needs the path as the plugins see
+    it, and canonicalises only the half that the plugins canonicalise.
+    """
     return _resolve_workspace_root(*session_paths(data))
 
 
-def state_dir_name(canonical_root: str) -> str:
-    """Reproduce `resolveStateDir` from the delegation plugins' state.mjs.
+def state_dir_name(workspace_root: str) -> str:
+    """Reproduce `workspaceStateSegment` from the plugins' state.mjs.
 
-    Both halves derive from the *canonical* path. Deriving the slug from the
-    uncanonicalised path and the hash from the canonical one yields two
-    different directories for the same workspace whenever a symlink is
-    involved.
+    The slug comes from the root *as given* and the hash from its `realpath`,
+    exactly as every plugin in the fleet does it. Canonicalising both halves
+    looks tidier and is wrong: through a symlinked path the plugin writes under
+    the alias's name, and telltales would look under the target's.
     """
-    base = os.path.basename(canonical_root) or "workspace"
+    try:
+        canonical = os.path.realpath(workspace_root)
+    except OSError:
+        canonical = workspace_root
+    base = os.path.basename(workspace_root) or "workspace"
     slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", base).strip("-") or "workspace"
-    digest = hashlib.sha256(canonical_root.encode()).hexdigest()[:16]
+    digest = hashlib.sha256(canonical.encode()).hexdigest()[:16]
     return f"{slug}-{digest}"
 
 

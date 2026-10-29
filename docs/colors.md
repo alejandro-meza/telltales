@@ -73,10 +73,9 @@ would appear to vanish. With a git repo the two coincide.
 ~/.claude/plugins/data/<plugin>/state/<slug>-<sha256[:16]>/state.json
 ```
 
-replicating `resolveStateDir` from the plugins. **Both** the slug and the hash
-derive from the canonical (`realpath`) form of the workspace root — deriving one
-from each yields two different directories for the same workspace whenever a
-symlink is involved.
+replicating `workspaceStateSegment` from the plugins: the slug from the
+workspace root as given, the hash from its `realpath`. Canonicalising both
+halves would miss the plugin's directory whenever the root is a symlink.
 
 ## `jev`
 

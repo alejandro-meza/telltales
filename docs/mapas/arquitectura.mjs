@@ -189,7 +189,7 @@ flowchart LR
         Un payload que no es un objeto se trata como vacío en vez de fallar.`,
       impl: "Python, sólo stdlib + rich",
       status: "estable",
-      refs: ["telltales.py:1159 main()", "telltales.py:318 session_paths()"],
+      refs: ["telltales.py:1164 main()", "telltales.py:318 session_paths()"],
       change: `En 0.2.0 <code>session_paths</code> se movió acá desde el guard por sección, porque un
         <code>workspace</code> malformado costaba la línea entera en vez de sólo los campos que lo
         necesitan.`,
@@ -222,7 +222,7 @@ flowchart LR
         <code>try</code>.`,
       impl: "bucle sobre SECTIONS",
       status: "estable",
-      refs: ["telltales.py:1061 build_line()", "telltales.py:958 SECTIONS"],
+      refs: ["telltales.py:1066 build_line()", "telltales.py:963 SECTIONS"],
     },
     EMIT: {
       layer: "control",
@@ -259,16 +259,16 @@ flowchart LR
       impl: "reimplementa resolveStateDir de los plugins",
       status: "estable, con un límite conocido",
       refs: [
-        "telltales.py:597 render_codex() / :601 render_kimi() / :605 render_kilo() / :609 render_api()",
-        "telltales.py:711 render_jev()",
-        "telltales.py:517 state_dir_name()",
-        "telltales.py:565 latest_job_status()",
-        "telltales.py:680 jev_decision_state()",
+        "telltales.py:602 render_codex() / :606 render_kimi() / :610 render_kilo() / :614 render_api()",
+        "telltales.py:716 render_jev()",
+        "telltales.py:518 state_dir_name()",
+        "telltales.py:570 latest_job_status()",
+        "telltales.py:685 jev_decision_state()",
       ],
       doc: ["integrations/delegation-plugins.md", "Integraciones · Plugins de delegación"],
-      warn: `El slug y el hash del directorio de estado se derivan los dos del path <b>canónico</b>.
-        Derivar uno del canónico y otro del sin canonicalizar da dos directorios distintos para el
-        mismo workspace en cuanto hay un symlink de por medio.`,
+      warn: `Como en toda la flota, el slug del directorio de estado sale del path <b>tal como llega</b>
+        y solo el hash del canónico. Canonicalizar las dos mitades buscaría bajo el nombre del destino
+        mientras el plugin escribe bajo el del symlink.`,
     },
     RHAN: {
       layer: "control",
@@ -280,10 +280,10 @@ flowchart LR
         están efectivamente registrados en la cadena de <code>settings.json</code>.`,
       status: "estable",
       refs: [
-        "telltales.py:859 render_handoff()",
-        "telltales.py:817 handoff_state()",
-        "telltales.py:793 handoff_state_path()",
-        "telltales.py:766 _handoff_hooks_registered()",
+        "telltales.py:864 render_handoff()",
+        "telltales.py:822 handoff_state()",
+        "telltales.py:798 handoff_state_path()",
+        "telltales.py:771 _handoff_hooks_registered()",
       ],
     },
     RSKI: {
@@ -296,9 +296,9 @@ flowchart LR
         activa de un plugin habilitado.`,
       status: "estable",
       refs: [
-        "telltales.py:900 render_skills()",
-        "telltales.py:868 plugin_skill_dirs()",
-        "telltales.py:893 count_skills()",
+        "telltales.py:905 render_skills()",
+        "telltales.py:873 plugin_skill_dirs()",
+        "telltales.py:898 count_skills()",
       ],
     },
     RDUR: {
@@ -308,7 +308,7 @@ flowchart LR
       role: `Cuánto lleva abierta la sesión. Sale del primer timestamp del transcript, no de un
         reloj propio: telltales no guarda estado entre invocaciones.`,
       status: "estable",
-      refs: ["telltales.py:940 render_duration()", "telltales.py:923 session_start()"],
+      refs: ["telltales.py:945 render_duration()", "telltales.py:928 session_start()"],
     },
     PAYLOAD: {
       layer: "data",
@@ -356,9 +356,9 @@ flowchart LR
         <code>decisions.jsonl</code> append-only, que se lee desde el final hasta la última decisión.`,
       status: "escrito por otro proyecto",
       refs: [
-        "telltales.py:549 DELEGATION_PLUGINS",
-        "telltales.py:557 _job_sort_key()",
-        "telltales.py:623 JEV_LOG_NAME",
+        "telltales.py:554 DELEGATION_PLUGINS",
+        "telltales.py:562 _job_sort_key()",
+        "telltales.py:628 JEV_LOG_NAME",
       ],
       warn: `Si el hook <code>SessionStart</code> del plugin no exportó su variable de entorno, el job
         aterriza en un fallback en temp que telltales no puede ver y la sección queda idle.`,
@@ -382,7 +382,7 @@ flowchart LR
       role: `<code>~/.claude/plugins/installed_plugins.json</code> más los directorios
         <code>skills/</code> de cada plugin activo. Se cuenta un <code>SKILL.md</code> por skill.`,
       status: "escrito por Claude Code",
-      refs: ["telltales.py:868 plugin_skill_dirs()"],
+      refs: ["telltales.py:873 plugin_skill_dirs()"],
     },
     TRANS: {
       layer: "data",
@@ -391,7 +391,7 @@ flowchart LR
       role: `El <code>.jsonl</code> de la conversación. Sólo se lee su primer registro, para saber
         cuándo arrancó la sesión.`,
       status: "escrito por Claude Code",
-      refs: ["telltales.py:923 session_start()"],
+      refs: ["telltales.py:928 session_start()"],
     },
     TELL: {
       layer: "policy",
@@ -444,7 +444,7 @@ flowchart LR
         <code>render_sections</code> aísla cada sección: una que falle cuesta su propio texto, no la línea.
         El de <code>main</code> es la red externa: pase lo que pase, exit 0 y sin stack trace.`,
       status: "verificado en CI",
-      refs: ["telltales.py:1039 guard por sección", "telltales.py:1173 red externa"],
+      refs: ["telltales.py:1044 guard por sección", "telltales.py:1178 red externa"],
       doc: ["../.github/workflows/ci.yml", "CI · el job never-tracebacks"],
       change: `En 0.2.0 se descubrió que los errores de parseo de YAML no son <code>ValueError</code>,
         así que se escapaban del guard por archivo y sólo los agarraba la red externa — que blanqueaba

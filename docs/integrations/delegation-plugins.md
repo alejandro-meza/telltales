@@ -24,19 +24,24 @@ otherwise renaming a label would silently and permanently grey out a section.
 
 ## The state directory name
 
-Reproduces `resolveStateDir` from the plugins' `state.mjs`:
+Reproduces `workspaceStateSegment` from the plugins' `state.mjs`:
 
 ```python
 canonical = os.path.realpath(workspace_root)
-slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", os.path.basename(canonical)).strip("-") or "workspace"
+slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", os.path.basename(workspace_root)).strip("-") or "workspace"
 digest = hashlib.sha256(canonical.encode()).hexdigest()[:16]
 name = f"{slug}-{digest}"
 ```
 
-Both halves derive from `canonical`. Taking the slug from the uncanonicalised
-path and the hash from the canonical one produces two different directory names
-for the same workspace as soon as a symlink is in the path — the state is
-written under one and looked for under the other.
+The slug comes from the root **as given** and only the hash from its `realpath`.
+That is what every plugin in the fleet does (codex, kimi, kilo, api and jev
+were checked in their installed `state.mjs` / `data-dir.mjs` on 2026-10-28), so
+`telltales` copies it rather than correcting it. Canonicalising both halves
+would look under the target's name while the plugin writes under the alias's
+whenever the root is reached through a symlink.
+
+In practice the two only diverge outside a git repo: `git rev-parse
+--show-toplevel` already returns a resolved path.
 
 ## Status vocabulary
 
