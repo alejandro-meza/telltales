@@ -9,19 +9,19 @@ export default {
   eyebrow: "telltales · documentación de arquitectura",
   lead: `telltales es un <b>lector del estado ajeno</b>. Claude Code lo invoca en cada turno con un
     payload JSON por stdin; el script responde una sola línea. Lo interesante no es el render: es de
-    dónde sale cada dato. Cuatro de las nueve secciones se responden con el payload, y las otras cinco
+    dónde sale cada dato. Cuatro de las doce secciones se responden con el payload, y las otras ocho
     salen a leer archivos que escribieron otras herramientas — la config de Claude Code, los jobs de
     los plugins de delegación, el estado de sesión del handoff kit, las skills instaladas y el transcript de la
     sesión. Este mapa muestra ese cableado.`,
   chips: [
-    "<b>9</b> secciones",
+    "<b>12</b> secciones",
     "<b>7</b> fuentes en disco",
     "<b>2</b> binarios, un solo paquete",
     "<b>0</b> tracebacks tolerados",
   ],
   svgLabel:
     "Diagrama de flujo: Claude Code invoca la statusline, que resuelve su configuración en capas, " +
-    "recorre nueve renderers y lee siete fuentes distintas en disco; en paralelo, el CLI de gestión " +
+    "recorre doce renderers y lee siete fuentes distintas en disco; en paralelo, el CLI de gestión " +
     "escribe el registro que hace que Claude Code la invoque.",
   minWidth: 900,
 
@@ -189,7 +189,7 @@ flowchart LR
         Un payload que no es un objeto se trata como vacío en vez de fallar.`,
       impl: "Python, sólo stdlib + rich",
       status: "estable",
-      refs: ["telltales.py:1164 main()", "telltales.py:318 session_paths()"],
+      refs: ["telltales.py:1166 main()", "telltales.py:318 session_paths()"],
       change: `En 0.2.0 <code>session_paths</code> se movió acá desde el guard por sección, porque un
         <code>workspace</code> malformado costaba la línea entera en vez de sólo los campos que lo
         necesitan.`,
@@ -200,7 +200,7 @@ flowchart LR
       title: "load_config()",
       role: `Resuelve la configuración <b>en capas</b>, de menor a mayor prioridad. Cada capa pisa
         sólo las claves que declara, así que un proyecto que apaga una sección conserva las
-        preferencias globales para las otras ocho.`,
+        preferencias globales para las otras once.`,
       impl: "merge profundo sobre DEFAULTS",
       status: "estable",
       refs: [
@@ -217,12 +217,12 @@ flowchart LR
       layer: "control",
       kicker: "Statusline",
       title: "build_line()",
-      role: `Recorre las nueve secciones en orden fijo, saltea las apagadas, y une con
+      role: `Recorre las doce secciones en orden fijo, saltea las apagadas, y une con
         <code>" | "</code> las que devolvieron algo. Cada renderer va dentro de su propio
         <code>try</code>.`,
       impl: "bucle sobre SECTIONS",
       status: "estable",
-      refs: ["telltales.py:1066 build_line()", "telltales.py:963 SECTIONS"],
+      refs: ["telltales.py:1068 build_line()", "telltales.py:963 SECTIONS"],
     },
     EMIT: {
       layer: "control",
@@ -444,7 +444,7 @@ flowchart LR
         <code>render_sections</code> aísla cada sección: una que falle cuesta su propio texto, no la línea.
         El de <code>main</code> es la red externa: pase lo que pase, exit 0 y sin stack trace.`,
       status: "verificado en CI",
-      refs: ["telltales.py:1044 guard por sección", "telltales.py:1178 red externa"],
+      refs: ["telltales.py:1046 guard por sección", "telltales.py:1180 red externa"],
       doc: ["../.github/workflows/ci.yml", "CI · el job never-tracebacks"],
       change: `En 0.2.0 se descubrió que los errores de parseo de YAML no son <code>ValueError</code>,
         así que se escapaban del guard por archivo y sólo los agarraba la red externa — que blanqueaba
@@ -523,7 +523,7 @@ flowchart LR
         },
         {
           edge: ["BUILD", "GUARD"],
-          text: "El guard por sección es más fino: aísla cada renderer, así una sección rota cuesta su propio texto y no las otras ocho.",
+          text: "El guard por sección es más fino: aísla cada renderer, así una sección rota cuesta su propio texto y no las otras once.",
         },
       ],
     },

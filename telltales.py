@@ -980,16 +980,18 @@ SECTIONS: list[tuple[str, object]] = [
 
 #: Blocks, in display order. A block is the unit a row breaks at: its sections
 #: travel together or not at all. Nothing ever splits inside one, which is what
-#: makes a narrow terminal legible rather than merely wrapped — the three rig
+#: makes a narrow terminal legible rather than merely wrapped — the rig
 #: tell-tales are read against each other, and a break through the middle of
 #: them costs more than the row it saves.
 #:
 #: `duration` is alone in its own block, and that is the point: it is session
 #: information rather than a tell-tale, and it is the one section a row can
 #: shed. The rig block has no bars, so when it overflows there is nothing to
-#: compress — at 53 columns it fits until the session crosses an hour and
-#: `52m` becomes `1h2m`, one cell too many. Alone, `duration` rides with the
-#: rig whenever it fits and drops to its own row when it does not.
+#: compress — with every section on and a short skill count it is 59 cells, so
+#: at 71 columns it fits with `52m` until the session crosses an hour and it
+#: becomes `1h2m`, one cell too many. Alone, `duration` rides with the rig
+#: whenever it fits and drops to its own row when it does not. Below 63
+#: columns the rig itself no longer fits and is truncated.
 BLOCKS: list[tuple[str, tuple[str, ...]]] = [
     ("identity", ("prompt", "model")),
     ("session", ("context", "rate_limits")),
