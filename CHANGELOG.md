@@ -8,6 +8,9 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- An `api` tell-tale for api-plugin-cc, which delegates to `claude -p` billed
+  to API credits. It shares the delegation plugins' `state.json` schema and
+  status vocabulary, so it renders like `codex`, `kimi` and `kilo`.
 - A `jev` tell-tale for jev-plugin-cc, the judgment plugin. It runs no jobs,
   so the colour cascades through enablement, a credential in the environment
   (red without one), and whether the newest decision in this workspace's

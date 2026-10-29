@@ -3,7 +3,7 @@
 
 A tell-tale is "an indicator of malfunction or operation of a system, indicated
 by a binary (on/off) illuminated light, symbol or text legend" (FMVSS 101).
-That is exactly what the `codex`, `kimi`, `kilo`, `jev` and `handoff` sections are: a fixed
+That is exactly what the `codex`, `kimi`, `kilo`, `api`, `jev` and `handoff` sections are: a fixed
 label whose entire meaning is carried by its colour. No width is spent on
 status text, icons or job types.
 
@@ -50,6 +50,7 @@ DEFAULTS: dict = {
         "codex": True,
         "kimi": True,
         "kilo": True,
+        "api": True,
         "jev": True,
         "handoff": True,
         "skills": True,
@@ -549,6 +550,7 @@ DELEGATION_PLUGINS = {
     "codex": {"plugin": "codex", "data_dir": "codex-openai-codex"},
     "kimi": {"plugin": "kimi", "data_dir": "kimi-kimi-plugin-cc"},
     "kilo": {"plugin": "kilo", "data_dir": "kilo-kilo-plugin-cc"},
+    "api": {"plugin": "api", "data_dir": "api-api-plugin-cc"},
 }
 
 
@@ -602,6 +604,10 @@ def render_kimi(data: dict, _cfg: dict) -> Segment | None:
 
 def render_kilo(data: dict, _cfg: dict) -> Segment | None:
     return render_delegation("kilo", data)
+
+
+def render_api(data: dict, _cfg: dict) -> Segment | None:
+    return render_delegation("api", data)
 
 
 # ── Section: jev (judgment plugin) ────────────────────────────────────────────
@@ -957,6 +963,7 @@ SECTIONS: list[tuple[str, object]] = [
     ("codex", render_codex),
     ("kimi", render_kimi),
     ("kilo", render_kilo),
+    ("api", render_api),
     ("jev", render_jev),
     ("handoff", render_handoff),
     ("skills", render_skills),
@@ -981,7 +988,7 @@ SECTIONS: list[tuple[str, object]] = [
 BLOCKS: list[tuple[str, tuple[str, ...]]] = [
     ("identity", ("prompt", "model")),
     ("session", ("context", "rate_limits")),
-    ("rig", ("codex", "kimi", "kilo", "jev", "handoff", "skills")),
+    ("rig", ("codex", "kimi", "kilo", "api", "jev", "handoff", "skills")),
     ("duration", ("duration",)),
 ]
 
