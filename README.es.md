@@ -2,7 +2,7 @@
 
 # telltales
 
-**Una statusline de Claude Code y un preset nativo de Codex para el andamiaje de tu proyecto.**
+**Una statusline para Claude Code y Codex CLI.**
 
 Plugins de delegación, frescura del handoff y qué skills están *realmente* cargadas.
 El estado vive en el color, no en el ancho.
@@ -71,17 +71,24 @@ El backend de Codex escribe un preset nativo en `~/.codex/config.toml`:
 status_line = ["hostname", "current-dir", "model-with-reasoning", "context-used", "five-hour-limit", "weekly-limit"]
 ```
 
-Codex no ejecuta renderers externos para su statusline, así que este backend usa
-sus ítems incorporados en lugar de las barras, colores y distribución multilínea
-de Telltales. Agregá `--project-path /ruta/al/proyecto` para escribir
-`.codex/config.toml` dentro de ese proyecto confiable. Una lista nativa existente
-queda intacta salvo que pases `--force`.
+El backend `codex-native` configura los ítems incorporados del pie de Codex.
+Agregá `--project-path /ruta/al/proyecto` para escribir `.codex/config.toml`
+dentro de ese proyecto confiable. Una lista nativa existente queda intacta salvo
+que pases `--force`.
 El contrato completo de implementación está en
 [docs/integrations/codex-native.md](docs/integrations/codex-native.md).
 
 `pip install telltales` también funciona, pero PEP 668 hace que falle contra el
 Python del sistema. `uv tool` y `pipx` le dan a la herramienta un entorno
 propio y esquivan el problema.
+
+### Pie personalizado para Codex CLI
+
+Telltales incluye un proveedor MCP experimental para Codex CLI 0.172.0.
+Muestra `usuario@host:directorio`, modelo, esfuerzo de razonamiento y barras de
+colores para el contexto y las ventanas de cuota disponibles. Seguí la
+[configuración del proveedor](docs/integrations/codex-native.md#custom-status-line-over-mcp)
+para registrarlo y elegí **Telltales** en `/statusline`.
 
 ### O bien: el archivo suelto
 

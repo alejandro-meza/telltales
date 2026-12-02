@@ -8,6 +8,9 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- An experimental MCP status line provider for Codex CLI 0.172.0. Select
+  **Telltales** in `/statusline` to see the current directory, model, reasoning
+  effort, and coloured bars for context usage and available quota windows.
 - An `api` tell-tale for api-plugin-cc, which delegates to `claude -p` billed
   to API credits. It shares the delegation plugins' `state.json` schema and
   status vocabulary, so it renders like `codex`, `kimi` and `kilo`.

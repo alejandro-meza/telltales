@@ -215,12 +215,18 @@ def bar_width(cfg: dict) -> int:
     return max(MIN_BAR_WIDTH, min(BAR_WIDTH, width))
 
 
-def bar(pct: float, width: int = BAR_WIDTH, color: str = "white") -> Segment:
+def bar_glyphs(pct: float, width: int = BAR_WIDTH) -> tuple[str, str]:
+    """Return the filled and empty runs shared by both renderers."""
     pct = max(0.0, min(100.0, pct))
     filled = round(pct * width / 100)
+    return BAR_FILLED * filled, BAR_EMPTY * (width - filled)
+
+
+def bar(pct: float, width: int = BAR_WIDTH, color: str = "white") -> Segment:
+    filled, empty = bar_glyphs(pct, width)
     t = Segment()
-    t.append(BAR_FILLED * filled, style=color)
-    t.append(BAR_EMPTY * (width - filled), style="dim")
+    t.append(filled, style=color)
+    t.append(empty, style="dim")
     return t
 
 
