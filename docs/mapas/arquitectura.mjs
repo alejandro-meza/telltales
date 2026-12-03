@@ -12,22 +12,27 @@ export default {
     dónde sale cada dato. Cuatro de las doce secciones se responden con el payload, y las otras ocho
     salen a leer archivos que escribieron otras herramientas — la config de Claude Code, los jobs de
     los plugins de delegación, el estado de sesión del handoff kit, las skills instaladas y el transcript de la
-    sesión. Este mapa muestra ese cableado.`,
+    sesión. Del otro lado, Codex CLI no ejecuta comandos externos: el paquete le ofrece un preset
+    de sus ítems nativos y, en modo experimental, un proveedor MCP que dibuja las mismas barras en
+    su pie. Este mapa muestra ese cableado.`,
   chips: [
     "<b>12</b> secciones",
     "<b>7</b> fuentes en disco",
-    "<b>2</b> binarios, un solo paquete",
+    "<b>2</b> anfitriones: Claude Code y Codex",
+    "<b>3</b> puntos de entrada, un solo paquete",
     "<b>0</b> tracebacks tolerados",
   ],
   svgLabel:
     "Diagrama de flujo: Claude Code invoca la statusline, que resuelve su configuración en capas, " +
     "recorre doce renderers y lee siete fuentes distintas en disco; en paralelo, el CLI de gestión " +
-    "escribe el registro que hace que Claude Code la invoque.",
+    "escribe el registro que hace que Claude Code la invoque. Abajo, Codex lee su config.toml y " +
+    "consulta por MCP al proveedor experimental, que reusa las barras y colores de la statusline " +
+    "importándolas de telltales.py.",
   minWidth: 900,
 
   legend: [
-    { cls: "client", name: "Anfitrión", desc: "Claude Code: invoca, entrega el payload y dibuja" },
-    { cls: "control", name: "Statusline", desc: "telltales.py — el camino de render" },
+    { cls: "client", name: "Anfitriones", desc: "Claude Code y Codex: invocan, entregan el estado y dibujan" },
+    { cls: "control", name: "Render", desc: "telltales.py y el proveedor MCP — dibujan" },
     { cls: "policy", name: "CLI de gestión", desc: "telltales_cli — configura, nunca dibuja" },
     { cls: "data", name: "Fuentes", desc: "lo que se lee del disco, escrito por otros" },
     { cls: "proto", name: "Resiliencia", desc: "las redes que impiden que la línea se rompa" },
@@ -36,13 +41,14 @@ export default {
 
   origin:
     "escrito a partir de <code>telltales.py</code>, <code>telltales_cli/</code> y " +
-    "<code>CHANGELOG.md</code> en 0.2.0.",
+    "<code>CHANGELOG.md</code> en 0.2.0; actualizado a 0.4.0 y lo que espera en " +
+    "<code>[Unreleased]</code> (proveedor MCP para Codex 0.172.0).",
   homeTitle: "Empezá por cualquier caja",
   homeIntro: `<p>Cada componente tiene su ficha: qué es, qué rol cumple, dónde verificarlo en el
     código y qué mirar con cuidado.</p>
     <p>Si venís sin contexto, el recorrido <b>Un turno</b> cuenta la historia principal de punta a
     punta. <b>El lazo del registro</b> explica la parte menos obvia: quién hace que Claude Code
-    invoque este script.</p>`,
+    invoque este script. <b>El pie de Codex</b> muestra el camino paralelo del otro anfitrión.</p>`,
 
   notes: [
     {
@@ -73,7 +79,9 @@ export default {
       body: `<code>telltales.py</code> depende sólo de <code>rich</code> y se puede tirar en cualquier
         carpeta. El CLI suma typer, questionary y ruamel — y el script <b>nunca</b> los importa. Es lo
         que permite instalar el paquete con <code>uv tool</code> y que la statusline igual corra bajo
-        el intérprete que Claude Code tenga a mano.`,
+        el intérprete que Claude Code tenga a mano. El proveedor MCP de Codex es un tercer punto de
+        entrada, <code>python -m telltales_cli.codex_statusline</code>: vive en el paquete y toma de
+        <code>telltales.py</code> las barras y los colores.`,
     },
   ],
 
@@ -129,6 +137,13 @@ flowchart LR
         TELL["telltales"]
         CCFG["config.py"]
         CSET["settings.py"]
+        CXSET["codex_settings.py"]
+    end
+
+    subgraph CODEXH["Codex"]
+        CODEX(("Codex CLI"))
+        CXTOML[("config.toml")]
+        CXMCP["codex_statusline<br/>proveedor MCP"]
     end
 
     CC -->|payload| MAIN
@@ -156,16 +171,21 @@ flowchart LR
     SETTINGS -->|registra| CC
     MAIN -.-> GUARD
     BUILD -.-> GUARD
+    TELL --> CXSET
+    CXSET -->|tui.status_line| CXTOML
+    CXTOML -->|preset y registro MCP| CODEX
+    CODEX -->|snapshot| CXMCP
+    CXMCP -->|árbol de UI| CODEX
 
     classDef client fill:#241b0e,stroke:#f59e0b,color:#fde68a;
     classDef control fill:#0e1b28,stroke:#1d9bf0,color:#cfe8fb;
     classDef policy fill:#1a1430,stroke:#a78bfa,color:#ddd6fe;
     classDef proto fill:#2a1215,stroke:#ef4444,color:#fecaca;
     classDef data fill:#0f1c12,stroke:#22c55e,color:#bbf7d0;
-    class CC client;
-    class MAIN,CFG,BUILD,EMIT,RPAY,RDEL,RHAN,RSKI,RDUR control;
-    class TELL,CCFG,CSET policy;
-    class PAYLOAD,YAML,SETTINGS,JOBS,HANDOFF,SKILLS,TRANS data;
+    class CC,CODEX client;
+    class MAIN,CFG,BUILD,EMIT,RPAY,RDEL,RHAN,RSKI,RDUR,CXMCP control;
+    class TELL,CCFG,CSET,CXSET policy;
+    class PAYLOAD,YAML,SETTINGS,JOBS,HANDOFF,SKILLS,TRANS,CXTOML data;
     class GUARD proto;
 `,
 
@@ -189,7 +209,7 @@ flowchart LR
         Un payload que no es un objeto se trata como vacío en vez de fallar.`,
       impl: "Python, sólo stdlib + rich",
       status: "estable",
-      refs: ["telltales.py:1166 main()", "telltales.py:318 session_paths()"],
+      refs: ["telltales.py:1172 main()", "telltales.py:324 session_paths()"],
       change: `En 0.2.0 <code>session_paths</code> se movió acá desde el guard por sección, porque un
         <code>workspace</code> malformado costaba la línea entera en vez de sólo los campos que lo
         necesitan.`,
@@ -222,7 +242,7 @@ flowchart LR
         <code>try</code>.`,
       impl: "bucle sobre SECTIONS",
       status: "estable",
-      refs: ["telltales.py:1068 build_line()", "telltales.py:963 SECTIONS"],
+      refs: ["telltales.py:1074 build_line()", "telltales.py:969 SECTIONS"],
     },
     EMIT: {
       layer: "control",
@@ -230,7 +250,7 @@ flowchart LR
       title: "emit()",
       role: "Escribe la línea armada por stdout. Es el único punto de salida del script.",
       status: "estable",
-      refs: ["telltales.py:163"],
+      refs: ["telltales.py:272 emit()", "telltales.py:276 emit_lines()"],
     },
     RPAY: {
       layer: "control",
@@ -241,10 +261,10 @@ flowchart LR
         no pueden quedar desactualizadas.`,
       status: "estable",
       refs: [
-        "telltales.py:339 render_prompt()",
-        "telltales.py:357 render_model()",
-        "telltales.py:378 render_context()",
-        "telltales.py:414 render_rate_limits()",
+        "telltales.py:345 render_prompt()",
+        "telltales.py:363 render_model()",
+        "telltales.py:384 render_context()",
+        "telltales.py:420 render_rate_limits()",
       ],
     },
     RDEL: {
@@ -259,11 +279,11 @@ flowchart LR
       impl: "reimplementa resolveStateDir de los plugins",
       status: "estable, con un límite conocido",
       refs: [
-        "telltales.py:602 render_codex() / :606 render_kimi() / :610 render_kilo() / :614 render_api()",
-        "telltales.py:716 render_jev()",
-        "telltales.py:518 state_dir_name()",
-        "telltales.py:570 latest_job_status()",
-        "telltales.py:685 jev_decision_state()",
+        "telltales.py:608 render_codex() / :612 render_kimi() / :616 render_kilo() / :620 render_api()",
+        "telltales.py:722 render_jev()",
+        "telltales.py:524 state_dir_name()",
+        "telltales.py:576 latest_job_status()",
+        "telltales.py:691 jev_decision_state()",
       ],
       doc: ["integrations/delegation-plugins.md", "Integraciones · Plugins de delegación"],
       warn: `Como en toda la flota, el slug del directorio de estado sale del path <b>tal como llega</b>
@@ -280,10 +300,10 @@ flowchart LR
         están efectivamente registrados en la cadena de <code>settings.json</code>.`,
       status: "estable",
       refs: [
-        "telltales.py:864 render_handoff()",
-        "telltales.py:822 handoff_state()",
-        "telltales.py:798 handoff_state_path()",
-        "telltales.py:771 _handoff_hooks_registered()",
+        "telltales.py:870 render_handoff()",
+        "telltales.py:828 handoff_state()",
+        "telltales.py:804 handoff_state_path()",
+        "telltales.py:777 _handoff_hooks_registered()",
       ],
     },
     RSKI: {
@@ -296,9 +316,9 @@ flowchart LR
         activa de un plugin habilitado.`,
       status: "estable",
       refs: [
-        "telltales.py:905 render_skills()",
-        "telltales.py:873 plugin_skill_dirs()",
-        "telltales.py:898 count_skills()",
+        "telltales.py:911 render_skills()",
+        "telltales.py:879 plugin_skill_dirs()",
+        "telltales.py:904 count_skills()",
       ],
     },
     RDUR: {
@@ -308,7 +328,7 @@ flowchart LR
       role: `Cuánto lleva abierta la sesión. Sale del primer timestamp del transcript, no de un
         reloj propio: telltales no guarda estado entre invocaciones.`,
       status: "estable",
-      refs: ["telltales.py:945 render_duration()", "telltales.py:928 session_start()"],
+      refs: ["telltales.py:951 render_duration()", "telltales.py:934 session_start()"],
     },
     PAYLOAD: {
       layer: "data",
@@ -345,7 +365,7 @@ flowchart LR
         registro de la statusline — por eso este nodo cierra el lazo con el anfitrión.`,
       impl: "merge por capas, igual forma que la config propia",
       status: "estable",
-      refs: ["telltales.py:440 SETTINGS_CHAIN", "telltales.py:461 enabled_plugins()"],
+      refs: ["telltales.py:446 SETTINGS_CHAIN", "telltales.py:467 enabled_plugins()"],
     },
     JOBS: {
       layer: "data",
@@ -356,9 +376,9 @@ flowchart LR
         <code>decisions.jsonl</code> append-only, que se lee desde el final hasta la última decisión.`,
       status: "escrito por otro proyecto",
       refs: [
-        "telltales.py:554 DELEGATION_PLUGINS",
-        "telltales.py:562 _job_sort_key()",
-        "telltales.py:628 JEV_LOG_NAME",
+        "telltales.py:560 DELEGATION_PLUGINS",
+        "telltales.py:568 _job_sort_key()",
+        "telltales.py:634 JEV_LOG_NAME",
       ],
       warn: `Si el hook <code>SessionStart</code> del plugin no exportó su variable de entorno, el job
         aterriza en un fallback en temp que telltales no puede ver y la sección queda idle.`,
@@ -382,7 +402,7 @@ flowchart LR
       role: `<code>~/.claude/plugins/installed_plugins.json</code> más los directorios
         <code>skills/</code> de cada plugin activo. Se cuenta un <code>SKILL.md</code> por skill.`,
       status: "escrito por Claude Code",
-      refs: ["telltales.py:873 plugin_skill_dirs()"],
+      refs: ["telltales.py:879 plugin_skill_dirs()"],
     },
     TRANS: {
       layer: "data",
@@ -391,7 +411,7 @@ flowchart LR
       role: `El <code>.jsonl</code> de la conversación. Sólo se lee su primer registro, para saber
         cuándo arrancó la sesión.`,
       status: "escrito por Claude Code",
-      refs: ["telltales.py:928 session_start()"],
+      refs: ["telltales.py:934 session_start()"],
     },
     TELL: {
       layer: "policy",
@@ -419,7 +439,7 @@ flowchart LR
         responder.`,
       impl: "ruamel.yaml en modo round-trip",
       status: "estable",
-      refs: ["telltales_cli/config.py:96 provenance()", "telltales_cli/config.py:122 set_section()"],
+      refs: ["telltales_cli/config.py:104 provenance()", "telltales_cli/config.py:149 set_section()"],
       warn: `ruamel y no PyYAML: cada sección del archivo lleva un comentario que la documenta, y un
         ciclo <code>safe_load</code>/<code>dump</code> los borra todos.`,
     },
@@ -431,10 +451,80 @@ flowchart LR
         <code>statusLine</code> y nada más, escribe atómico (temp, <code>fsync</code>,
         <code>os.replace</code>), preserva el modo del archivo y es idempotente.`,
       status: "estable",
-      refs: ["telltales_cli/settings.py:78 write_atomic()", "telltales_cli/settings.py:102 plan_install()"],
+      refs: ["telltales_cli/settings.py:103 write_atomic()", "telltales_cli/settings.py:138 plan_install()"],
       warn: `Se niega a pisar un <code>statusLine</code> ajeno sin <code>--force</code>, y
         <code>uninstall</code> deja en paz uno que no es nuestro. Ambos son dry-run salvo
         <code>--write</code>.`,
+    },
+    CODEX: {
+      layer: "client",
+      kicker: "Anfitrión",
+      title: "Codex CLI",
+      role: `El segundo anfitrión. A diferencia de Claude Code, <b>no ejecuta un comando externo</b>
+        para su pie: lee de <code>tui.status_line</code> una lista de ítems que dibuja él mismo. Desde
+        0.172.0 ofrece además, como experimento, un pie custom servido por un servidor MCP.`,
+      status: "borde del sistema",
+      doc: ["integrations/codex-native.md", "Integraciones · Codex"],
+      warn: `El pie custom exige activar <b>Custom status line</b> en <code>/experimental</code>,
+        reiniciar la TUI y elegir <b>Telltales</b> en <code>/statusline</code>. Son decisiones del
+        usuario: telltales no las toma por él.`,
+    },
+    CXTOML: {
+      layer: "data",
+      kicker: "Fuente",
+      title: "config.toml de Codex",
+      role: `<code>~/.codex/config.toml</code>, o el <code>.codex/config.toml</code> de un proyecto
+        confiable. Guarda el preset nativo en <code>tui.status_line</code>, el registro del servidor
+        MCP y el proveedor elegido en <code>tui.status_line_provider</code>.`,
+      status: "escrito por Codex y por el usuario",
+      refs: ["telltales_cli/codex_settings.py:25 PROJECT_CONFIG_REL"],
+      warn: `telltales sólo escribe <code>tui.status_line</code>. El registro MCP
+        (<code>codex mcp add</code>) y la elección del proveedor quedan en manos del usuario.`,
+    },
+    CXSET: {
+      layer: "policy",
+      kicker: "CLI de gestión",
+      title: "codex_settings.py",
+      role: `El backend <code>codex-native</code> de <code>install</code>, <code>uninstall</code> y
+        <code>status</code>. Escribe el preset de ítems nativos más parecido a la línea de Claude:
+        host, directorio, modelo y razonamiento, contexto y las dos ventanas de cuota.`,
+      impl: "tomlkit en modo round-trip",
+      status: "estable desde 0.4.0",
+      refs: [
+        "telltales_cli/codex_settings.py:33 NATIVE_ITEMS",
+        "telltales_cli/codex_settings.py:44 MANAGED_PRESETS",
+        "telltales_cli/codex_settings.py:93 plan_install()",
+        "telltales_cli/codex_settings.py:130 write_atomic()",
+        "telltales_cli/cli.py:39 _backend()",
+      ],
+      doc: ["integrations/codex-native.md", "Integraciones · Codex"],
+      warn: `Mismas reglas que <code>settings.py</code>: nada sin <code>--write</code>, una lista
+        ajena no se pisa sin <code>--force</code> y nunca se borra. <code>MANAGED_PRESETS</code>
+        reconoce los presets propios de versiones anteriores para poder actualizarlos.`,
+    },
+    CXMCP: {
+      layer: "control",
+      kicker: "Render · experimental",
+      title: "codex_statusline",
+      role: `Servidor MCP por stdio que Codex consulta una vez por segundo. Cada
+        <code>resources/read</code> trae el snapshot del chat en su <code>_meta</code> y la respuesta
+        es un árbol de UI en JSON: <code>usuario@host:cwd</code>, modelo y esfuerzo, y barras de
+        contexto y de las ventanas de 5 h y 7 días.`,
+      impl: "Python stdlib, JSON-RPC línea por línea",
+      status: "experimental, verificado contra Codex 0.172.0",
+      refs: [
+        "telltales_cli/codex_statusline.py:146 render()",
+        "telltales_cli/codex_statusline.py:167 _respond()",
+        "telltales_cli/codex_statusline.py:233 main()",
+        "telltales.py:218 bar_glyphs()",
+        "tests/test_codex_statusline.py",
+      ],
+      doc: ["integrations/codex-native.md", "Integraciones · Codex"],
+      change: `Llegó en <code>[Unreleased]</code>. Los glifos de barra se movieron a
+        <code>bar_glyphs()</code> para que las dos líneas dibujen exactamente la misma barra.`,
+      warn: `Renderiza sólo el snapshot de la petición en curso: no guarda estado entre lecturas, así
+        que cambiar de chat no mezcla datos. Un error o un timeout detiene el sondeo de Codex hasta
+        que el usuario vuelva a elegir el proveedor.`,
     },
     GUARD: {
       layer: "proto",
@@ -444,7 +534,7 @@ flowchart LR
         <code>render_sections</code> aísla cada sección: una que falle cuesta su propio texto, no la línea.
         El de <code>main</code> es la red externa: pase lo que pase, exit 0 y sin stack trace.`,
       status: "verificado en CI",
-      refs: ["telltales.py:1046 guard por sección", "telltales.py:1180 red externa"],
+      refs: ["telltales.py:1053 guard por sección", "telltales.py:1186 red externa"],
       doc: ["../.github/workflows/ci.yml", "CI · el job never-tracebacks"],
       change: `En 0.2.0 se descubrió que los errores de parseo de YAML no son <code>ValueError</code>,
         así que se escapaban del guard por archivo y sólo los agarraba la red externa — que blanqueaba
@@ -506,6 +596,32 @@ flowchart LR
         {
           edge: ["RDEL", "JOBS"],
           text: "Después se busca el job más reciente del workspace y se muestra sólo su estado. Si el hook del plugin no exportó su variable de entorno, este directorio no existe y la sección queda idle.",
+        },
+      ],
+    },
+    codex: {
+      label: "El pie de Codex",
+      desc: "El otro anfitrión: un preset nativo estable y un proveedor MCP experimental.",
+      steps: [
+        {
+          edge: ["TELL", "CXSET"],
+          text: "`telltales install --backend codex-native --write` elige el backend de Codex.",
+        },
+        {
+          edge: ["CXSET", "CXTOML"],
+          text: "Se escribe sólo tui.status_line, atómico y sin tocar comentarios ni ajustes ajenos.",
+        },
+        {
+          edge: ["CXTOML", "CODEX"],
+          text: "Codex lee el preset y dibuja sus propios ítems. Si el usuario registró el servidor MCP y eligió Telltales en /statusline, usa el proveedor.",
+        },
+        {
+          edge: ["CODEX", "CXMCP"],
+          text: "Cada segundo, Codex pide el recurso del pie y adjunta el snapshot del chat actual.",
+        },
+        {
+          edge: ["CXMCP", "CODEX"],
+          text: "Devuelve un árbol de UI en JSON, con las barras de bar_glyphs() y los umbrales de level_color() importados de telltales.py. Codex lo dibuja y lo ajusta al ancho disponible.",
         },
       ],
     },

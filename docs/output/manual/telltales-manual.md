@@ -2,7 +2,7 @@
 title: telltales
 subtitle: Technical documentation
 author: Documentación técnica
-date: September 2026
+date: December 2026
 lang: en-US
 ---
 
@@ -25,7 +25,7 @@ A Claude Code statusline and Codex-native status preset for your project's rig: 
 
 5. Integration: the HANDOFF kit
 
-6. Integration: the Codex native status line
+6. Integration: the Codex status line
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
@@ -652,18 +652,15 @@ the future-mark, touch-resistance, foreign-session and path-traversal cases.
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# Integration: Codex native status line
+# Integration: Codex status line
 
 ## Scope
 
-Codex CLI and Claude Code expose two different extension contracts. Claude Code
-runs `telltales.py`, sends session JSON on stdin and prints whatever the script
-returns. Codex CLI does not run an external renderer: it reads an ordered list
-of built-in footer items from `tui.status_line` in `config.toml`.
-
-The `codex-native` backend therefore makes the management CLI compatible with
-Codex; it does not port the Claude renderer into Codex. Codex remains
-responsible for drawing, refreshing, colouring and fitting the footer.
+The `codex-native` backend sets the built-in footer items in
+`tui.status_line`. The experimental MCP provider supplies a custom UI tree
+with Telltales' context and quota bars. Codex draws and fits both footers.
+Claude Code runs the standalone `telltales.py` script with its own session
+payload.
 
 ## Native preset
 
@@ -778,12 +775,46 @@ The values are dynamic because Codex owns them. Context usage and account
 windows update as the session progresses, and Codex redraws its footer when its
 state or terminal geometry changes.
 
-The composition is static. `tui.status_line` cannot run Telltales, inspect
-`$COLUMNS`, reorder items at runtime, compress a bar or return multiple rows.
-On a narrow terminal Codex decides how the single native line fits; Telltales
-cannot apply the greedy block packing used by the Claude backend. Dynamic
-multiline parity requires a future Codex interface for external renderers or
-custom footer items.
+With the native preset, Codex fits its built-in items to the available width
+and footer row budget. The preset controls the selection and order of items.
+
+## Custom status line over MCP
+
+The provider targets Codex CLI **0.172.0**, where **Custom status line** is
+experimental. Install Telltales on the machine running the Codex app-server.
+For example, install from a local checkout with an absolute path:
+
+```bash
+uv tool install /absolute/path/to/telltales
+codex mcp add telltales-statusline -- "$(uv tool dir)/telltales/bin/python" -u -m telltales_cli.codex_statusline
+```
+
+Use the absolute path to the Python interpreter that has Telltales installed.
+On Windows the interpreter in that tool environment is `Scripts/python.exe`.
+Keep the MCP server name `telltales-statusline` so Codex can find the saved
+selection, and register it in the app-server's user configuration.
+
+1. Open `/experimental`, enable **Custom status line** and restart the TUI.
+2. Start a chat and open `/statusline`. Choose **Choose a status line provider**
+   and select **Telltales**. Press Escape to close the setup screen.
+3. Choose **Default status line** in the same picker to return to the
+   configured built-in items.
+
+With a remote TUI, register the MCP server and enable the experimental feature
+on the connected app-server. The terminal client saves the provider selection
+in its active user configuration or profile.
+
+The provider formats each chat snapshot as `user@host:cwd`, model and reasoning
+effort, `ctx`, `5h` and `7d`. The username and hostname are those of the
+provider process. Context includes the token count when Codex supplies it.
+Quota percentages show usage. A bar fills at 100% and its numeric label can
+show a higher value. Missing context and quota windows are omitted. Codex wraps
+the groups within its footer budget. On a narrow terminal it may truncate the
+line when the footer has room for only one row.
+
+A provider error or timeout stops polling and displays a notice in the footer.
+Use `F2` to inspect the error and reselect **Telltales** to resume polling.
+See the [Codex provider contract for 0.172.0](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md).
 
 ## Test contract
 
@@ -795,3 +826,6 @@ refusal and backend validation.
 
 The tests use temporary home and project directories. They never read or write
 the developer's real `~/.codex/config.toml`.
+
+`tests/test_codex_statusline.py` exercises provider discovery and resource
+reads over stdio, including changes of chat, partial snapshots and quota data.

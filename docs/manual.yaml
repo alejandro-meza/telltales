@@ -25,14 +25,14 @@ contenido:
   - "3. Integration: the delegation plugins"
   - "4. Integration: the jev judgment plugin"
   - "5. Integration: the HANDOFF kit"
-  - "6. Integration: the Codex native status line"
+  - "6. Integration: the Codex status line"
 
 portada:
   titulo: telltales
   subtitulo: Technical documentation
   autor: Documentación técnica
   lang: en-US
-  fecha: September 2026
+  fecha: December 2026
   resumen: >
     A Claude Code statusline and Codex-native status preset for your project's
     rig: delegation plugins, handoff freshness, and active skills.
