@@ -8,6 +8,9 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A `cline` tell-tale for cline-plugin-cc, which delegates to Cline CLI. It
+  shares the delegation plugins' `state.json` schema and status vocabulary, so
+  it renders like `codex`, `kimi`, `kilo` and `api`.
 - An experimental MCP status line provider for Codex CLI 0.172.0. Select
   **Telltales** in `/statusline` to see the current directory, model, reasoning
   effort, and coloured bars for context usage and available quota windows.

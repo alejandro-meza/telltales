@@ -43,7 +43,7 @@ resolves them.
 > *An indicator of malfunction or operation of a system, indicated by a binary
 > (on/off) illuminated light, symbol or text legend.* — FMVSS 101
 
-That is the design in one sentence. The `codex`, `kimi`, `kilo`, `api`, `jev` and `handoff` sections
+That is the design in one sentence. The `codex`, `kimi`, `kilo`, `api`, `cline`, `jev` and `handoff` sections
 print **only their name**. No icons, no job types, no counters. The entire state
 is the colour, following the dashboard convention: red means stop, amber means
 attend to it, grey means the system is not fitted.
@@ -145,6 +145,7 @@ fatal.
 | `kimi` | Same |
 | `kilo` | Same |
 | `api` | Same |
+| `cline` | Same |
 | `jev` | Judgment plugin: enabled here, can it be consulted, and was its last decision closed — by colour |
 | `handoff` | Context-persistence kit state in this project, by colour |
 | `skills:G0 L2 +6` | Skill counter: **G**lobal, **L**ocal, **+**Plugins |
@@ -167,6 +168,7 @@ sections:
   kimi: true
   kilo: true
   api: true
+  cline: true
   jev: true
   handoff: true
   skills: true
@@ -191,7 +193,7 @@ The sections are grouped into blocks:
 |---|---|
 | identity | `prompt`, `model` |
 | session | `context`, `rate_limits` |
-| rig | `codex`, `kimi`, `kilo`, `api`, `jev`, `handoff`, `skills` |
+| rig | `codex`, `kimi`, `kilo`, `api`, `cline`, `jev`, `handoff`, `skills` |
 | duration | `duration` |
 
 The clock is a block of its own because it is the one section a row can

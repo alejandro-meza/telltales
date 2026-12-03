@@ -9,14 +9,14 @@ export default {
   eyebrow: "telltales · documentación de arquitectura",
   lead: `telltales es un <b>lector del estado ajeno</b>. Claude Code lo invoca en cada turno con un
     payload JSON por stdin; el script responde una sola línea. Lo interesante no es el render: es de
-    dónde sale cada dato. Cuatro de las doce secciones se responden con el payload, y las otras ocho
+    dónde sale cada dato. Cuatro de las trece secciones se responden con el payload, y las otras nueve
     salen a leer archivos que escribieron otras herramientas — la config de Claude Code, los jobs de
     los plugins de delegación, el estado de sesión del handoff kit, las skills instaladas y el transcript de la
     sesión. Del otro lado, Codex CLI no ejecuta comandos externos: el paquete le ofrece un preset
     de sus ítems nativos y, en modo experimental, un proveedor MCP que dibuja las mismas barras en
     su pie. Este mapa muestra ese cableado.`,
   chips: [
-    "<b>12</b> secciones",
+    "<b>13</b> secciones",
     "<b>7</b> fuentes en disco",
     "<b>2</b> anfitriones: Claude Code y Codex",
     "<b>3</b> puntos de entrada, un solo paquete",
@@ -24,7 +24,7 @@ export default {
   ],
   svgLabel:
     "Diagrama de flujo: Claude Code invoca la statusline, que resuelve su configuración en capas, " +
-    "recorre doce renderers y lee siete fuentes distintas en disco; en paralelo, el CLI de gestión " +
+    "recorre trece renderers y lee siete fuentes distintas en disco; en paralelo, el CLI de gestión " +
     "escribe el registro que hace que Claude Code la invoque. Abajo, Codex lee su config.toml y " +
     "consulta por MCP al proveedor experimental, que reusa las barras y colores de la statusline " +
     "importándolas de telltales.py.",
@@ -117,7 +117,7 @@ flowchart LR
 
     subgraph RENDER["Renderers"]
         RPAY["prompt · model<br/>context · rate_limits"]
-        RDEL["codex · kimi · kilo · api · jev"]
+        RDEL["codex · kimi · kilo<br/>api · cline · jev"]
         RHAN["handoff"]
         RSKI["skills"]
         RDUR["duration"]
@@ -209,7 +209,7 @@ flowchart LR
         Un payload que no es un objeto se trata como vacío en vez de fallar.`,
       impl: "Python, sólo stdlib + rich",
       status: "estable",
-      refs: ["telltales.py:1172 main()", "telltales.py:324 session_paths()"],
+      refs: ["telltales.py:1179 main()", "telltales.py:325 session_paths()"],
       change: `En 0.2.0 <code>session_paths</code> se movió acá desde el guard por sección, porque un
         <code>workspace</code> malformado costaba la línea entera en vez de sólo los campos que lo
         necesitan.`,
@@ -220,13 +220,13 @@ flowchart LR
       title: "load_config()",
       role: `Resuelve la configuración <b>en capas</b>, de menor a mayor prioridad. Cada capa pisa
         sólo las claves que declara, así que un proyecto que apaga una sección conserva las
-        preferencias globales para las otras once.`,
+        preferencias globales para las otras doce.`,
       impl: "merge profundo sobre DEFAULTS",
       status: "estable",
       refs: [
-        "telltales.py:162 load_config()",
-        "telltales.py:116 _config_candidates()",
-        "telltales.py:128 _deep_merge()",
+        "telltales.py:163 load_config()",
+        "telltales.py:117 _config_candidates()",
+        "telltales.py:129 _deep_merge()",
       ],
       change: `Antes de 0.2.0 ganaba el primer archivo legible y reemplazaba todo. Un proyecto que
         apagaba una sección perdía las nueve preferencias globales.`,
@@ -237,12 +237,12 @@ flowchart LR
       layer: "control",
       kicker: "Statusline",
       title: "build_line()",
-      role: `Recorre las doce secciones en orden fijo, saltea las apagadas, y une con
+      role: `Recorre las trece secciones en orden fijo, saltea las apagadas, y une con
         <code>" | "</code> las que devolvieron algo. Cada renderer va dentro de su propio
         <code>try</code>.`,
       impl: "bucle sobre SECTIONS",
       status: "estable",
-      refs: ["telltales.py:1074 build_line()", "telltales.py:969 SECTIONS"],
+      refs: ["telltales.py:1081 build_line()", "telltales.py:975 SECTIONS"],
     },
     EMIT: {
       layer: "control",
@@ -250,7 +250,7 @@ flowchart LR
       title: "emit()",
       role: "Escribe la línea armada por stdout. Es el único punto de salida del script.",
       status: "estable",
-      refs: ["telltales.py:272 emit()", "telltales.py:276 emit_lines()"],
+      refs: ["telltales.py:273 emit()", "telltales.py:277 emit_lines()"],
     },
     RPAY: {
       layer: "control",
@@ -261,29 +261,29 @@ flowchart LR
         no pueden quedar desactualizadas.`,
       status: "estable",
       refs: [
-        "telltales.py:345 render_prompt()",
-        "telltales.py:363 render_model()",
-        "telltales.py:384 render_context()",
-        "telltales.py:420 render_rate_limits()",
+        "telltales.py:346 render_prompt()",
+        "telltales.py:364 render_model()",
+        "telltales.py:385 render_context()",
+        "telltales.py:421 render_rate_limits()",
       ],
     },
     RDEL: {
       layer: "control",
       kicker: "Renderers",
-      title: "codex · kimi · kilo · api · jev",
+      title: "codex · kimi · kilo · api · cline · jev",
       role: `Las secciones de los plugins de la flota. Miran dos cosas distintas: si el plugin está
-        habilitado para este proyecto, y qué dejó en este workspace. Para codex, kimi, kilo y api es el
+        habilitado para este proyecto, y qué dejó en este workspace. Para codex, kimi, kilo, api y cline es el
         estado del último job; para jev, si su credencial está en el entorno y si la última decisión
         tiene el desenlace registrado. El color es todo el vocabulario — el tipo de job (rescue,
         review) se omite a propósito.`,
       impl: "reimplementa resolveStateDir de los plugins",
       status: "estable, con un límite conocido",
       refs: [
-        "telltales.py:608 render_codex() / :612 render_kimi() / :616 render_kilo() / :620 render_api()",
-        "telltales.py:722 render_jev()",
-        "telltales.py:524 state_dir_name()",
-        "telltales.py:576 latest_job_status()",
-        "telltales.py:691 jev_decision_state()",
+        "telltales.py:610 render_codex() / :614 render_kimi() / :618 render_kilo() / :622 render_api() / :626 render_cline()",
+        "telltales.py:728 render_jev()",
+        "telltales.py:525 state_dir_name()",
+        "telltales.py:578 latest_job_status()",
+        "telltales.py:697 jev_decision_state()",
       ],
       doc: ["integrations/delegation-plugins.md", "Integraciones · Plugins de delegación"],
       warn: `Como en toda la flota, el slug del directorio de estado sale del path <b>tal como llega</b>
@@ -300,10 +300,10 @@ flowchart LR
         están efectivamente registrados en la cadena de <code>settings.json</code>.`,
       status: "estable",
       refs: [
-        "telltales.py:870 render_handoff()",
-        "telltales.py:828 handoff_state()",
-        "telltales.py:804 handoff_state_path()",
-        "telltales.py:777 _handoff_hooks_registered()",
+        "telltales.py:876 render_handoff()",
+        "telltales.py:834 handoff_state()",
+        "telltales.py:810 handoff_state_path()",
+        "telltales.py:783 _handoff_hooks_registered()",
       ],
     },
     RSKI: {
@@ -316,9 +316,9 @@ flowchart LR
         activa de un plugin habilitado.`,
       status: "estable",
       refs: [
-        "telltales.py:911 render_skills()",
-        "telltales.py:879 plugin_skill_dirs()",
-        "telltales.py:904 count_skills()",
+        "telltales.py:917 render_skills()",
+        "telltales.py:885 plugin_skill_dirs()",
+        "telltales.py:910 count_skills()",
       ],
     },
     RDUR: {
@@ -328,7 +328,7 @@ flowchart LR
       role: `Cuánto lleva abierta la sesión. Sale del primer timestamp del transcript, no de un
         reloj propio: telltales no guarda estado entre invocaciones.`,
       status: "estable",
-      refs: ["telltales.py:951 render_duration()", "telltales.py:934 session_start()"],
+      refs: ["telltales.py:957 render_duration()", "telltales.py:940 session_start()"],
     },
     PAYLOAD: {
       layer: "data",
@@ -365,20 +365,20 @@ flowchart LR
         registro de la statusline — por eso este nodo cierra el lazo con el anfitrión.`,
       impl: "merge por capas, igual forma que la config propia",
       status: "estable",
-      refs: ["telltales.py:446 SETTINGS_CHAIN", "telltales.py:467 enabled_plugins()"],
+      refs: ["telltales.py:447 SETTINGS_CHAIN", "telltales.py:468 enabled_plugins()"],
     },
     JOBS: {
       layer: "data",
       kicker: "Fuente",
       title: "Jobs y decisiones",
-      role: `Lo que dejan los plugins en su directorio de datos, por workspace: codex, kimi, kilo y api un
+      role: `Lo que dejan los plugins en su directorio de datos, por workspace: codex, kimi, kilo, api y cline un
         <code>state.json</code> con sus jobs, del que telltales toma el más reciente; jev un
         <code>decisions.jsonl</code> append-only, que se lee desde el final hasta la última decisión.`,
       status: "escrito por otro proyecto",
       refs: [
-        "telltales.py:560 DELEGATION_PLUGINS",
-        "telltales.py:568 _job_sort_key()",
-        "telltales.py:634 JEV_LOG_NAME",
+        "telltales.py:561 DELEGATION_PLUGINS",
+        "telltales.py:570 _job_sort_key()",
+        "telltales.py:640 JEV_LOG_NAME",
       ],
       warn: `Si el hook <code>SessionStart</code> del plugin no exportó su variable de entorno, el job
         aterriza en un fallback en temp que telltales no puede ver y la sección queda idle.`,
@@ -402,7 +402,7 @@ flowchart LR
       role: `<code>~/.claude/plugins/installed_plugins.json</code> más los directorios
         <code>skills/</code> de cada plugin activo. Se cuenta un <code>SKILL.md</code> por skill.`,
       status: "escrito por Claude Code",
-      refs: ["telltales.py:879 plugin_skill_dirs()"],
+      refs: ["telltales.py:885 plugin_skill_dirs()"],
     },
     TRANS: {
       layer: "data",
@@ -411,7 +411,7 @@ flowchart LR
       role: `El <code>.jsonl</code> de la conversación. Sólo se lee su primer registro, para saber
         cuándo arrancó la sesión.`,
       status: "escrito por Claude Code",
-      refs: ["telltales.py:934 session_start()"],
+      refs: ["telltales.py:940 session_start()"],
     },
     TELL: {
       layer: "policy",
@@ -516,7 +516,7 @@ flowchart LR
         "telltales_cli/codex_statusline.py:146 render()",
         "telltales_cli/codex_statusline.py:167 _respond()",
         "telltales_cli/codex_statusline.py:233 main()",
-        "telltales.py:218 bar_glyphs()",
+        "telltales.py:219 bar_glyphs()",
         "tests/test_codex_statusline.py",
       ],
       doc: ["integrations/codex-native.md", "Integraciones · Codex"],
@@ -534,7 +534,7 @@ flowchart LR
         <code>render_sections</code> aísla cada sección: una que falle cuesta su propio texto, no la línea.
         El de <code>main</code> es la red externa: pase lo que pase, exit 0 y sin stack trace.`,
       status: "verificado en CI",
-      refs: ["telltales.py:1053 guard por sección", "telltales.py:1186 red externa"],
+      refs: ["telltales.py:1060 guard por sección", "telltales.py:1193 red externa"],
       doc: ["../.github/workflows/ci.yml", "CI · el job never-tracebacks"],
       change: `En 0.2.0 se descubrió que los errores de parseo de YAML no son <code>ValueError</code>,
         así que se escapaban del guard por archivo y sólo los agarraba la red externa — que blanqueaba
@@ -586,7 +586,7 @@ flowchart LR
     },
     delegacion: {
       label: "Un job de delegación",
-      desc: "Cómo se resuelve el estado de codex, kimi, kilo y api, y dónde está el límite conocido.",
+      desc: "Cómo se resuelve el estado de codex, kimi, kilo, api y cline, y dónde está el límite conocido.",
       steps: [
         { edge: ["BUILD", "RDEL"], text: "Le toca el turno a las secciones de delegación." },
         {
@@ -639,7 +639,7 @@ flowchart LR
         },
         {
           edge: ["BUILD", "GUARD"],
-          text: "El guard por sección es más fino: aísla cada renderer, así una sección rota cuesta su propio texto y no las otras once.",
+          text: "El guard por sección es más fino: aísla cada renderer, así una sección rota cuesta su propio texto y no las otras doce.",
         },
       ],
     },

@@ -224,7 +224,7 @@ changes in `telltales.py`, and vice versa.
 The convention is the automotive dashboard: **red means you cannot continue as
 you are, amber means it needs attention, grey means the system is absent.**
 
-## `codex` / `kimi` / `kilo` / `api`
+## `codex` / `kimi` / `kilo` / `api` / `cline`
 
 The colour communicates two things in cascade: first whether the plugin is
 enabled for this project, and if it is, the status of its last job. The job type
@@ -377,7 +377,7 @@ To sweep every state without depending on what is on disk, see
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# Integration: delegation plugins (`codex`, `kimi`, `kilo`, `api`)
+# Integration: delegation plugins (`codex`, `kimi`, `kilo`, `api`, `cline`)
 
 ## What is read
 
@@ -391,6 +391,7 @@ To sweep every state without depending on what is on disk, see
 | `kimi` | `kimi@<marketplace>` | `kimi-kimi-plugin-cc` |
 | `kilo` | `kilo@<marketplace>` | `kilo-kilo-plugin-cc` |
 | `api` | `api@<marketplace>` | `api-api-plugin-cc` |
+| `cline` | `cline@<marketplace>` | `cline-cline-plugin-cc` |
 
 Note that the plugin name and the marketplace name are different things. The
 data directory encodes both (`<plugin>-<marketplace>`), while `enabledPlugins`
@@ -414,7 +415,8 @@ name = f"{slug}-{digest}"
 
 The slug comes from the root **as given** and only the hash from its `realpath`.
 That is what every plugin in the fleet does (codex, kimi, kilo, api and jev
-were checked in their installed `state.mjs` / `data-dir.mjs` on 2026-10-28), so
+were checked in their installed `state.mjs` / `data-dir.mjs` on 2026-10-28, and
+cline 0.1.1 on 2026-12-03), so
 `telltales` copies it rather than correcting it. Canonicalising both halves
 would look under the target's name while the plugin writes under the alias's
 whenever the root is reached through a symlink.
@@ -434,12 +436,14 @@ The plugins resolve their state root from `CODEX_PLUGIN_DATA` /
 `KIMI_PLUGIN_DATA` / `KILOCC_PLUGIN_DATA` / `CLAUDEAPI_PLUGIN_DATA` (kilo and
 api do not follow the `<PLUGIN>_` prefix the other two suggest — check
 `state.mjs` before assuming otherwise),
-which their `SessionStart` hooks export. A job that runs **without** those
+which their `SessionStart` hooks export. cline (0.1.1) has no variable of its
+own: it reads the host's `CLAUDE_PLUGIN_DATA` directly, and its hook exports
+that same name. A job that runs **without** those
 variables set — invoking the companion by hand, or enabling the plugin
 mid-session — writes its state to a fallback under:
 
 ```
-<tmpdir>/{codex,kimi,kilo,api}-companion/
+<tmpdir>/{codex,kimi,kilo,api,cline}-companion/
 ```
 
 `telltales` does not read that path, so the section stays idle (white) even

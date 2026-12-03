@@ -34,6 +34,11 @@ def test_api_enablement_reads_the_api_key(tt, isolated_home, project):
     assert tt.is_plugin_enabled(str(project), "api") is True
 
 
+def test_cline_enablement_reads_the_cline_key(tt, isolated_home, project):
+    write_json(project / ".claude" / "settings.json", {"enabledPlugins": {"cline@mp": True}})
+    assert tt.is_plugin_enabled(str(project), "cline") is True
+
+
 def test_marketplace_can_be_renamed_without_breaking_detection(tt, isolated_home, project):
     write_json(
         isolated_home / ".claude" / "settings.json",
@@ -172,6 +177,40 @@ def test_api_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_path
     )
     write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
     assert str(tt.render_delegation("api", data).style) == tt.STYLE_DISABLED
+
+
+def test_cline_newest_job_wins_regardless_of_array_order(tt, isolated_home, tmp_path):
+    # cline-plugin-cc stamps updatedAt on every upsert and prunes by it.
+    data = {"cwd": str(tmp_path), "workspace": {"project_dir": str(tmp_path)}}
+    _state_file(tt, isolated_home, "cline-cline-plugin-cc", data).write_text(
+        json.dumps(
+            {
+                "jobs": [
+                    {"status": "completed", "updatedAt": "2020-01-01T00:00:00Z"},
+                    {"status": "cancelled", "updatedAt": "2026-12-03T10:00:00Z"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert tt.latest_job_status("cline-cline-plugin-cc", data) == "cancelled"
+
+
+def test_cline_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_path):
+    data = {"cwd": str(tmp_path), "workspace": {"project_dir": str(tmp_path)}}
+    _state_file(tt, isolated_home, "cline-cline-plugin-cc", data).write_text(
+        json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
+    )
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
+    assert str(tt.render_delegation("cline", data).style) == tt.STYLE_DISABLED
+
+
+def test_cline_sits_in_the_rig_after_api(tt):
+    sections = [name for name, _ in tt.SECTIONS]
+    rig = dict(tt.BLOCKS)["rig"]
+    assert sections.index("cline") == sections.index("api") + 1
+    assert rig.index("cline") == rig.index("api") + 1
+    assert tt.DEFAULTS["sections"]["cline"] is True
 
 
 def test_unknown_status_is_visibly_unknown(tt, isolated_home, tmp_path):

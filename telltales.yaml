@@ -21,6 +21,7 @@ sections:
   kimi: true         # kimi delegation plugin — last job state, by colour
   kilo: true         # kilo delegation plugin — last job state, by colour
   api: true          # api delegation plugin — last job state, by colour
+  cline: true        # cline delegation plugin — last job state, by colour
   jev: true          # jev judgment plugin — credential and last decision, by colour
   handoff: true      # HANDOFF kit state in this project, by colour
   skills: true       # skill counter: G(lobal) L(ocal) +Plugins
@@ -29,7 +30,8 @@ sections:
 # How the line uses the terminal it is given.
 #   auto    reflow into as many rows as the width needs, breaking only
 #           between blocks: identity (prompt, model), session (context,
-#           rate limits), rig (codex, kimi, kilo, api, jev, handoff, skills) and duration
+#           rate limits), rig (codex, kimi, kilo, api, cline, jev,
+#           handoff, skills) and duration
 #   single  everything on one row at any width, wrapped by the terminal
 layout: auto
 

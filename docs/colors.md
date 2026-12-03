@@ -18,7 +18,7 @@ changes in `telltales.py`, and vice versa.
 The convention is the automotive dashboard: **red means you cannot continue as
 you are, amber means it needs attention, grey means the system is absent.**
 
-## `codex` / `kimi` / `kilo` / `api`
+## `codex` / `kimi` / `kilo` / `api` / `cline`
 
 The colour communicates two things in cascade: first whether the plugin is
 enabled for this project, and if it is, the status of its last job. The job type

@@ -3,9 +3,9 @@
 
 A tell-tale is "an indicator of malfunction or operation of a system, indicated
 by a binary (on/off) illuminated light, symbol or text legend" (FMVSS 101).
-That is exactly what the `codex`, `kimi`, `kilo`, `api`, `jev` and `handoff` sections are: a fixed
-label whose entire meaning is carried by its colour. No width is spent on
-status text, icons or job types.
+That is exactly what the `codex`, `kimi`, `kilo`, `api`, `cline`, `jev` and
+`handoff` sections are: a fixed label whose entire meaning is carried by its
+colour. No width is spent on status text, icons or job types.
 
 Reads the session JSON on stdin, writes the styled line on stdout — as one
 row, or reflowed into several when the terminal is too narrow for one.
@@ -51,6 +51,7 @@ DEFAULTS: dict = {
         "kimi": True,
         "kilo": True,
         "api": True,
+        "cline": True,
         "jev": True,
         "handoff": True,
         "skills": True,
@@ -562,6 +563,7 @@ DELEGATION_PLUGINS = {
     "kimi": {"plugin": "kimi", "data_dir": "kimi-kimi-plugin-cc"},
     "kilo": {"plugin": "kilo", "data_dir": "kilo-kilo-plugin-cc"},
     "api": {"plugin": "api", "data_dir": "api-api-plugin-cc"},
+    "cline": {"plugin": "cline", "data_dir": "cline-cline-plugin-cc"},
 }
 
 
@@ -619,6 +621,10 @@ def render_kilo(data: dict, _cfg: dict) -> Segment | None:
 
 def render_api(data: dict, _cfg: dict) -> Segment | None:
     return render_delegation("api", data)
+
+
+def render_cline(data: dict, _cfg: dict) -> Segment | None:
+    return render_delegation("cline", data)
 
 
 # ── Section: jev (judgment plugin) ────────────────────────────────────────────
@@ -975,6 +981,7 @@ SECTIONS: list[tuple[str, object]] = [
     ("kimi", render_kimi),
     ("kilo", render_kilo),
     ("api", render_api),
+    ("cline", render_cline),
     ("jev", render_jev),
     ("handoff", render_handoff),
     ("skills", render_skills),
@@ -1001,7 +1008,7 @@ SECTIONS: list[tuple[str, object]] = [
 BLOCKS: list[tuple[str, tuple[str, ...]]] = [
     ("identity", ("prompt", "model")),
     ("session", ("context", "rate_limits")),
-    ("rig", ("codex", "kimi", "kilo", "api", "jev", "handoff", "skills")),
+    ("rig", ("codex", "kimi", "kilo", "api", "cline", "jev", "handoff", "skills")),
     ("duration", ("duration",)),
 ]
 
