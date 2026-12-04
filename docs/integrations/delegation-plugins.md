@@ -54,17 +54,16 @@ through to idle, so a drift between the two repos shows up instead of hiding.
 ## Known limit: the tmpdir fallback
 
 The plugins resolve their state root from `CODEX_PLUGIN_DATA` /
-`KIMI_PLUGIN_DATA` / `KILOCC_PLUGIN_DATA` / `CLAUDEAPI_PLUGIN_DATA` (kilo and
-api do not follow the `<PLUGIN>_` prefix the other two suggest — check
-`state.mjs` before assuming otherwise),
-which their `SessionStart` hooks export. cline (0.1.1) has no variable of its
-own: it reads the host's `CLAUDE_PLUGIN_DATA` directly, and its hook exports
-that same name. A job that runs **without** those
+`KIMI_PLUGIN_DATA` / `KILOCC_PLUGIN_DATA` / `CLAUDEAPI_PLUGIN_DATA` /
+`CLINECC_PLUGIN_DATA` (kilo, api and cline do not follow the `<PLUGIN>_`
+prefix the other two suggest — check `state.mjs` before assuming otherwise),
+which their `SessionStart` hooks export. A job that runs **without** those
 variables set — invoking the companion by hand, or enabling the plugin
 mid-session — writes its state to a fallback under:
 
 ```
-<tmpdir>/{codex,kimi,kilo,api,cline}-companion/
+<tmpdir>/{codex,kimi,kilo,api}-companion/
+<tmpdir>/cline-companion-<uid>/
 ```
 
 `telltales` does not read that path, so the section stays idle (white) even
@@ -73,6 +72,18 @@ though the job completed.
 **Status:** open. Reading the fallback as a secondary location would close it
 without changing the contract, at the cost of one more stat per render and some
 ambiguity about which of two states is newer.
+
+### cline before 0.3.0
+
+Up to 0.2.0, cline had no variable of its own: its hook re-exported the host's
+`CLAUDE_PLUGIN_DATA` into the shared session environment, where goose, kiro and
+opencode export the same name. With any of them enabled in the same session,
+a cline job could land in another plugin's data directory and the `cline`
+section stayed idle. From 0.3.0 the state root is `CLINECC_PLUGIN_DATA`, then
+`CLAUDE_PLUGIN_DATA` only when it names cline's own directory, then
+`~/.claude/plugins/data/cline-cline-plugin-cc`; jobs that 0.2.0 wrote elsewhere
+are imported into that index on first load. The path `telltales` reads did not
+change.
 
 ## Keeping in sync
 
