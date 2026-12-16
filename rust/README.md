@@ -1,6 +1,7 @@
 # Native Telltales
 
-Build from the repository root with Rust 1.97 or newer. The normal build
+Build from the repository root with Rust 1.97 or newer and a C compiler
+for the bundled SQLite library. The normal build
 uses neither Python nor PyO3. Its menu logo is embedded. You can copy just
 the executable to another directory. The Claude renderer can use Git to
 resolve workspaces. The optional inventory command requires Codex on PATH.
@@ -66,8 +67,8 @@ The source fingerprint in [recorded-from.json](telltales-core/recorded-from.json
 identifies the exact Python file used, including uncommitted edits. Use
 LF line endings when reproducing the fingerprint.
 
-The Linux checkpoint with Rust 1.100.1 and Python 3.13 matched 55/55 direct
-comparisons and 351/351 recorded CLI cases in both executable builds. The
+The 0.5.0 Linux checkpoint with Rust 1.100.1 and Python 3.13 matched 59/59 direct
+comparisons and 359/359 recorded CLI cases in both executable builds. The
 instrumented build used zero fallbacks. A negative control with empty output
 failed the `full-53` case. The core gate matched all 342 cases for seven
 helpers, including 245 exceptions compared by class. The CLI and rich
@@ -75,8 +76,8 @@ terminal output are compared at the process boundary. The directory-wide
 Python bridge cannot distinguish the two exports named `config_path`.
 
 The last command still reports open coverage decisions. As of 2026-12-16,
-there are 195 Python exports, 46 error paths, 24 flags, three environment
-variables and two commands without automatic evidence, plus five families
+the fresh 0.5.0 recording leaves 267 items without automatic evidence
+(195 Python exports, 46 error paths, 24 flags and two commands), plus five families
 requiring review. For example, the recorder exercises `--backend`, but the
 detector cannot resolve its scope alongside direct `sys.argv` parsing.
 No waivers, attestations or manual bindings were applied. The formal
@@ -91,8 +92,14 @@ CI matrix covers Linux, macOS and Windows. Only Linux was run locally.
 
 [reference.py](reference.py) routes `render` to the Claude stdin renderer,
 `codex-mcp` to the Codex stdio provider and all other arguments to the
-management CLI. [inputs.py](inputs.py) supplies 55 inputs. Rust Anything
-generated another 296 cases from them during the initial recording.
+management CLI. [inputs.py](inputs.py) supplies 59 inputs. Rust Anything
+generated another 300 cases from them during the 0.5.0 recording.
+[obligations-source.toml](obligations-source.toml) identifies the two
+commands dispatched before the Python CLI parser. This lets the detector
+recognise the identity tests for `LOGNAME`, `LNAME` and `USERNAME`.
+Record and replay on the same host because the prompt contains its name.
+An older 0.4.0 recording includes the previous version string and omits
+these cases. Use a fresh checkout to reproduce the 0.5.0 numbers.
 
 [record.py](record.py) copies the reference to a temporary directory and
 records only the specified inputs and generated cases. Direct discovery in

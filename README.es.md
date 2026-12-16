@@ -71,6 +71,21 @@ skills, los servidores MCP y los subagentes en todos los proyectos de
 confianza, ejecutá `"$T" inventory --global --auto` una vez. El inventario
 se actualiza cuando Codex consulta el pie y se guarda en tu perfil.
 
+En el proveedor MCP de Rust, el modo automático da prioridad al contexto,
+al objetivo del hilo y a los agentes. Codex distribuye los bloques según
+el ancho disponible. Un ejemplo con dos agentes activos y tres que
+terminaron su último turno queda así.
+
+```text
+ctx:━━━━━╌╌╌╌╌╌╌ 42% · 112k  🎯 active 18k/100k tokens
+agents: Sol×3/1.2M Luna×2/240k · ●2 ✓3
+```
+
+La cifra del objetivo indica consumo de tokens. El texto del objetivo
+queda privado. Para sumar el consumo acumulado del hilo al pie, ejecutá
+`"$T" enable tokens --backend codex-mcp --global`. Podés ocultar el
+objetivo con `"$T" disable goal --backend codex-mcp --global`.
+
 Desde la raíz de un proyecto, usá `"$T" inventory --no-auto` para
 excluirlo o `"$T" inventory --inherit` para volver al ajuste global.
 Si preferís activar solo un proyecto, usá `"$T" inventory --auto`.

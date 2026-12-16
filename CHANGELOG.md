@@ -6,8 +6,17 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## 0.5.0 · 2026-12-16
+
 ### Added
 
+- The Rust Codex footer shows the current thread's goal status and token
+  budget. An optional `tokens` section reports cumulative thread usage.
+- Automatic layout puts context, goal and agent activity first and lets
+  Codex wrap each quota window independently.
+- On compatible Unix profiles, inventory refreshes use local Codex turn
+  metadata for direct children. Active groups refresh as often as every
+  five seconds. Model counts include recorded token usage when available.
 - A standalone Rust build for Claude Code, Codex MCP and the management CLI.
   The Python implementation remains available as the reference.
 - Rust commands for registering the Codex MCP provider and configuring its

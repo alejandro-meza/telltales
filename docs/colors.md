@@ -141,6 +141,10 @@ counts as unreadable. The threshold is 45 minutes unless the project sets
 
 ## Codex inventory
 
+The Rust provider shows a cyan active goal, green completion, red blockage
+and yellow for pauses or limits. The number beside 🎯 counts tokens used
+by the goal. When a budget exists it follows the slash.
+
 The Rust [inventory](integrations/codex-native.md#optional-rust-inventory)
 uses short server names. The built-in labels include `bl` for Blender,
 `apps` for Codex Apps, `gh` for GitHub, `obs` for Obsidian Vault and
@@ -155,7 +159,9 @@ uses short server names. The built-in labels include `bl` for Blender,
 | Grey | Starting, inactive, cancelled or disabled |
 
 Each child thread contributes one status count. The model totals describe
-the same set of children.
+the same set of children. A suffix such as `/1.2M` on `Sol×3` gives the
+recorded token total for those three children. It appears only if all
+three have a positive count.
 
 | Agent indicator | Meaning |
 |---|---|

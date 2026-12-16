@@ -229,12 +229,26 @@ user configuration or profile. Only the provider host's files are visible.
 | `prompt` | Provider user and host plus the project directory or the thread's current directory |
 | `model` | Display name and reasoning level from the thread |
 | `context` | Percentage used, with a token count when available |
+| `goal` | Rust only. Goal status and tokens used by the displayed thread's current goal, with its budget when set |
+| `tokens` | Rust only, off by default. Cumulative input and output tokens for the thread |
 | `rate_limits` | Usage of the available 5-hour and 7-day Codex windows. Bars fill at 100%, labels can exceed it |
 | `handoff` | [HANDOFF registration and freshness](handoff-kit.md#codex) for the displayed thread. Omitted if the workspace is unavailable on the provider host |
 | `skills` | Enabled skills by scope, from a fresh Rust inventory |
 | `mcp` | Server connection and tool catalog information, from the same inventory |
 | `delegations` | Direct child threads of the displayed parent, from the same inventory |
 | `duration` | Time since thread creation, including idle time and time between resumes. Omitted for invalid, future or non-v7 IDs |
+
+In `🎯 active 18k/100k tokens`, the goal has used about 18,000 of its
+100,000 tokens. Codex does not supply a task completion percentage.
+The Rust provider queries only the status and token counters for the
+displayed UUID in `$CODEX_HOME/goals_1.sqlite`. It never selects the goal
+text. A missing goal, incompatible local schema or unavailable database
+leaves that block out. This works independently of inventory refresh.
+
+The optional `tokens` block adds `total_input_tokens` and `output_tokens`
+from `thread.usage.total` when Codex sends both. Cached input is already
+included. The `ctx` counter describes the current context window. These
+figures have different scopes and should be read separately.
 
 For the `codex` quota, the provider matches each window by duration in
 minutes. Either slot can carry the weekly window (10,080 minutes) or the
@@ -296,7 +310,7 @@ the local cache without waiting for the [Codex app-server](https://developers.op
 There is no persistent service to manage.
 
 Skills and servers are due after three
-minutes, and child threads after one minute or 30 seconds when activity
+minutes, and child threads after 30 seconds or five seconds when activity
 is confirmed. These are minimum intervals. The next footer read triggers
 the work, so an idle client does not refresh on a timer. If one query
 fails, the other sections can still update. A failed section retains its
@@ -308,20 +322,31 @@ own timestamp and expires normally.
 - `mcpServerStatus/list` excludes Telltales itself. The footer shows up to
   six short server names, errors first, and a count for additional servers.
   Run `telltales inventory` to see the full names and tool counts.
-- `thread/list` uses `--thread-id` or the inherited `CODEX_THREAD_ID`.
-  Without either, delegations are omitted. The footer shows up to three
-  models and groups the remaining children together. A separate app-server
-  can report an unloaded thread even while another client has it open.
-  For up to 16 unloaded children the provider requests the latest turn using
-  `thread/turns/list` with `itemsView: "notLoaded"`. A terminal status needs
-  a completion timestamp. A completed turn can be one step of a longer task.
+- The footer scopes delegations to the displayed parent. The CLI uses
+  `--thread-id` or `CODEX_THREAD_ID` and omits delegations without either.
+  The three most common models get their own counters. Other children
+  share one counter. In `Sol×3/1.2M`, three children report about 1.2
+  million tokens in total. The counts use each child's recorded model and
+  lifetime token count. They can include cached input and model changes.
+  They do not measure billing or the parent goal budget.
+
+On compatible Unix profiles the worker reads direct, unarchived children
+from `state_5.sqlite` and their latest turn status from
+`thread_history_1.sqlite` under the provider's Codex home. These local
+schemas can change. The queries skip messages and tool calls. A running
+turn needs a live writer to count as active. A terminal status needs a
+completion timestamp. A completed turn can be one step of a longer task.
+When this lookup is unavailable the provider uses `thread/list` and up to
+64 recent turn probes through `thread/turns/list` with
+`itemsView: "notLoaded"`. The app-server may report a running thread as
+unloaded or uncertain.
 
 For example, `mcp: gh! bl apps obs rust` flags a GitHub error. In
 `agents: Sol×8 Astra×3 Luna×1 · ?3 ✓9`, three children have uncertain
 status and nine have a completed last turn. See the
 [colour and symbol key](../colors.md#codex-inventory).
 
-With `--write`, Telltales stores counts, server names and status, the parent
+With `--write`, Telltales stores counts, aggregate model usage when available, server names and status, the parent
 ID if available, and a timestamp in `.codex/telltales-inventory.json`.
 Keep this local file out of version control. The cache omits child messages
 and tool descriptions. Automatic mode keeps separate summaries for up
@@ -339,7 +364,7 @@ Each read merges the following layers, from lowest to highest priority.
 3. `<project>/.codex/telltales.yaml`
 4. The file selected by `$TELLTALES_CONFIG` in the MCP process
 
-All sections default to enabled when their data is available. Edit YAML
+All sections except `tokens` default to enabled when their data is available. Edit YAML
 directly or use the Rust CLI. By default, edits target the project.
 Pass `--global` for user settings.
 
@@ -348,6 +373,8 @@ Pass `--global` for user settings.
 "$T" config show --backend codex-mcp
 "$T" disable duration --backend codex-mcp
 "$T" enable skills --backend codex-mcp
+"$T" enable tokens --backend codex-mcp --global
+"$T" disable goal --backend codex-mcp
 "$T" set path cwd --backend codex-mcp --global
 ```
 
@@ -357,6 +384,8 @@ use the following file.
 ```yaml
 sections:
   prompt: false
+  goal: false
+  tokens: false
   rate_limits: false
   skills: false
   mcp: false
@@ -373,9 +402,13 @@ itself is the fallback. `path: project` shows that root. `path: cwd` changes
 only the displayed path. No project files are read for relative or missing
 workspace paths.
 
-With `layout: auto`, Codex can wrap groups. `layout: single` requests a
-single row. Codex decides how much space is available and may truncate the
-footer. The provider receives no terminal width, so its bars stay at 12 cells.
+With `layout: auto`, the Rust provider puts context, goal and agents first
+on current Codex clients. It gives each quota window its own block and lets
+Codex wrap the inventory and usage groups as space changes. The
+`layout: single` option keeps the original order, pipe separators and one
+row. Legacy snapshots without client information retain the original
+order. Codex controls the available width and row limit and may truncate
+the footer. The provider receives no terminal width, so bars stay at 12 cells.
 
 If polling stops, use F2 to inspect the error and reselect **Telltales**.
 See the [provider contract](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md).

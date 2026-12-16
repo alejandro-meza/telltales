@@ -74,6 +74,20 @@ The last command queries the local Codex app-server. Run
 and subagent activity across trusted projects. The provider refreshes
 the inventory as Codex reads the footer and stores it in your profile.
 
+In the Rust MCP provider, automatic layout puts context, the thread goal
+and agents first. Codex wraps the groups to fit the terminal. This example
+shows two active agents and three whose latest turn completed.
+
+```text
+ctx:━━━━━╌╌╌╌╌╌╌ 42% · 112k  🎯 active 18k/100k tokens
+agents: Sol×3/1.2M Luna×2/240k · ●2 ✓3
+```
+
+The goal counter measures token consumption. The objective text stays
+private. To add cumulative thread usage to the footer, run
+`"$T" enable tokens --backend codex-mcp --global`. To hide the goal,
+run `"$T" disable goal --backend codex-mcp --global`.
+
 From a project root, run `"$T" inventory --no-auto` to exclude the project
 or `"$T" inventory --inherit` to use the global setting again.
 Use `"$T" inventory --auto` to enable just one project or

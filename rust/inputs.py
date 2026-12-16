@@ -46,6 +46,22 @@ def render_cases():
     for pct in (0, 2.5, 39.5, 59.5, 100, 108, 1050):
         data = {"context_window": {"used_percentage": pct}}
         case(f"percentage-{str(pct).replace('.', '-')}", ["render"], json.dumps(data), flags)
+    for source, user, logname, lname in [
+        ("user", "prompt-user", "prompt-logname", "prompt-lname"),
+        ("logname", "", "prompt-logname", "prompt-lname"),
+        ("lname", "", "", "prompt-lname"),
+        ("username", "", "", ""),
+    ]:
+        case(
+            f"prompt-{source}",
+            ["render"],
+            '{"cwd":"project/src","workspace":{"project_dir":"project"}}',
+            {"fixture.yaml": "sections: {prompt: true}\n"},
+            USER=user,
+            LOGNAME=logname,
+            LNAME=lname,
+            USERNAME="prompt-username",
+        )
     case(
         "plugins",
         ["render"],

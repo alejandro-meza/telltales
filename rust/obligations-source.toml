@@ -1,0 +1,3 @@
+# The standalone entry points are dispatched before the management CLI in rust/reference.py.
+lang = "python"
+commands = ["render", "codex-mcp"]
