@@ -9,6 +9,8 @@ El estado vive en el color, no en el ancho.
 
 [English](README.md) · [Contrato de colores](docs/colors.md) · [Notas de diseño](docs/design.md) · [Backend Codex](docs/integrations/codex-native.md)
 
+[Compilar el ejecutable Rust](#binario-rust-desde-el-repositorio) · [Configurar el proveedor MCP de Codex](docs/integrations/codex-native.md#rust-provider)
+
 </div>
 
 ---
@@ -50,6 +52,41 @@ seis caracteres y transporta seis estados.
 
 ## Instalación
 
+### Binario Rust desde el repositorio
+
+Con Rust 1.97 o posterior, compilá un solo ejecutable para Claude Code,
+Codex y el menú de gestión. Podés probarlo junto a la versión de Python
+sin cambiar la configuración de ninguno de los dos arneses.
+
+```bash
+cargo build --release --locked --manifest-path rust/app/Cargo.toml
+T=./rust/app/target/release/telltales
+"$T" render < examples/payloads/full.json
+"$T" install --backend codex-mcp
+"$T" inventory --json
+```
+
+El último comando consulta el app-server local de Codex. Para ver las
+skills, los servidores MCP y los subagentes en todos los proyectos de
+confianza, ejecutá `"$T" inventory --global --auto` una vez. El inventario
+se actualiza cuando Codex consulta el pie y se guarda en tu perfil.
+
+Desde la raíz de un proyecto, usá `"$T" inventory --no-auto` para
+excluirlo o `"$T" inventory --inherit` para volver al ajuste global.
+Si preferís activar solo un proyecto, usá `"$T" inventory --auto`.
+Con `"$T" inventory --write` guardás una muestra de cinco minutos.
+Para desactivar el ajuste global ejecutá `"$T" inventory --global --no-auto`.
+Las activaciones explícitas por proyecto siguen vigentes.
+
+En Linux, el proveedor Rust detecta el reemplazo atómico del ejecutable
+en la misma ruta. La primera actualización desde un proveedor anterior
+a esta función requiere que Codex vuelva a cargarlo.
+
+Para editar el pie desde el menú ejecutá `"$T" --backend codex-mcp`.
+El [estado del port](rust/README.md) detalla las verificaciones y los
+límites actuales. La [guía de Codex](docs/integrations/codex-native.md#rust-provider)
+explica cómo registrar el binario y elegir el proveedor.
+
 ### Recomendado: instalar el paquete
 
 ```bash
@@ -84,11 +121,32 @@ propio y esquivan el problema.
 
 ### Pie personalizado para Codex CLI
 
-Telltales incluye un proveedor MCP experimental para Codex CLI 0.172.0.
-Muestra `usuario@host:directorio`, modelo, esfuerzo de razonamiento y barras de
-colores para el contexto y las ventanas de cuota disponibles. Seguí la
-[configuración del proveedor](docs/integrations/codex-native.md#custom-status-line-over-mcp)
-para registrarlo y elegí **Telltales** en `/statusline`.
+El proveedor MCP muestra usuario, host, ruta, modelo, esfuerzo de razonamiento,
+barras de contexto y cuota, el estado de HANDOFF para el hilo actual y la
+edad del hilo. El preset nativo sigue disponible por separado.
+La barra de 5 horas aparece cuando Codex informa esa ventana. Si solo
+entrega la cuota semanal, vas a ver únicamente `7d`.
+
+```text
+dev@host:~/api | GPT high | ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 40k | handoff | ⏱ 8m
+```
+
+Seguí la [configuración del proveedor](docs/integrations/codex-native.md#custom-status-line-over-mcp)
+y elegí **Telltales** en `/statusline`. Podés personalizar el pie en
+`~/.codex/telltales.yaml` o en `.codex/telltales.yaml` del proyecto. Por ejemplo,
+para seguir el directorio actual y ocultar el reloj, usá este archivo.
+
+```yaml
+path: cwd
+sections:
+  duration: false
+```
+
+El reloj incluye el tiempo entre sesiones del mismo hilo. El color de
+`handoff` refleja los archivos de Codex y la marca de actualización del hilo.
+Para comprobar si Codex permite ejecutar los hooks, revisá `/hooks`.
+En Python, `enable`, `disable` y `set` editan la configuración de Claude.
+El binario Rust también admite `--backend codex-mcp` en esos comandos.
 
 ### O bien: el archivo suelto
 

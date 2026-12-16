@@ -8,6 +8,21 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A standalone Rust build for Claude Code, Codex MCP and the management CLI.
+  The Python implementation remains available as the reference.
+- Rust commands for registering the Codex MCP provider and configuring its
+  sections. `inventory --auto` enables background refreshes per project.
+  `inventory --no-auto` stops them and `--write` saves a one-time sample.
+- Compact colour indicators for individual MCP servers, enabled skill
+  counts and a breakdown of child threads by model and latest turn state.
+- Global Codex inventory refresh for trusted projects with
+  `inventory --global --auto`. Exclude a project with `inventory --no-auto`
+  and restore inheritance with `inventory --inherit`.
+- The Linux Rust MCP provider reloads after an atomic binary replacement
+  at the registered path while keeping the Codex connection open.
+- The Codex MCP provider shows HANDOFF freshness for the displayed thread
+  and thread age for UUIDv7 IDs. It reads Codex-specific YAML layers for
+  section visibility, path and layout. The native preset is unchanged.
 - A `disabled` option. The default, `hide`, leaves plugins that are not enabled
   for the project off the line, so only the ones you can use show up (`codex`,
   `kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`, `jev`). `grey` restores

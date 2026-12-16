@@ -110,6 +110,11 @@ section warns when this session's file has stopped representing it.
 | `bold red` | `missing` | Active with no state for this session — context is being lost |
 | `bold red` | `unreadable` | No valid session id in the payload, or mark absent, malformed, or in the future |
 
+The [Codex MCP provider](integrations/handoff-kit.md#codex) uses the same
+states for the displayed Codex thread. It uses the theme's `status-metadata`
+colour for an absent kit and checks registration on disk. Codex shows
+hook approval separately in `/hooks`. Use `$handoff` to update the state.
+
 **Installing and activating are separate axes**, and the section distinguishes
 them: the scripts in `.claude/hooks/` decide grey vs. the rest, and their
 registration decides white vs. the rest.
@@ -133,6 +138,35 @@ counts as unreadable. The threshold is 45 minutes unless the project sets
 
 > The `HANDOFF_*` constants mirror the kit's hooks. If they change there, they
 > change here — see [the integration notes](integrations/handoff-kit.md).
+
+## Codex inventory
+
+The Rust [inventory](integrations/codex-native.md#optional-rust-inventory)
+uses short server names. The built-in labels include `bl` for Blender,
+`apps` for Codex Apps, `gh` for GitHub, `obs` for Obsidian Vault and
+`rust` for Rust Anything.
+
+| Server colour | Observation |
+|---|---|
+| Green | Codex reports a connected server |
+| Cyan | A tool catalog is available but the connection state is unknown |
+| Red with `!` | Connection, authentication or tool catalog error |
+| Yellow | Neither a connection state nor a catalog is available |
+| Grey | Starting, inactive, cancelled or disabled |
+
+Each child thread contributes one status count. The model totals describe
+the same set of children.
+
+| Agent indicator | Meaning |
+|---|---|
+| Yellow `●` | Active |
+| Cyan `○` | Idle |
+| Red `!` | Thread error |
+| Grey `◌` | Unloaded with no turn status available |
+| Grey `?` | Unknown or missing evidence of completion |
+| Green `✓` | Last turn completed |
+| Red `✗` | Last turn failed |
+| Magenta `⊘` | Last turn interrupted |
 
 ## Bars (`ctx`, `5h`, `7d`)
 

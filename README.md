@@ -8,10 +8,13 @@ Delegation plugins, handoff freshness, and which skills are *actually* loaded.
 State lives in the colour, not in the width.
 
 [![CI](https://github.com/alejandro-meza/telltales/actions/workflows/ci.yml/badge.svg)](https://github.com/alejandro-meza/telltales/actions/workflows/ci.yml)
+[![Rust 1.97+](https://img.shields.io/badge/Rust-1.97%2B-orange)](rust/README.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [Español](README.es.md) · [Colour contract](docs/colors.md) · [Design notes](docs/design.md) · [Codex backend](docs/integrations/codex-native.md)
+
+[Build the standalone Rust executable](rust/README.md) · [Configure the Codex MCP provider](docs/integrations/codex-native.md#rust-provider)
 
 </div>
 
@@ -53,6 +56,39 @@ characters and carries six states.
 
 ## Install
 
+### Build the Rust executable from source
+
+Use Rust 1.97 or newer to build one executable for Claude Code, Codex and
+the management menu. Try it alongside Python without changing registrations.
+
+```bash
+cargo build --release --locked --manifest-path rust/app/Cargo.toml
+T=./rust/app/target/release/telltales
+"$T" render < examples/payloads/full.json
+"$T" install --backend codex-mcp
+"$T" inventory --json
+```
+
+The last command queries the local Codex app-server. Run
+`"$T" inventory --global --auto` once to show enabled skills, MCP servers
+and subagent activity across trusted projects. The provider refreshes
+the inventory as Codex reads the footer and stores it in your profile.
+
+From a project root, run `"$T" inventory --no-auto` to exclude the project
+or `"$T" inventory --inherit` to use the global setting again.
+Use `"$T" inventory --auto` to enable just one project or
+`"$T" inventory --write` for a single five-minute snapshot.
+`"$T" inventory --global --no-auto` turns off the global default.
+Explicit project settings stay in effect.
+
+On Linux, the Rust provider detects atomic replacements of its executable
+at the same path. For the first upgrade from an older provider, Codex
+needs to load the new executable once.
+
+Run `"$T" --backend codex-mcp` for the settings menu.
+See [verification and limitations](rust/README.md) and the
+[Codex provider setup](docs/integrations/codex-native.md#rust-provider).
+
 ### Recommended: install the package
 
 ```bash
@@ -87,11 +123,32 @@ sidestep that.
 
 ### Codex CLI custom status line
 
-Telltales also ships an experimental MCP provider for Codex CLI 0.172.0. It
-shows `user@host:cwd`, the model and reasoning effort, and coloured bars for
-context usage and the available account windows. Follow the
-[provider setup](docs/integrations/codex-native.md#custom-status-line-over-mcp)
-to register it and select **Telltales** in `/statusline`.
+The MCP provider displays user, host, path, model, reasoning effort, context
+and quota bars, HANDOFF freshness for the current thread and thread age.
+The native preset remains available separately.
+If Codex supplies only a weekly window, the provider shows just `7d`.
+The `5h` bar appears when Codex supplies a five-hour window.
+
+```text
+dev@host:~/api | GPT high | ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 40k | handoff | ⏱ 8m
+```
+
+Follow the [provider setup](docs/integrations/codex-native.md#custom-status-line-over-mcp)
+and select **Telltales** in `/statusline`. Configure it in
+`~/.codex/telltales.yaml` or the project's `.codex/telltales.yaml`.
+For example, this file follows the working directory and hides the clock.
+
+```yaml
+path: cwd
+sections:
+  duration: false
+```
+
+Thread age includes time between sessions on the same thread. The `handoff`
+colour reflects local Codex files and the thread's update timestamp.
+Check `/hooks` for permission to run the hooks. In Python, `enable`, `disable`
+and `set` edit Claude's settings. The Rust CLI also accepts
+`--backend codex-mcp` for these commands.
 
 ### Or: the single file
 

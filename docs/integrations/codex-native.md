@@ -4,9 +4,9 @@
 
 The `codex-native` backend sets the built-in footer items in
 `tui.status_line`. The experimental MCP provider supplies a custom UI tree
-with Telltales' context and quota bars. Codex draws and fits both footers.
-Claude Code runs the standalone `telltales.py` script with its own session
-payload.
+with context and quota bars, HANDOFF freshness and thread age. Codex draws
+and fits both footers. Claude Code sends its own session payload to
+`telltales render` or the standalone `telltales.py` script.
 
 ## Native preset
 
@@ -126,41 +126,259 @@ and footer row budget. The preset controls the selection and order of items.
 
 ## Custom status line over MCP
 
-The provider targets Codex CLI **0.172.0**, where **Custom status line** is
-experimental. Install Telltales on the machine running the Codex app-server.
-For example, install from a local checkout with an absolute path:
+### Rust provider
+
+Build from the checkout on the machine running Codex. The commands below
+use a shell variable to distinguish the executable from a Python installation
+on the same PATH. On Windows the file is `telltales.exe`.
 
 ```bash
-uv tool install /absolute/path/to/telltales
-codex mcp add telltales-statusline -- "$(uv tool dir)/telltales/bin/python" -u -m telltales_cli.codex_statusline
+cargo build --release --locked --manifest-path rust/app/Cargo.toml
+T="$PWD/rust/app/target/release/telltales"
+"$T" install --backend codex-mcp
+"$T" install --backend codex-mcp --write
+"$T" status --backend codex-mcp --json
+codex features list | grep tui_extensions_statusline
+# Only if disabled
+codex features enable tui_extensions_statusline
+```
+
+Registration stores the absolute executable path and the argument
+`codex-mcp` under `mcp_servers.telltales-statusline` in
+`$CODEX_HOME/config.toml` (default `~/.codex/config.toml`). Put the file
+in a stable location before registering it. Moving the executable requires
+repeating the install command. Add `--project-path DIR` for a project
+registration. The preview shows whether this would update a previous
+Python provider. Check for an explicit `enabled = false` if it stays disabled.
+The native preset and other servers are preserved.
+Run the installer in the profile you want to update. The registration
+forwards `CODEX_HOME` when present so the provider reads that profile's
+inventory preferences. An explicit server override takes precedence.
+
+Restart Codex, open a chat, then select **Choose a status line provider →
+Telltales** in `/statusline`. To revert, choose **Default status line**.
+Use `"$T" uninstall --backend codex-mcp --write` to remove the registration
+in the same scope.
+
+#### Updating a running Linux provider
+
+Keep the registered path stable. Install the replacement in the same
+directory and rename it into place atomically. For example, if you
+registered a private copy at `$HOME/.local/share/telltales/bin/telltales`,
+run these commands after building the release above.
+
+```bash
+target="$HOME/.local/share/telltales/bin/telltales"
+staged=$(mktemp "$target.XXXXXX") &&
+  install -m 0755 "$T" "$staged" &&
+  mv -T "$staged" "$target"
+```
+
+An updated Linux provider checks for replacements between MCP requests.
+It finishes buffered requests and pending inventory work before switching.
+The PID and standard input and output connection stay the same. An idle
+provider can stay on the previous build until Codex reads the footer again.
+Claude Code starts the renderer afresh on each invocation.
+
+Use a private installation directory such as one with mode `0700`.
+The directory must belong to the user or root. The replacement must be
+a regular executable owned by the user. Neither can be writable by the
+group or by others. The provider uses Linux `/proc` to verify the replacement
+and checks for a compatible version of the reload protocol before switching.
+If the check fails, the running provider keeps serving requests.
+
+For the first upgrade from a build without this feature, let Codex load
+the new provider once. Re-run the MCP installer to update older registrations.
+Clients using the [Codex app-server](https://developers.openai.com/codex/app-server/)
+can request `config/mcpServer/reload` to apply the changed configuration.
+This request covers the server registry. An unchanged MCP registration
+can keep its existing process. If an older session keeps its original provider,
+finish the active turn and [resume the session by ID](https://learn.chatgpt.com/docs/developer-commands?surface=cli).
+On other operating systems, reload the provider through Codex after an upgrade.
+
+### Python provider
+
+The provider originally targeted Codex CLI 0.172.0. Discovery and resource
+reads also work with the 0.177.4 app-server. Install the checkout on the host
+running that server. To use a local checkout with `uv` on Unix, run the
+following commands from its root.
+
+```bash
+uv tool install "$PWD"
+codex mcp add telltales-statusline -- "$(uv tool dir)/telltales/bin/python" -I -u -m telltales_cli.codex_statusline
+codex features list | grep tui_extensions_statusline
+# If the feature is off
+codex features enable tui_extensions_statusline
 ```
 
 Use the absolute path to the Python interpreter that has Telltales installed.
 On Windows the interpreter in that tool environment is `Scripts/python.exe`.
-Keep the MCP server name `telltales-statusline` so Codex can find the saved
-selection, and register it in the app-server's user configuration.
+Keep the server name `telltales-statusline` so Codex can find the saved
+selection. Restart the TUI, start a chat, open `/statusline` and choose
+**Choose a status line provider → Telltales**. To switch back, select
+**Default status line** in the same picker. The built-in preset is preserved.
 
-1. Open `/experimental`, enable **Custom status line** and restart the TUI.
-2. Start a chat and open `/statusline`. Choose **Choose a status line provider**
-   and select **Telltales**. Press Escape to close the setup screen.
-3. Choose **Default status line** in the same picker to return to the
-   configured built-in items.
+With a remote TUI, register the MCP server and enable the feature on the
+connected app-server. The terminal client saves the selection in its active
+user configuration or profile. Only the provider host's files are visible.
 
-With a remote TUI, register the MCP server and enable the experimental feature
-on the connected app-server. The terminal client saves the provider selection
-in its active user configuration or profile.
+### What the MCP provider can show
 
-The provider formats each chat snapshot as `user@host:cwd`, model and reasoning
-effort, `ctx`, `5h` and `7d`. The username and hostname are those of the
-provider process. Context includes the token count when Codex supplies it.
-Quota percentages show usage. A bar fills at 100% and its numeric label can
-show a higher value. Missing context and quota windows are omitted. Codex wraps
-the groups within its footer budget. On a narrow terminal it may truncate the
-line when the footer has room for only one row.
+| YAML section | Source and meaning |
+|---|---|
+| `prompt` | Provider user and host plus the project directory or the thread's current directory |
+| `model` | Display name and reasoning level from the thread |
+| `context` | Percentage used, with a token count when available |
+| `rate_limits` | Usage of the available 5-hour and 7-day Codex windows. Bars fill at 100%, labels can exceed it |
+| `handoff` | [HANDOFF registration and freshness](handoff-kit.md#codex) for the displayed thread. Omitted if the workspace is unavailable on the provider host |
+| `skills` | Enabled skills by scope, from a fresh Rust inventory |
+| `mcp` | Server connection and tool catalog information, from the same inventory |
+| `delegations` | Direct child threads of the displayed parent, from the same inventory |
+| `duration` | Time since thread creation, including idle time and time between resumes. Omitted for invalid, future or non-v7 IDs |
 
-A provider error or timeout stops polling and displays a notice in the footer.
-Use `F2` to inspect the error and reselect **Telltales** to resume polling.
-See the [Codex provider contract for 0.172.0](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md).
+For the `codex` quota, the provider matches each window by duration in
+minutes. Either slot can carry the weekly window (10,080 minutes) or the
+five-hour window (300 minutes). A snapshot containing only the weekly
+window produces just `7d`. A reported five-hour value of zero produces a
+visible `5h` bar at 0%. The inventory has no role in quota reporting.
+
+Codex [creates UUIDv7 thread IDs](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/protocol/src/thread_id.rs).
+The clock reads their [creation timestamp](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.7)
+without opening transcripts or a database. Switching threads changes the
+clock and HANDOFF lookup together.
+
+The [Codex footer snapshot](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/skills/src/assets/samples/create-statusline/references/statusline.d.ts)
+omits the inventory. Neither provider treats Claude plugin jobs or `jev`
+as Codex activity.
+
+### Optional Rust inventory
+
+Run these commands on the provider host. Choose a profile default once,
+then override it in individual projects if needed.
+
+| Command | Effect |
+|---|---|
+| `"$T" inventory --global --auto` | Enable automatic refresh by default in trusted projects |
+| `"$T" inventory --global --no-auto` | Turn off the default and keep project overrides |
+| `"$T" inventory --auto` | Save a local sample and explicitly enable this project |
+| `"$T" inventory --no-auto` | Exclude this project, even if global refresh is enabled later |
+| `"$T" inventory --inherit` | Clear the project override and follow the profile default |
+
+Global refresh starts disabled. Telltales checks the nearest explicit
+[project trust setting](https://developers.openai.com/codex/config-reference/)
+in the provider user's `$CODEX_HOME/config.toml`, starting at the canonical
+project path and walking up its parents. The global default applies only
+when that setting is `trusted`. A more specific `untrusted` setting wins.
+The global switch changes only the profile preference. It does not scan
+the machine or start Codex. The first footer read schedules the work.
+
+The global cache lives under `$CODEX_HOME/telltales-inventory-auto/`,
+keyed by the canonical project path. Explicit project activation keeps
+using the existing project cache. A checkout cannot opt in on another host.
+With a custom `inventory_path`, you manage that file yourself.
+
+To preview the inventory or write a one-time project snapshot, use the
+following commands from the project root.
+
+```bash
+"$T" inventory --json
+"$T" inventory --write
+"$T" inventory --project-path /work/project --thread-id "$CODEX_THREAD_ID" --write
+```
+
+The first command prints a preview. The other commands save a sample
+without changing the refresh preference. Samples expire after five minutes.
+
+An inventory query uses a short-lived `codex app-server --stdio` and can
+start configured MCP servers. It sends no model requests. Automatic refresh
+runs in the background while Codex polls the footer. The renderer reads
+the local cache without waiting for the [Codex app-server](https://developers.openai.com/codex/app-server/).
+There is no persistent service to manage.
+
+Skills and servers are due after three
+minutes, and child threads after one minute or 30 seconds when activity
+is confirmed. These are minimum intervals. The next footer read triggers
+the work, so an idle client does not refresh on a timer. If one query
+fails, the other sections can still update. A failed section retains its
+own timestamp and expires normally.
+
+- `skills/list` counts enabled entries. `G` means user, `L` repository,
+  `+` plugin, `S` system and `A` administrator. A skill with a plugin ID
+  counts only under `+`. Empty scopes are omitted in the footer.
+- `mcpServerStatus/list` excludes Telltales itself. The footer shows up to
+  six short server names, errors first, and a count for additional servers.
+  Run `telltales inventory` to see the full names and tool counts.
+- `thread/list` uses `--thread-id` or the inherited `CODEX_THREAD_ID`.
+  Without either, delegations are omitted. The footer shows up to three
+  models and groups the remaining children together. A separate app-server
+  can report an unloaded thread even while another client has it open.
+  For up to 16 unloaded children the provider requests the latest turn using
+  `thread/turns/list` with `itemsView: "notLoaded"`. A terminal status needs
+  a completion timestamp. A completed turn can be one step of a longer task.
+
+For example, `mcp: gh! bl apps obs rust` flags a GitHub error. In
+`agents: Sol×8 Astra×3 Luna×1 · ?3 ✓9`, three children have uncertain
+status and nine have a completed last turn. See the
+[colour and symbol key](../colors.md#codex-inventory).
+
+With `--write`, Telltales stores counts, server names and status, the parent
+ID if available, and a timestamp in `.codex/telltales-inventory.json`.
+Keep this local file out of version control. The cache omits child messages
+and tool descriptions. Automatic mode keeps separate summaries for up
+to 16 recent parent threads. Delegations are scoped to the displayed parent.
+The optional YAML setting `inventory_path` selects a different cache to
+read inside the project. It never redirects writes. Manage that file
+yourself if you choose a custom path.
+
+### Settings and project scope
+
+Each read merges the following layers, from lowest to highest priority.
+
+1. `telltales.yaml` beside the executable or `telltales.py`, if present
+2. `$CODEX_HOME/telltales.yaml`, defaulting to `~/.codex/telltales.yaml`
+3. `<project>/.codex/telltales.yaml`
+4. The file selected by `$TELLTALES_CONFIG` in the MCP process
+
+All sections default to enabled when their data is available. Edit YAML
+directly or use the Rust CLI. By default, edits target the project.
+Pass `--global` for user settings.
+
+```bash
+"$T" config path --backend codex-mcp
+"$T" config show --backend codex-mcp
+"$T" disable duration --backend codex-mcp
+"$T" enable skills --backend codex-mcp
+"$T" set path cwd --backend codex-mcp --global
+```
+
+For a compact footer with just the model, context and HANDOFF indicator,
+use the following file.
+
+```yaml
+sections:
+  prompt: false
+  rate_limits: false
+  skills: false
+  mcp: false
+  delegations: false
+  duration: false
+```
+
+Codex supplies only `thread.workspace.cwd`. Starting there, Telltales uses the
+nearest ancestor (including that directory) containing a Git marker, a
+`.codex/telltales.yaml` file or the kit's `.codex/hooks/load_handoff.py`.
+The Rust executable also recognises `.codex/telltales-inventory.json`.
+The search stops before the user's home directory. The working directory
+itself is the fallback. `path: project` shows that root. `path: cwd` changes
+only the displayed path. No project files are read for relative or missing
+workspace paths.
+
+With `layout: auto`, Codex can wrap groups. `layout: single` requests a
+single row. Codex decides how much space is available and may truncate the
+footer. The provider receives no terminal width, so its bars stay at 12 cells.
+
+If polling stops, use F2 to inspect the error and reselect **Telltales**.
+See the [provider contract](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md).
 
 ## Test contract
 
@@ -175,3 +393,5 @@ the developer's real `~/.codex/config.toml`.
 
 `tests/test_codex_statusline.py` exercises provider discovery and resource
 reads over stdio, including changes of chat, partial snapshots and quota data.
+It also pins thread age, project boundaries, configuration reloads and HANDOFF
+colours.

@@ -9,9 +9,24 @@ Up to kit v0.32 the state was a single `HANDOFF.md` at the project root. Since
 v0.33.0 that file belongs to nobody: `handoff update` moves it to
 `.handoff/legacy.md`, and the telltale reads neither.
 
+## Codex
+
+The MCP provider reads the Codex installation of the kit. It checks
+`.codex/hooks/{load_handoff,precompact_check}.py` and the corresponding
+`SessionStart` and `PreCompact` commands in `.codex/hooks.json`. The two
+checks describe registration on disk. Codex also requires project trust
+and hook approval. Check those in Codex with `/hooks`.
+
+The only eligible state file is `.handoff/codex-<thread.id>.md`, keyed to
+the displayed thread on each resource read. The threshold comes from
+`antiguedad` in `.codex/handoff.json`. The validation, timestamp and colour
+rules below apply to both harnesses. The Codex paths were checked against
+HANDOFF 0.37.0.
+
 ## Four independent conditions
 
-The section resolves them in order and stops at the first failure.
+The section resolves them in order and stops at the first failure. The
+paths in this table are for Claude Code.
 
 | # | Condition | Checked by | Failing state |
 |---|---|---|---|
@@ -94,8 +109,8 @@ anything broken — the file, its shape, or the knob — falls back to the defau
 | `HANDOFF_TIMESTAMP_RE` | see source | `TIMESTAMP_RE` in the kit's hooks |
 | `HANDOFF_SCAN_LINES` | `10` | `timestamp_from_body()` |
 | `HANDOFF_STALE_MINUTES` | `45` (default) | `STALE_MINUTES` |
-| `HANDOFF_CONFIG`, `HANDOFF_CONFIG_STALE_KEY` | `.claude/handoff.json`, `antiguedad` | `CONFIG_NAME`, `CONFIG_KEY_ANTIGUEDAD` |
-| `HANDOFF_STATE_DIR`, `HANDOFF_STATE_AGENT`, `HANDOFF_STATE_ID_RE` | `.handoff`, `claude`, `[A-Za-z0-9_-]+` | `session_state_path()` |
+| `HANDOFF_CONFIG`, `HANDOFF_CONFIG_STALE_KEY` | `handoff.json`, `antiguedad` | `CONFIG_NAME`, `CONFIG_KEY_ANTIGUEDAD` |
+| `HANDOFF_STATE_DIR`, `CLAUDE.name`, `HANDOFF_STATE_ID_RE` | `.handoff`, `claude`, `[A-Za-z0-9_-]+` | `session_state_path()` |
 | `HANDOFF_HOOKS` | `{SessionStart: load_handoff.py, PreCompact: precompact_check.py}` | the kit's installer |
 
 Verified against kit v0.34.0 (2026-10-07). **If they change in the kit, they
