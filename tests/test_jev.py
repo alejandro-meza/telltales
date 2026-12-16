@@ -40,7 +40,7 @@ def write_log(tt, data, rows, raw_tail=""):
 
 
 def style(tt, data):
-    return str(tt.render_jev(data, {}).style)
+    return str(tt.render_jev(data, {"disabled": "grey"}).style)
 
 
 # ── cascade ───────────────────────────────────────────────────────────────────

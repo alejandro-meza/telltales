@@ -3,8 +3,8 @@
 
 A tell-tale is "an indicator of malfunction or operation of a system, indicated
 by a binary (on/off) illuminated light, symbol or text legend" (FMVSS 101).
-That is exactly what the `codex`, `kimi`, `kilo`, `api`, `cline`, `jev` and
-`handoff` sections are: a fixed label whose entire meaning is carried by its
+That is exactly what the `codex`, `kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`,
+`agy`, `jev` and `handoff` sections are: a fixed label whose entire meaning is carried by its
 colour. No width is spent on status text, icons or job types.
 
 Reads the session JSON on stdin, writes the styled line on stdout — as one
@@ -52,6 +52,9 @@ DEFAULTS: dict = {
         "kilo": True,
         "api": True,
         "cline": True,
+        "lumo": True,
+        "pi": True,
+        "agy": True,
         "jev": True,
         "handoff": True,
         "skills": True,
@@ -67,6 +70,9 @@ DEFAULTS: dict = {
     #: whole line answers for one place. `cwd` follows the working directory,
     #: which is what 0.2.x drew.
     "path": "project",
+    #: What a plugin that is not enabled for this project looks like: absent
+    #: from the line (`hide`) or a grey label (`grey`).
+    "disabled": "hide",
 }
 
 #: The options that are not sections, and the values each accepts. The first
@@ -76,6 +82,7 @@ DEFAULTS: dict = {
 OPTIONS: dict[str, tuple[str, ...]] = {
     "layout": ("auto", "single"),
     "path": ("project", "cwd"),
+    "disabled": ("hide", "grey"),
 }
 
 #: The path mode that follows the working directory instead of pinning the
@@ -550,6 +557,14 @@ STATUS_STYLES: dict[str, str] = {
     "completed": "cyan",
     "failed": "bold red",
     "cancelled": "magenta",
+    # agy: a cancel request that has not landed yet is still work in flight, and
+    # a timeout is a failure of the job itself.
+    "cancelling": "bold yellow",
+    "timeout": "bold red",
+    # agy `interrupted` (killed by a signal) and lumo `abandoned` (its session
+    # ended first): stopped from outside without finishing, like `cancelled`.
+    "interrupted": "magenta",
+    "abandoned": "magenta",
 }
 STYLE_DISABLED = "bright_black"  # not enabled for this project
 STYLE_IDLE = "white"  # enabled, no jobs in this workspace
@@ -564,6 +579,9 @@ DELEGATION_PLUGINS = {
     "kilo": {"plugin": "kilo", "data_dir": "kilo-kilo-plugin-cc"},
     "api": {"plugin": "api", "data_dir": "api-api-plugin-cc"},
     "cline": {"plugin": "cline", "data_dir": "cline-cline-plugin-cc"},
+    "lumo": {"plugin": "lumo", "data_dir": "lumo-lumo-plugin-cc"},
+    "pi": {"plugin": "pi", "data_dir": "pi-pi-plugin-cc"},
+    "agy": {"plugin": "agy", "data_dir": "agy-antigravity-agy"},
 }
 
 
@@ -595,36 +613,55 @@ def latest_job_status(data_dir: str, data: dict) -> str | None:
     return newest.get("status") or ""
 
 
-def render_delegation(label: str, data: dict) -> Segment:
+def disabled_segment(label: str, cfg: dict) -> Segment | None:
+    """What a plugin that is not enabled here draws: nothing, or a grey label."""
+    if option(cfg, "disabled") == "grey":
+        return Segment(label, style=STYLE_DISABLED)
+    return None
+
+
+def render_delegation(label: str, data: dict, cfg: dict | None = None) -> Segment | None:
     spec = DELEGATION_PLUGINS[label]
     _, project_dir = session_paths(data)
     if not is_plugin_enabled(project_dir, spec["plugin"]):
         # Disabled wins over any stale job left on disk.
-        return Segment(label, style=STYLE_DISABLED)
+        return disabled_segment(label, cfg or {})
     status = latest_job_status(spec["data_dir"], data)
     if not status:
         return Segment(label, style=STYLE_IDLE)
     return Segment(label, style=STATUS_STYLES.get(status, STYLE_UNKNOWN))
 
 
-def render_codex(data: dict, _cfg: dict) -> Segment | None:
-    return render_delegation("codex", data)
+def render_codex(data: dict, cfg: dict) -> Segment | None:
+    return render_delegation("codex", data, cfg)
 
 
-def render_kimi(data: dict, _cfg: dict) -> Segment | None:
-    return render_delegation("kimi", data)
+def render_kimi(data: dict, cfg: dict) -> Segment | None:
+    return render_delegation("kimi", data, cfg)
 
 
-def render_kilo(data: dict, _cfg: dict) -> Segment | None:
-    return render_delegation("kilo", data)
+def render_kilo(data: dict, cfg: dict) -> Segment | None:
+    return render_delegation("kilo", data, cfg)
 
 
-def render_api(data: dict, _cfg: dict) -> Segment | None:
-    return render_delegation("api", data)
+def render_api(data: dict, cfg: dict) -> Segment | None:
+    return render_delegation("api", data, cfg)
 
 
-def render_cline(data: dict, _cfg: dict) -> Segment | None:
-    return render_delegation("cline", data)
+def render_cline(data: dict, cfg: dict) -> Segment | None:
+    return render_delegation("cline", data, cfg)
+
+
+def render_lumo(data: dict, cfg: dict) -> Segment | None:
+    return render_delegation("lumo", data, cfg)
+
+
+def render_pi(data: dict, cfg: dict) -> Segment | None:
+    return render_delegation("pi", data, cfg)
+
+
+def render_agy(data: dict, cfg: dict) -> Segment | None:
+    return render_delegation("agy", data, cfg)
 
 
 # ── Section: jev (judgment plugin) ────────────────────────────────────────────
@@ -725,10 +762,10 @@ def jev_decision_state(log: Path) -> str:
     return JEV_NONE
 
 
-def render_jev(data: dict, _cfg: dict) -> Segment | None:
+def render_jev(data: dict, cfg: dict) -> Segment | None:
     _, project_dir = session_paths(data)
     if not is_plugin_enabled(project_dir, JEV_PLUGIN):
-        return Segment("jev", style=STYLE_DISABLED)
+        return disabled_segment("jev", cfg)
     if not jev_has_credential():
         # Nothing it logged matters if it cannot be asked anything now.
         return Segment("jev", style=JEV_STYLES[JEV_NO_CREDENTIAL])
@@ -982,6 +1019,9 @@ SECTIONS: list[tuple[str, object]] = [
     ("kilo", render_kilo),
     ("api", render_api),
     ("cline", render_cline),
+    ("lumo", render_lumo),
+    ("pi", render_pi),
+    ("agy", render_agy),
     ("jev", render_jev),
     ("handoff", render_handoff),
     ("skills", render_skills),
@@ -1008,7 +1048,22 @@ SECTIONS: list[tuple[str, object]] = [
 BLOCKS: list[tuple[str, tuple[str, ...]]] = [
     ("identity", ("prompt", "model")),
     ("session", ("context", "rate_limits")),
-    ("rig", ("codex", "kimi", "kilo", "api", "cline", "jev", "handoff", "skills")),
+    (
+        "rig",
+        (
+            "codex",
+            "kimi",
+            "kilo",
+            "api",
+            "cline",
+            "lumo",
+            "pi",
+            "agy",
+            "jev",
+            "handoff",
+            "skills",
+        ),
+    ),
     ("duration", ("duration",)),
 ]
 

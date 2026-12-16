@@ -8,6 +8,15 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A `disabled` option. The default, `hide`, leaves plugins that are not enabled
+  for the project off the line, so only the ones you can use show up (`codex`,
+  `kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`, `jev`). `grey` restores
+  the previous grey label. **Behaviour change:** the default used to be grey.
+- `lumo`, `pi` and `agy` tell-tales for lumo-plugin-cc, pi-plugin-cc and
+  antigravity-plugin-cc. They share the delegation plugins' `state.json` schema
+  and render like `codex`. The status vocabulary grows to cover what they write:
+  `cancelling` (yellow), `timeout` (red), and `interrupted` / `abandoned`
+  (magenta, like `cancelled`).
 - A `cline` tell-tale for cline-plugin-cc, which delegates to Cline CLI. It
   shares the delegation plugins' `state.json` schema and status vocabulary, so
   it renders like `codex`, `kimi`, `kilo` and `api`.

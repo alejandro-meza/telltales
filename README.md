@@ -43,7 +43,7 @@ resolves them.
 > *An indicator of malfunction or operation of a system, indicated by a binary
 > (on/off) illuminated light, symbol or text legend.* — FMVSS 101
 
-That is the design in one sentence. The `codex`, `kimi`, `kilo`, `api`, `cline`, `jev` and `handoff` sections
+That is the design in one sentence. The `codex`, `kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`, `jev` and `handoff` sections
 print **only their name**. No icons, no job types, no counters. The entire state
 is the colour, following the dashboard convention: red means stop, amber means
 attend to it, grey means the system is not fitted.
@@ -146,6 +146,9 @@ fatal.
 | `kilo` | Same |
 | `api` | Same |
 | `cline` | Same |
+| `lumo` | Same |
+| `pi` | Same |
+| `agy` | Same |
 | `jev` | Judgment plugin: enabled here, can it be consulted, and was its last decision closed — by colour |
 | `handoff` | Context-persistence kit state in this project, by colour |
 | `skills:G0 L2 +6` | Skill counter: **G**lobal, **L**ocal, **+**Plugins |
@@ -169,12 +172,16 @@ sections:
   kilo: true
   api: true
   cline: true
+  lumo: true
+  pi: true
+  agy: true
   jev: true
   handoff: true
   skills: true
   duration: true
 
 layout: auto
+disabled: hide
 path: project
 ```
 
@@ -183,7 +190,7 @@ The rig sections always scope to the current project — there is no global
 mode.
 
 The options can be set from the CLI: `telltales set layout single`, `telltales
-set path cwd`. Sections keep their own verbs, `enable` and `disable`.
+set path cwd`, `telltales set disabled grey`. Sections keep their own verbs, `enable` and `disable`.
 
 ### Layout
 
@@ -193,7 +200,7 @@ The sections are grouped into blocks:
 |---|---|
 | identity | `prompt`, `model` |
 | session | `context`, `rate_limits` |
-| rig | `codex`, `kimi`, `kilo`, `api`, `cline`, `jev`, `handoff`, `skills` |
+| rig | `codex`, `kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`, `jev`, `handoff`, `skills` |
 | duration | `duration` |
 
 The clock is a block of its own because it is the one section a row can
@@ -284,7 +291,7 @@ telltales               # no subcommand: the interactive menu
 | `telltales status --backend codex-native` | Inspect the Codex native preset |
 | `telltales enable <section>` | Turn a section on — the project layer, or `--global` |
 | `telltales disable <section>` | The same, off |
-| `telltales set <option> <value>` | Set `layout` or `path` — the project layer, or `--global` |
+| `telltales set <option> <value>` | Set `layout`, `path` or `disabled` — the project layer, or `--global` |
 | `telltales config path` | The four layers in priority order, and which exist |
 | `telltales config show` | The effective configuration, after merging |
 | `telltales install` | Register the Claude statusline in `settings.json` |

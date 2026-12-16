@@ -7,7 +7,11 @@ from __future__ import annotations
 import hashlib
 import json
 
+import pytest
+
 from .conftest import payload, write_json
+
+GREY = {"disabled": "grey"}
 
 # ── enablement chain ──────────────────────────────────────────────────────────
 
@@ -37,6 +41,12 @@ def test_api_enablement_reads_the_api_key(tt, isolated_home, project):
 def test_cline_enablement_reads_the_cline_key(tt, isolated_home, project):
     write_json(project / ".claude" / "settings.json", {"enabledPlugins": {"cline@mp": True}})
     assert tt.is_plugin_enabled(str(project), "cline") is True
+
+
+@pytest.mark.parametrize("plugin", ["lumo", "pi", "agy"])
+def test_new_fleet_plugin_enablement_reads_its_own_key(tt, isolated_home, project, plugin):
+    write_json(project / ".claude" / "settings.json", {"enabledPlugins": {f"{plugin}@mp": True}})
+    assert tt.is_plugin_enabled(str(project), plugin) is True
 
 
 def test_marketplace_can_be_renamed_without_breaking_detection(tt, isolated_home, project):
@@ -126,7 +136,7 @@ def test_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_path):
         json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
     )
     write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
-    assert str(tt.render_delegation("codex", data).style) == tt.STYLE_DISABLED
+    assert str(tt.render_delegation("codex", data, GREY).style) == tt.STYLE_DISABLED
 
 
 def test_kilo_newest_job_wins_regardless_of_array_order(tt, isolated_home, tmp_path):
@@ -151,7 +161,7 @@ def test_kilo_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_pat
         json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
     )
     write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
-    assert str(tt.render_delegation("kilo", data).style) == tt.STYLE_DISABLED
+    assert str(tt.render_delegation("kilo", data, GREY).style) == tt.STYLE_DISABLED
 
 
 def test_api_newest_job_wins_regardless_of_array_order(tt, isolated_home, tmp_path):
@@ -176,7 +186,7 @@ def test_api_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_path
         json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
     )
     write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
-    assert str(tt.render_delegation("api", data).style) == tt.STYLE_DISABLED
+    assert str(tt.render_delegation("api", data, GREY).style) == tt.STYLE_DISABLED
 
 
 def test_cline_newest_job_wins_regardless_of_array_order(tt, isolated_home, tmp_path):
@@ -202,7 +212,7 @@ def test_cline_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_pa
         json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
     )
     write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
-    assert str(tt.render_delegation("cline", data).style) == tt.STYLE_DISABLED
+    assert str(tt.render_delegation("cline", data, GREY).style) == tt.STYLE_DISABLED
 
 
 def test_cline_sits_in_the_rig_after_api(tt):
@@ -211,6 +221,64 @@ def test_cline_sits_in_the_rig_after_api(tt):
     assert sections.index("cline") == sections.index("api") + 1
     assert rig.index("cline") == rig.index("api") + 1
     assert tt.DEFAULTS["sections"]["cline"] is True
+
+
+NEW_FLEET = [
+    ("lumo", "lumo-lumo-plugin-cc"),
+    ("pi", "pi-pi-plugin-cc"),
+    ("agy", "agy-antigravity-agy"),
+]
+
+
+def _failed_job(tt, isolated_home, tmp_path, data_dir):
+    data = {"cwd": str(tmp_path), "workspace": {"project_dir": str(tmp_path)}}
+    _state_file(tt, isolated_home, data_dir, data).write_text(
+        json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
+    )
+    return data
+
+
+@pytest.mark.parametrize("label, data_dir", NEW_FLEET)
+def test_new_fleet_plugin_reads_its_data_dir_when_enabled(
+    tt, isolated_home, tmp_path, label, data_dir
+):
+    # Data dirs are `<plugin>-<marketplace>`; the marketplace is not the plugin.
+    data = _failed_job(tt, isolated_home, tmp_path, data_dir)
+    assert tt.DELEGATION_PLUGINS[label]["data_dir"] == data_dir
+    write_json(
+        isolated_home / ".claude" / "settings.json",
+        {"enabledPlugins": {f"{label}@whatever": True}},
+    )
+    assert str(tt.render_delegation(label, data).style) == "bold red"
+
+
+@pytest.mark.parametrize("label, data_dir", NEW_FLEET)
+def test_new_fleet_plugin_goes_grey_when_disabled(tt, isolated_home, tmp_path, label, data_dir):
+    data = _failed_job(tt, isolated_home, tmp_path, data_dir)
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
+    assert str(tt.render_delegation(label, data, GREY).style) == tt.STYLE_DISABLED
+
+
+@pytest.mark.parametrize(
+    "status, style",
+    [
+        ("cancelling", "bold yellow"),
+        ("timeout", "bold red"),
+        ("interrupted", "magenta"),
+        ("abandoned", "magenta"),
+    ],
+)
+def test_statuses_added_by_agy_and_lumo_are_not_unknown(tt, status, style):
+    assert tt.STATUS_STYLES[status] == style
+
+
+def test_new_fleet_plugins_sit_in_the_rig_after_cline(tt):
+    sections = [name for name, _ in tt.SECTIONS]
+    rig = dict(tt.BLOCKS)["rig"]
+    for offset, name in enumerate(("lumo", "pi", "agy"), start=1):
+        assert sections.index(name) == sections.index("cline") + offset
+        assert rig.index(name) == rig.index("cline") + offset
+        assert tt.DEFAULTS["sections"][name] is True
 
 
 def test_unknown_status_is_visibly_unknown(tt, isolated_home, tmp_path):
@@ -254,3 +322,19 @@ def test_disabled_plugins_do_not_contribute_skills(tt, isolated_home, project):
     )
     write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"ghost@mp": False}})
     assert tt.plugin_skill_dirs(str(project)) == []
+
+
+def test_disabled_plugins_are_hidden_by_default(tt, isolated_home, tmp_path):
+    data = {"cwd": str(tmp_path), "workspace": {"project_dir": str(tmp_path)}}
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"codex@mp": True}})
+    shown = [name for name, _ in tt.render_sections(data, dict(tt.DEFAULTS))]
+    assert "codex" in shown
+    for hidden in ("kimi", "kilo", "api", "cline", "lumo", "pi", "agy", "jev"):
+        assert hidden not in shown
+
+
+def test_disabled_option_grey_keeps_the_whole_fleet_visible(tt, isolated_home, tmp_path):
+    data = {"cwd": str(tmp_path), "workspace": {"project_dir": str(tmp_path)}}
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
+    shown = [name for name, _ in tt.render_sections(data, {**tt.DEFAULTS, **GREY})]
+    assert {"kimi", "lumo", "pi", "agy", "jev"} <= set(shown)

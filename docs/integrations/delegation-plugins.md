@@ -1,4 +1,4 @@
-# Integration: delegation plugins (`codex`, `kimi`, `kilo`, `api`, `cline`)
+# Integration: delegation plugins (`codex`, `kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`)
 
 ## What is read
 
@@ -13,6 +13,9 @@
 | `kilo` | `kilo@<marketplace>` | `kilo-kilo-plugin-cc` |
 | `api` | `api@<marketplace>` | `api-api-plugin-cc` |
 | `cline` | `cline@<marketplace>` | `cline-cline-plugin-cc` |
+| `lumo` | `lumo@<marketplace>` | `lumo-lumo-plugin-cc` |
+| `pi` | `pi@<marketplace>` | `pi-pi-plugin-cc` |
+| `agy` | `agy@<marketplace>` | `agy-antigravity-agy` |
 
 Note that the plugin name and the marketplace name are different things. The
 data directory encodes both (`<plugin>-<marketplace>`), while `enabledPlugins`
@@ -55,7 +58,8 @@ through to idle, so a drift between the two repos shows up instead of hiding.
 
 The plugins resolve their state root from `CODEX_PLUGIN_DATA` /
 `KIMI_PLUGIN_DATA` / `KILOCC_PLUGIN_DATA` / `CLAUDEAPI_PLUGIN_DATA` /
-`CLINECC_PLUGIN_DATA` (kilo, api and cline do not follow the `<PLUGIN>_`
+`CLINECC_PLUGIN_DATA` / `LUMOCC_PLUGIN_DATA` / `PICC_PLUGIN_DATA` (kilo, api,
+cline, lumo and pi do not follow the `<PLUGIN>_`
 prefix the other two suggest — check `state.mjs` before assuming otherwise),
 which their `SessionStart` hooks export. A job that runs **without** those
 variables set — invoking the companion by hand, or enabling the plugin
@@ -64,6 +68,7 @@ mid-session — writes its state to a fallback under:
 ```
 <tmpdir>/{codex,kimi,kilo,api}-companion/
 <tmpdir>/cline-companion-<uid>/
+<tmpdir>/{lumo,pi}-companion-<uid>/
 ```
 
 `telltales` does not read that path, so the section stays idle (white) even
@@ -96,3 +101,22 @@ with them:
 - the data directory naming convention
 
 `tests/test_rig.py` pins the current behaviour of all four.
+
+## lumo, pi and agy
+
+Added 2026-12-16. Checked against lumo 0.1.0 and agy 0.8.5 as installed, and
+pi-plugin-cc 0.1.0 from its source (pi is not installed on this machine, so its
+`enabledPlugins` key and data directory were read from `plugin.json` and
+`state.mjs`, not observed).
+
+- All three write `state/<slug>-<sha256[:16]>/state.json` with a `jobs` array
+  stamped with `updatedAt`, so they use the shared reader unchanged.
+- **Statuses beyond the original five:** agy writes `cancelling`, `timeout` and
+  `interrupted`; lumo writes `abandoned` (a session ended with the job running).
+  They are in `STATUS_STYLES`; see `docs/colors.md`.
+- **pi canonicalises the slug too.** Its `workspaceSegment` takes the basename of
+  the `realpath`ed root, while the fleet (and `telltales`) take the basename of
+  the root as given. The two differ only when the project is reached through a
+  symlink with a different name; there the `pi` section stays idle.
+- **agy's marketplace is `antigravity-agy`**, which is why its data directory
+  reads `agy-antigravity-agy` rather than `agy-agy-plugin-cc`.

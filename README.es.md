@@ -40,7 +40,7 @@ forma en que los resuelve el propio Claude Code.
 > *Un indicador de mal funcionamiento o de operación de un sistema, señalado
 > mediante una luz, símbolo o leyenda binaria (encendido/apagado).* — FMVSS 101
 
-Es el diseño en una oración. Las secciones `codex`, `kimi`, `kilo`, `api`, `cline`, `jev` y `handoff` imprimen
+Es el diseño en una oración. Las secciones `codex`, `kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`, `jev` y `handoff` imprimen
 **solo su nombre**. Sin íconos, sin tipo de job, sin contadores. Todo el estado
 es el color, siguiendo la convención del tablero: rojo es pará, ámbar es
 atendelo, gris es que el sistema no está instalado.
@@ -142,6 +142,9 @@ ausente, malformada o de más de 64 KB se omite en lugar de ser fatal.
 | `kilo` | Ídem |
 | `api` | Ídem |
 | `cline` | Ídem |
+| `lumo` | Ídem |
+| `pi` | Ídem |
+| `agy` | Ídem |
 | `jev` | Plugin de juicio: si está habilitado acá, si se lo puede consultar y si su última decisión quedó cerrada — por color |
 | `handoff` | Estado del kit de persistencia de contexto en este proyecto, por color |
 | `skills:G0 L2 +6` | Contador de skills: **G**lobales, **L**ocales, **+**Plugins |
@@ -166,12 +169,16 @@ sections:
   kilo: true
   api: true
   cline: true
+  lumo: true
+  pi: true
+  agy: true
   jev: true
   handoff: true
   skills: true
   duration: true
 
 layout: auto
+disabled: hide
 path: project
 ```
 
@@ -180,7 +187,7 @@ ignora. Las secciones de andamiaje filtran siempre por el proyecto actual
 — no hay modo global.
 
 Las opciones se editan desde el CLI: `telltales set layout single`, `telltales
-set path cwd`. Las secciones conservan sus propios verbos, `enable` y `disable`.
+set path cwd`, `telltales set disabled grey`. Las secciones conservan sus propios verbos, `enable` y `disable`.
 
 ### Distribución
 
@@ -190,7 +197,7 @@ Las secciones se agrupan en bloques:
 |---|---|
 | identidad | `prompt`, `model` |
 | sesión | `context`, `rate_limits` |
-| andamiaje | `codex`, `kimi`, `kilo`, `api`, `cline`, `jev`, `handoff`, `skills` |
+| andamiaje | `codex`, `kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`, `jev`, `handoff`, `skills` |
 | duración | `duration` |
 
 El reloj es un bloque aparte porque es la única sección que una fila puede
@@ -283,7 +290,7 @@ telltales               # sin subcomando: el menú interactivo
 | `telltales status --backend codex-native` | Inspecciona el preset nativo de Codex |
 | `telltales enable <sección>` | Enciende una sección — capa de proyecto, o `--global` |
 | `telltales disable <sección>` | Lo mismo, apagando |
-| `telltales set <opción> <valor>` | Fija `layout` o `path` — capa de proyecto, o `--global` |
+| `telltales set <opción> <valor>` | Fija `layout`, `path` o `disabled` — capa de proyecto, o `--global` |
 | `telltales config path` | Las cuatro capas por prioridad, y cuáles existen |
 | `telltales config show` | La configuración efectiva, ya mergeada |
 | `telltales install` | Registra la statusline de Claude en `settings.json` |
