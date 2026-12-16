@@ -1,0 +1,440 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "telltales.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "telltales-core",
+  "exports": [
+    {
+      "name": "option",
+      "file": "telltales.py",
+      "line": 95,
+      "params": [
+        {
+          "name": "cfg",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "enabled_sections",
+      "file": "telltales.py",
+      "line": 202,
+      "params": [
+        {
+          "name": "cfg",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "bar_width",
+      "file": "telltales.py",
+      "line": 233,
+      "params": [
+        {
+          "name": "cfg",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "level_color",
+      "file": "telltales.py",
+      "line": 262,
+      "params": [
+        {
+          "name": "pct",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fmt_tokens",
+      "file": "telltales.py",
+      "line": 321,
+      "params": [
+        {
+          "name": "n",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fmt_duration",
+      "file": "telltales.py",
+      "line": 331,
+      "params": [
+        {
+          "name": "seconds",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "session_paths",
+      "file": "telltales.py",
+      "line": 353,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "load_config",
+      "file": "telltales.py",
+      "line": 191,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "bar_glyphs",
+      "file": "telltales.py",
+      "line": 247,
+      "reason": "renderer bounds width to 4–12; unconstrained generated widths exhausted memory in characterization"
+    },
+    {
+      "name": "bar",
+      "file": "telltales.py",
+      "line": 254,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "utf8_stdout",
+      "file": "telltales.py",
+      "line": 270,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "emit",
+      "file": "telltales.py",
+      "line": 301,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "emit_lines",
+      "file": "telltales.py",
+      "line": 305,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "abbreviate_home",
+      "file": "telltales.py",
+      "line": 341,
+      "reason": "reads the environment (`Path.home`): the recording would hold this machine's value"
+    },
+    {
+      "name": "render_prompt",
+      "file": "telltales.py",
+      "line": 374,
+      "reason": "reads the environment (`os.environ`): the recording would hold this machine's value"
+    },
+    {
+      "name": "render_model",
+      "file": "telltales.py",
+      "line": 392,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_context",
+      "file": "telltales.py",
+      "line": 413,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_rate_limits",
+      "file": "telltales.py",
+      "line": 449,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "enabled_plugins",
+      "file": "telltales.py",
+      "line": 496,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "is_plugin_enabled",
+      "file": "telltales.py",
+      "line": 508,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "workspace_root",
+      "file": "telltales.py",
+      "line": 544,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "state_dir_name",
+      "file": "telltales.py",
+      "line": 553,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "latest_job_status",
+      "file": "telltales.py",
+      "line": 617,
+      "reason": "reads the environment (`Path.home`): the recording would hold this machine's value"
+    },
+    {
+      "name": "disabled_segment",
+      "file": "telltales.py",
+      "line": 637,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_delegation",
+      "file": "telltales.py",
+      "line": 644,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_codex",
+      "file": "telltales.py",
+      "line": 656,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_kimi",
+      "file": "telltales.py",
+      "line": 660,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_kilo",
+      "file": "telltales.py",
+      "line": 664,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_api",
+      "file": "telltales.py",
+      "line": 668,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_cline",
+      "file": "telltales.py",
+      "line": 672,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_lumo",
+      "file": "telltales.py",
+      "line": 676,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_pi",
+      "file": "telltales.py",
+      "line": 680,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_agy",
+      "file": "telltales.py",
+      "line": 684,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "jev_has_credential",
+      "file": "telltales.py",
+      "line": 722,
+      "reason": "reads the environment (`os.environ`): the recording would hold this machine's value"
+    },
+    {
+      "name": "jev_decision_state",
+      "file": "telltales.py",
+      "line": 755,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_jev",
+      "file": "telltales.py",
+      "line": 786,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "handoff_state_path",
+      "file": "telltales.py",
+      "line": 876,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "handoff_stale_minutes",
+      "file": "telltales.py",
+      "line": 885,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "handoff_state",
+      "file": "telltales.py",
+      "line": 905,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_handoff",
+      "file": "telltales.py",
+      "line": 950,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "plugin_skill_dirs",
+      "file": "telltales.py",
+      "line": 959,
+      "reason": "reads the environment (`Path.home`): the recording would hold this machine's value"
+    },
+    {
+      "name": "count_skills",
+      "file": "telltales.py",
+      "line": 984,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_skills",
+      "file": "telltales.py",
+      "line": 991,
+      "reason": "reads the environment (`Path.home`): the recording would hold this machine's value"
+    },
+    {
+      "name": "session_start",
+      "file": "telltales.py",
+      "line": 1014,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "render_duration",
+      "file": "telltales.py",
+      "line": 1031,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "terminal_width",
+      "file": "telltales.py",
+      "line": 1127,
+      "reason": "reads the environment (`os.environ`): the recording would hold this machine's value"
+    },
+    {
+      "name": "render_sections",
+      "file": "telltales.py",
+      "line": 1145,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "join",
+      "file": "telltales.py",
+      "line": 1163,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "build_line",
+      "file": "telltales.py",
+      "line": 1173,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "build_blocks",
+      "file": "telltales.py",
+      "line": 1178,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "pack",
+      "file": "telltales.py",
+      "line": 1193,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "bars_in",
+      "file": "telltales.py",
+      "line": 1217,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "compress_to_fit",
+      "file": "telltales.py",
+      "line": 1228,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "build_lines",
+      "file": "telltales.py",
+      "line": 1255,
+      "reason": "Rich objects or host state require application-level comparison"
+    },
+    {
+      "name": "main",
+      "file": "telltales.py",
+      "line": 1271,
+      "reason": "a command-line entry point: it stays in Python, and `app front-door` takes the command line over when the whole app moves"
+    },
+    {
+      "name": "Harness",
+      "file": "telltales.py",
+      "line": 119,
+      "reason": "class: `@property` method `directory`, inherits from NamedTuple, public class attribute `home_env`, public class attribute `hook_files`, public class attribute `name`"
+    }
+  ],
+  "end_state": "scaffold"
+}

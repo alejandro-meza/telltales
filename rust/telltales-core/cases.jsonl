@@ -1,0 +1,342 @@
+{"fn": "option", "args": [[], "key_name-1./x/**/*.json"], "error": "KeyError: 'key_name-1./x/**/*.json'", "post": true}
+{"fn": "option", "args": [null, "İstanbul"], "error": "KeyError: 'İstanbul'", "post": true}
+{"fn": "option", "args": [0, "HELLO"], "error": "KeyError: 'HELLO'", "post": true}
+{"fn": "option", "args": [0, "hello worldΣΊΣΥΦΟΣ"], "error": "KeyError: 'hello worldΣΊΣΥΦΟΣ'", "post": true}
+{"fn": "option", "args": ["x", ".leadingİstanbul"], "error": "KeyError: '.leadingİstanbul'", "post": true}
+{"fn": "option", "args": [["a", 1], "{name} has {count} items"], "error": "KeyError: '{name} has {count} items'", "post": true}
+{"fn": "option", "args": ["x", "ns:key.path"], "error": "KeyError: 'ns:key.path'", "post": true}
+{"fn": "option", "args": [0, "key_name-1"], "error": "KeyError: 'key_name-1'", "post": true}
+{"fn": "option", "args": [["a", 1], "a:b:c"], "error": "KeyError: 'a:b:c'", "post": true}
+{"fn": "option", "args": ["ated", "tab\tseparated"], "error": "KeyError: 'tab\\tseparated'", "post": true}
+{"fn": "option", "args": [0, "ünïcödé"], "error": "KeyError: 'ünïcödé'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, ":"], "error": "KeyError: ':'", "post": true}
+{"fn": "option", "args": [true, "ab"], "error": "KeyError: 'ab'", "post": true}
+{"fn": "option", "args": [[], "ΣΊΣΥΦΟΣemoji 👍🏽 mix"], "error": "KeyError: 'ΣΊΣΥΦΟΣemoji 👍🏽 mix'", "post": true}
+{"fn": "option", "args": [true, ".leading"], "error": "KeyError: '.leading'", "post": true}
+{"fn": "option", "args": [["a", 1], "ns:key.path"], "error": "KeyError: 'ns:key.path'", "post": true}
+{"fn": "option", "args": ["x", "﻿bom"], "error": "KeyError: '\\ufeffbom'", "post": true}
+{"fn": "option", "args": [true, "ΣΊΣΥΦΟΣ"], "error": "KeyError: 'ΣΊΣΥΦΟΣ'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "./x/**/*.json  padded  "], "error": "KeyError: './x/**/*.json  padded  '", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "a.b.c"], "error": "KeyError: 'a.b.c'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "  padded  "], "error": "KeyError: '  padded  '", "post": true}
+{"fn": "option", "args": [{}, "a.b.c"], "error": "KeyError: 'a.b.c'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "﻿boma😀b😀c"], "error": "KeyError: '\\ufeffboma😀b😀c'", "post": true}
+{"fn": "option", "args": [null, "ns:key.path"], "error": "KeyError: 'ns:key.path'", "post": true}
+{"fn": "option", "args": [true, "key_name-1"], "error": "KeyError: 'key_name-1'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "emoji 👍🏽 mix"], "error": "KeyError: 'emoji 👍🏽 mix'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "😀"], "error": "KeyError: '😀'", "post": true}
+{"fn": "option", "args": [true, "a.b.c"], "error": "KeyError: 'a.b.c'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, ".leading"], "error": "KeyError: '.leading'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "日本語のテキスト"], "error": "KeyError: '日本語のテキスト'", "post": true}
+{"fn": "option", "args": [[], "a:b:c"], "error": "KeyError: 'a:b:c'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "ünïcödé"], "error": "KeyError: 'ünïcödé'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "./x/**/*.json"], "error": "KeyError: './x/**/*.json'", "post": true}
+{"fn": "option", "args": [{}, "straße"], "error": "KeyError: 'straße'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "straße"], "error": "KeyError: 'straße'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "key_name-1"], "error": "KeyError: 'key_name-1'", "post": true}
+{"fn": "option", "args": [0, "a:b:c"], "error": "KeyError: 'a:b:c'", "post": true}
+{"fn": "option", "args": [[], "ünïcödé"], "error": "KeyError: 'ünïcödé'", "post": true}
+{"fn": "option", "args": ["x", "straße"], "error": "KeyError: 'straße'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "line1\nline2"], "error": "KeyError: 'line1\\nline2'", "post": true}
+{"fn": "option", "args": ["A", "a:b:c"], "error": "KeyError: 'a:b:c'", "post": true}
+{"fn": "option", "args": [true, "😀"], "error": "KeyError: '😀'", "post": true}
+{"fn": "option", "args": [null, "ab"], "error": "KeyError: 'ab'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "{name} has {count} items"], "error": "KeyError: '{name} has {count} items'", "post": true}
+{"fn": "option", "args": [[], "Hello World"], "error": "KeyError: 'Hello World'", "post": true}
+{"fn": "option", "args": ["x", "a:b:c"], "error": "KeyError: 'a:b:c'", "post": true}
+{"fn": "option", "args": [true, "tab\tseparated"], "error": "KeyError: 'tab\\tseparated'", "post": true}
+{"fn": "option", "args": [null, "line1\nline2"], "error": "KeyError: 'line1\\nline2'", "post": true}
+{"fn": "option", "args": [0, "a😀b😀c"], "error": "KeyError: 'a😀b😀c'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "straße"], "error": "KeyError: 'straße'", "post": true}
+{"fn": "option", "args": [0, "é"], "error": "KeyError: 'é'", "post": true}
+{"fn": "option", "args": [{}, "src/a/b.tsa:b:c"], "error": "KeyError: 'src/a/b.tsa:b:c'", "post": true}
+{"fn": "option", "args": ["x", "abc"], "error": "KeyError: 'abc'", "post": true}
+{"fn": "option", "args": [[], "{name} has {count} items"], "error": "KeyError: '{name} has {count} items'", "post": true}
+{"fn": "option", "args": [["a", 1], "hello"], "error": "KeyError: 'hello'", "post": true}
+{"fn": "option", "args": [0, "ns:key.path"], "error": "KeyError: 'ns:key.path'", "post": true}
+{"fn": "option", "args": [true, "ΣΊΣΥΦΟΣünïcödé"], "error": "KeyError: 'ΣΊΣΥΦΟΣünïcödé'", "post": true}
+{"fn": "option", "args": ["x", "tab\tseparated"], "error": "KeyError: 'tab\\tseparated'", "post": true}
+{"fn": "option", "args": [[], "ab"], "error": "KeyError: 'ab'", "post": true}
+{"fn": "option", "args": ["x", "src/a/b.ts"], "error": "KeyError: 'src/a/b.ts'", "post": true}
+{"fn": "option", "args": [true, "./x/**/*.json"], "error": "KeyError: './x/**/*.json'", "post": true}
+{"fn": "option", "args": [true, "HELLO"], "error": "KeyError: 'HELLO'", "post": true}
+{"fn": "option", "args": [["a", 1], "ünïcödéé"], "error": "KeyError: 'ünïcödéé'", "post": true}
+{"fn": "option", "args": [null, "  padded  Hello World"], "error": "KeyError: '  padded  Hello World'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, ""], "error": "KeyError: ''", "post": true}
+{"fn": "option", "args": [0, "abHELLO"], "error": "KeyError: 'abHELLO'", "post": true}
+{"fn": "option", "args": [["a", 1], "line1\nline2"], "error": "KeyError: 'line1\\nline2'", "post": true}
+{"fn": "option", "args": [[], "a"], "error": "KeyError: 'a'", "post": true}
+{"fn": "option", "args": [{}, "﻿bom:"], "error": "KeyError: '\\ufeffbom:'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "😀"], "error": "KeyError: '😀'", "post": true}
+{"fn": "option", "args": [null, "ünïcödéhello world"], "error": "KeyError: 'ünïcödéhello world'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, ".leading  padded  "], "error": "KeyError: '.leading  padded  '", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "ΣΊΣΥΦΟΣ"], "error": "KeyError: 'ΣΊΣΥΦΟΣ'", "post": true}
+{"fn": "option", "args": ["orld", "hello world"], "error": "KeyError: 'hello world'", "post": true}
+{"fn": "option", "args": [[], "trailing."], "error": "KeyError: 'trailing.'", "post": true}
+{"fn": "option", "args": [{}, "HELLO"], "error": "KeyError: 'HELLO'", "post": true}
+{"fn": "option", "args": ["x", "😀"], "error": "KeyError: '😀'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "﻿bomstraße"], "error": "KeyError: '\\ufeffbomstraße'", "post": true}
+{"fn": "option", "args": [true, "日本語のテキスト"], "error": "KeyError: '日本語のテキスト'", "post": true}
+{"fn": "option", "args": [0, "emoji 👍🏽 mix"], "error": "KeyError: 'emoji 👍🏽 mix'", "post": true}
+{"fn": "option", "args": ["x", "ab"], "error": "KeyError: 'ab'", "post": true}
+{"fn": "option", "args": [0, "abHello World"], "error": "KeyError: 'abHello World'", "post": true}
+{"fn": "option", "args": [true, "ünïcödé"], "error": "KeyError: 'ünïcödé'", "post": true}
+{"fn": "option", "args": [0, "./x/**/*.jsonHello World"], "error": "KeyError: './x/**/*.jsonHello World'", "post": true}
+{"fn": "option", "args": [true, "line1\nline2"], "error": "KeyError: 'line1\\nline2'", "post": true}
+{"fn": "option", "args": [{}, "  padded  "], "error": "KeyError: '  padded  '", "post": true}
+{"fn": "option", "args": [["a", 1], "src/a/b.ts"], "error": "KeyError: 'src/a/b.ts'", "post": true}
+{"fn": "option", "args": ["x", "ΣΊΣΥΦΟΣ"], "error": "KeyError: 'ΣΊΣΥΦΟΣ'", "post": true}
+{"fn": "option", "args": [null, "a:b:csrc/a/b.ts"], "error": "KeyError: 'a:b:csrc/a/b.ts'", "post": true}
+{"fn": "option", "args": [true, "trailing."], "error": "KeyError: 'trailing.'", "post": true}
+{"fn": "option", "args": [["a", 1], "a😀b😀c"], "error": "KeyError: 'a😀b😀c'", "post": true}
+{"fn": "option", "args": ["x", "X"], "error": "KeyError: 'X'", "post": true}
+{"fn": "option", "args": [[], "a😀b😀c"], "error": "KeyError: 'a😀b😀c'", "post": true}
+{"fn": "option", "args": [[], "emoji 👍🏽 mix"], "error": "KeyError: 'emoji 👍🏽 mix'", "post": true}
+{"fn": "option", "args": [[], ".leading"], "error": "KeyError: '.leading'", "post": true}
+{"fn": "option", "args": ["x", "日本語のテキスト"], "error": "KeyError: '日本語のテキスト'", "post": true}
+{"fn": "option", "args": [true, "ünïcödé.leading"], "error": "KeyError: 'ünïcödé.leading'", "post": true}
+{"fn": "option", "args": [null, ":"], "error": "KeyError: ':'", "post": true}
+{"fn": "option", "args": [{}, "tab\tseparated"], "error": "KeyError: 'tab\\tseparated'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "a😀b😀c"], "error": "KeyError: 'a😀b😀c'", "post": true}
+{"fn": "option", "args": [["a", 1], "  padded  "], "error": "KeyError: '  padded  '", "post": true}
+{"fn": "option", "args": [["a", 1], "日本語のテキスト"], "error": "KeyError: '日本語のテキスト'", "post": true}
+{"fn": "option", "args": [{}, "a..b"], "error": "KeyError: 'a..b'", "post": true}
+{"fn": "option", "args": [["a", 1], "hello world"], "error": "KeyError: 'hello world'", "post": true}
+{"fn": "option", "args": [["a", 1], "ΣΊΣΥΦΟΣ"], "error": "KeyError: 'ΣΊΣΥΦΟΣ'", "post": true}
+{"fn": "option", "args": [true, "a😀b😀c"], "error": "KeyError: 'a😀b😀c'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, ".leading"], "error": "KeyError: '.leading'", "post": true}
+{"fn": "option", "args": [["a", 1], "a.b.c"], "error": "KeyError: 'a.b.c'", "post": true}
+{"fn": "option", "args": [["a", 1], "helloHello World"], "error": "KeyError: 'helloHello World'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "Hello World"], "error": "KeyError: 'Hello World'", "post": true}
+{"fn": "option", "args": [null, ".leading"], "error": "KeyError: '.leading'", "post": true}
+{"fn": "option", "args": [[], "hello world"], "error": "KeyError: 'hello world'", "post": true}
+{"fn": "option", "args": [null, "ünïcödé"], "error": "KeyError: 'ünïcödé'", "post": true}
+{"fn": "option", "args": [null, "emoji 👍🏽 mix  padded  "], "error": "KeyError: 'emoji 👍🏽 mix  padded  '", "post": true}
+{"fn": "option", "args": [null, "src/a/b.ts"], "error": "KeyError: 'src/a/b.ts'", "post": true}
+{"fn": "option", "args": [null, "./x/**/*.json"], "error": "KeyError: './x/**/*.json'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, ""], "error": "KeyError: ''", "post": true}
+{"fn": "option", "args": [[], "hello"], "error": "KeyError: 'hello'", "post": true}
+{"fn": "option", "args": [[], "é"], "error": "KeyError: 'é'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "HELLO./x/**/*.json"], "error": "KeyError: 'HELLO./x/**/*.json'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "a"], "error": "KeyError: 'a'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "ΣΊΣΥΦΟΣ"], "error": "KeyError: 'ΣΊΣΥΦΟΣ'", "post": true}
+{"fn": "option", "args": [["a", 1], "a..bHELLO"], "error": "KeyError: 'a..bHELLO'", "post": true}
+{"fn": "option", "args": [0, ""], "error": "KeyError: ''", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "HELLO"], "error": "KeyError: 'HELLO'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, ":"], "error": "KeyError: ':'", "post": true}
+{"fn": "option", "args": [{}, "İstanbul"], "error": "KeyError: 'İstanbul'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "emoji 👍🏽 mixa..b"], "error": "KeyError: 'emoji 👍🏽 mixa..b'", "post": true}
+{"fn": "option", "args": [{}, ":"], "error": "KeyError: ':'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "HELLO"], "error": "KeyError: 'HELLO'", "post": true}
+{"fn": "option", "args": [null, "{name} has {count} items  padded  "], "error": "KeyError: '{name} has {count} items  padded  '", "post": true}
+{"fn": "option", "args": [["a", 1], "hello worldhello world"], "error": "KeyError: 'hello worldhello world'", "post": true}
+{"fn": "option", "args": [true, "İstanbul"], "error": "KeyError: 'İstanbul'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "a..b"], "error": "KeyError: 'a..b'", "post": true}
+{"fn": "option", "args": [[], "İstanbul"], "error": "KeyError: 'İstanbul'", "post": true}
+{"fn": "option", "args": [["a", 1], "abab"], "error": "KeyError: 'abab'", "post": true}
+{"fn": "option", "args": [["a", 1], "straße"], "error": "KeyError: 'straße'", "post": true}
+{"fn": "option", "args": [0, "a..bé"], "error": "KeyError: 'a..bé'", "post": true}
+{"fn": "option", "args": [true, "hello"], "error": "KeyError: 'hello'", "post": true}
+{"fn": "option", "args": ["x", "x"], "error": "KeyError: 'x'", "post": true}
+{"fn": "option", "args": ["x", "trailing."], "error": "KeyError: 'trailing.'", "post": true}
+{"fn": "option", "args": [null, "a😀b😀c"], "error": "KeyError: 'a😀b😀c'", "post": true}
+{"fn": "option", "args": [["a", 1], ":"], "error": "KeyError: ':'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "line1\nline2"], "error": "KeyError: 'line1\\nline2'", "post": true}
+{"fn": "option", "args": [null, "Hello Worldab"], "error": "KeyError: 'Hello Worldab'", "post": true}
+{"fn": "option", "args": [{}, "ΣΊΣΥΦΟΣ"], "error": "KeyError: 'ΣΊΣΥΦΟΣ'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "trailing."], "error": "KeyError: 'trailing.'", "post": true}
+{"fn": "option", "args": [["a", 1], "ab﻿bom"], "error": "KeyError: 'ab\\ufeffbom'", "post": true}
+{"fn": "option", "args": [0, "a..b"], "error": "KeyError: 'a..b'", "post": true}
+{"fn": "option", "args": [{}, "ahello world"], "error": "KeyError: 'ahello world'", "post": true}
+{"fn": "option", "args": [{}, "emoji 👍🏽 mix"], "error": "KeyError: 'emoji 👍🏽 mix'", "post": true}
+{"fn": "option", "args": [["a", 1], "abc"], "error": "KeyError: 'abc'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "İstanbul"], "error": "KeyError: 'İstanbul'", "post": true}
+{"fn": "option", "args": [0, "Hello World"], "error": "KeyError: 'Hello World'", "post": true}
+{"fn": "option", "args": [[], "  padded  "], "error": "KeyError: '  padded  '", "post": true}
+{"fn": "option", "args": ["x", "  padded  "], "error": "KeyError: '  padded  '", "post": true}
+{"fn": "option", "args": [0, "line1\nline2"], "error": "KeyError: 'line1\\nline2'", "post": true}
+{"fn": "option", "args": ["x", "{name} has {count} items"], "error": "KeyError: '{name} has {count} items'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "a😀b😀c"], "error": "KeyError: 'a😀b😀c'", "post": true}
+{"fn": "option", "args": [{}, ".leadingİstanbul"], "error": "KeyError: '.leadingİstanbul'", "post": true}
+{"fn": "option", "args": [{}, ""], "error": "KeyError: ''", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "hello world"], "error": "KeyError: 'hello world'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "İstanbul"], "error": "KeyError: 'İstanbul'", "post": true}
+{"fn": "option", "args": [{}, "﻿bom😀"], "error": "KeyError: '\\ufeffbom😀'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "ns:key.path"], "error": "KeyError: 'ns:key.path'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "ns:key.path"], "error": "KeyError: 'ns:key.path'", "post": true}
+{"fn": "option", "args": [null, "  padded  "], "error": "KeyError: '  padded  '", "post": true}
+{"fn": "option", "args": ["a", "a"], "error": "KeyError: 'a'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "ünïcödéHELLO"], "error": "KeyError: 'ünïcödéHELLO'", "post": true}
+{"fn": "option", "args": [{"a": {"b": "c"}}, "İstanbul:"], "error": "KeyError: 'İstanbul:'", "post": true}
+{"fn": "option", "args": [null, "abc"], "error": "KeyError: 'abc'", "post": true}
+{"fn": "option", "args": [["a", 1], "a"], "error": "KeyError: 'a'", "post": true}
+{"fn": "option", "args": [true, "é"], "error": "KeyError: 'é'", "post": true}
+{"fn": "option", "args": [0, "{name} has {count} items"], "error": "KeyError: '{name} has {count} items'", "post": true}
+{"fn": "option", "args": [{}, "line1\nline2"], "error": "KeyError: 'line1\\nline2'", "post": true}
+{"fn": "option", "args": [0, "😀"], "error": "KeyError: '😀'", "post": true}
+{"fn": "option", "args": [true, "a..b"], "error": "KeyError: 'a..b'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "./x/**/*.json"], "error": "KeyError: './x/**/*.json'", "post": true}
+{"fn": "option", "args": [["a", 1], "İstanbul"], "error": "KeyError: 'İstanbul'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, ":ns:key.path"], "error": "KeyError: ':ns:key.path'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "ünïcödé"], "error": "KeyError: 'ünïcödé'", "post": true}
+{"fn": "option", "args": ["x", "ünïcödé"], "error": "KeyError: 'ünïcödé'", "post": true}
+{"fn": "option", "args": [["a", 1], "é"], "error": "KeyError: 'é'", "post": true}
+{"fn": "option", "args": [{}, "a:b:c"], "error": "KeyError: 'a:b:c'", "post": true}
+{"fn": "option", "args": [["a", 1], "﻿bom"], "error": "KeyError: '\\ufeffbom'", "post": true}
+{"fn": "option", "args": [{}, "a:b:cabc"], "error": "KeyError: 'a:b:cabc'", "post": true}
+{"fn": "option", "args": [true, ""], "error": "KeyError: ''", "post": true}
+{"fn": "option", "args": [null, "hello"], "error": "KeyError: 'hello'", "post": true}
+{"fn": "option", "args": [["a", 1], "./x/**/*.jsona..b"], "error": "KeyError: './x/**/*.jsona..b'", "post": true}
+{"fn": "option", "args": [null, "﻿bom"], "error": "KeyError: '\\ufeffbom'", "post": true}
+{"fn": "option", "args": [0, "line1\nline2  padded  "], "error": "KeyError: 'line1\\nline2  padded  '", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "﻿bom"], "error": "KeyError: '\\ufeffbom'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "ns:key.path.leading"], "error": "KeyError: 'ns:key.path.leading'", "post": true}
+{"fn": "option", "args": [0, "İstanbul"], "error": "KeyError: 'İstanbul'", "post": true}
+{"fn": "option", "args": ["x", "Hello World"], "error": "KeyError: 'Hello World'", "post": true}
+{"fn": "option", "args": [0, "{name} has {count} itemsline1\nline2"], "error": "KeyError: '{name} has {count} itemsline1\\nline2'", "post": true}
+{"fn": "option", "args": [{"a": "b"}, "a:b:c"], "error": "KeyError: 'a:b:c'", "post": true}
+{"fn": "option", "args": [null, "./x/**/*.jsona..b"], "error": "KeyError: './x/**/*.jsona..b'", "post": true}
+{"fn": "option", "args": [null, "a:b:cstraße"], "error": "KeyError: 'a:b:cstraße'", "post": true}
+{"fn": "option", "args": [true, "a"], "error": "KeyError: 'a'", "post": true}
+{"fn": "option", "args": [[], "héllo wörld"], "error": "KeyError: 'héllo wörld'", "post": true}
+{"fn": "option", "args": [[], "👍🏽 thumbs"], "error": "KeyError: '👍🏽 thumbs'", "post": true}
+{"fn": "option", "args": [[], "日本語"], "error": "KeyError: '日本語'", "post": true}
+{"fn": "option", "args": [[], ""], "error": "KeyError: ''", "post": true}
+{"fn": "option", "args": [[], "straße"], "error": "KeyError: 'straße'", "post": true}
+{"fn": "option", "args": [[], "ılık ırmak"], "error": "KeyError: 'ılık ırmak'", "post": true}
+{"fn": "option", "args": [[], "👨‍👩‍👧 family"], "error": "KeyError: '👨\\u200d👩\\u200d👧 family'", "post": true}
+{"fn": "option", "args": [[], "a b"], "error": "KeyError: 'a\\xa0b'", "post": true}
+{"fn": "option", "args": [[], "ΣΊΣΥΦΟΣ"], "error": "KeyError: 'ΣΊΣΥΦΟΣ'", "post": true}
+{"fn": "option", "args": [[], "a😀b"], "error": "KeyError: 'a😀b'", "post": true}
+{"fn": "option", "args": [[], "﻿bom"], "error": "KeyError: '\\ufeffbom'", "post": true}
+{"fn": "option", "args": [[], "a²b x½ y①"], "error": "KeyError: 'a²b x½ y①'", "post": true}
+{"fn": "option", "args": [[], "aⅠb Ⅻ"], "error": "KeyError: 'aⅠb Ⅻ'", "post": true}
+{"fn": "option", "args": [[], "a𐐀b 𝐀bc"], "error": "KeyError: 'a𐐀b 𝐀bc'", "post": true}
+{"fn": "option", "args": [[], "कि ٣٤"], "error": "KeyError: 'कि ٣٤'", "post": true}
+{"fn": "option", "args": [[], "Iı İi"], "error": "KeyError: 'Iı İi'", "post": true}
+{"fn": "option", "args": [[], "K K k"], "error": "KeyError: 'K K k'", "post": true}
+{"fn": "option", "args": [[], "ſ s S"], "error": "KeyError: 'ſ s S'", "post": true}
+{"fn": "option", "args": [[], "x‍y 👨‍👩‍👧"], "error": "KeyError: 'x\\u200dy 👨\\u200d👩\\u200d👧'", "post": true}
+{"fn": "option", "args": [[], "a b c　d"], "error": "KeyError: 'a\\xa0b\\u2009c\\u3000d'", "post": true}
+{"fn": "option", "args": [[], "١٢٣ ٤٥"], "error": "KeyError: '١٢٣ ٤٥'", "post": true}
+{"fn": "option", "args": [[], "𝟘𝟙 ²³"], "error": "KeyError: '𝟘𝟙 ²³'", "post": true}
+{"fn": "option", "args": [[], "snake_case foo-bar o'neil"], "error": "KeyError: \"snake_case foo-bar o'neil\"", "post": true}
+{"fn": "option", "args": [[], "ǅungla Ǆ"], "error": "KeyError: 'ǅungla Ǆ'", "post": true}
+{"fn": "option", "args": [[], "one\r\ntwo threefour"], "error": "KeyError: 'one\\r\\ntwo\\u2028three\\x85four'", "post": true}
+{"fn": "option", "args": [[], "café café"], "error": "KeyError: 'café café'", "post": true}
+{"fn": "option", "args": [[], "ΣΑΣ σας ς"], "error": "KeyError: 'ΣΑΣ σας ς'", "post": true}
+{"fn": "enabled_sections", "args": [{}], "ok": {}, "post": true}
+{"fn": "enabled_sections", "args": [{"a": "b"}], "ok": {}, "post": true}
+{"fn": "enabled_sections", "args": [{"a": {"b": "c"}}], "ok": {}, "post": true}
+{"fn": "enabled_sections", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "enabled_sections", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "enabled_sections", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "enabled_sections", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "enabled_sections", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "enabled_sections", "args": [0], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "bar_width", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "bar_width", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "bar_width", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "bar_width", "args": [0], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "bar_width", "args": [{"a": "b"}], "ok": 12, "post": true}
+{"fn": "bar_width", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "bar_width", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "bar_width", "args": [{"a": {"b": "c"}}], "ok": 12, "post": true}
+{"fn": "bar_width", "args": [{}], "ok": 12, "post": true}
+{"fn": "level_color", "args": [0.0], "ok": "green", "post": true}
+{"fn": "level_color", "args": [-2.5], "ok": "green", "post": true}
+{"fn": "level_color", "args": [1000.0], "ok": "red", "post": true}
+{"fn": "level_color", "args": [{"$num": "-Infinity"}], "ok": "green", "post": true}
+{"fn": "level_color", "args": [2147483648.0], "ok": "red", "post": true}
+{"fn": "level_color", "args": [3.0], "ok": "green", "post": true}
+{"fn": "level_color", "args": [9007199254740992.0], "ok": "red", "post": true}
+{"fn": "level_color", "args": [1], "ok": "green", "post": true}
+{"fn": "level_color", "args": [42.0], "ok": "yellow", "post": true}
+{"fn": "level_color", "args": [1000000.0], "ok": "red", "post": true}
+{"fn": "level_color", "args": [{"$num": "Infinity"}], "ok": "red", "post": true}
+{"fn": "level_color", "args": [10], "ok": "green", "post": true}
+{"fn": "level_color", "args": [-1.0], "ok": "green", "post": true}
+{"fn": "level_color", "args": [2.0], "ok": "green", "post": true}
+{"fn": "level_color", "args": [{"$num": "-0"}], "ok": "green", "post": true}
+{"fn": "level_color", "args": [0.5], "ok": "green", "post": true}
+{"fn": "level_color", "args": [100.0], "ok": "red", "post": true}
+{"fn": "level_color", "args": [{"$num": "NaN"}], "ok": "red", "post": true}
+{"fn": "level_color", "args": [-7.5], "ok": "green", "post": true}
+{"fn": "level_color", "args": [0.1], "ok": "green", "post": true}
+{"fn": "level_color", "args": [0.30000000000000004], "ok": "green", "post": true}
+{"fn": "level_color", "args": [1e+21], "ok": "red", "post": true}
+{"fn": "level_color", "args": [1e-07], "ok": "green", "post": true}
+{"fn": "level_color", "args": [5e-324], "ok": "green", "post": true}
+{"fn": "level_color", "args": [1.7976931348623157e+308], "ok": "red", "post": true}
+{"fn": "fmt_tokens", "args": [100], "ok": "100", "post": true}
+{"fn": "fmt_tokens", "args": [-100], "ok": "-100", "post": true}
+{"fn": "fmt_tokens", "args": [7], "ok": "7", "post": true}
+{"fn": "fmt_tokens", "args": [2], "ok": "2", "post": true}
+{"fn": "fmt_tokens", "args": [255], "ok": "255", "post": true}
+{"fn": "fmt_tokens", "args": [42], "ok": "42", "post": true}
+{"fn": "fmt_tokens", "args": [-1], "ok": "-1", "post": true}
+{"fn": "fmt_tokens", "args": [2147483647], "ok": "2147.5M", "post": true}
+{"fn": "fmt_tokens", "args": [0], "ok": "0", "post": true}
+{"fn": "fmt_tokens", "args": [-2147483648], "ok": "-2147483648", "post": true}
+{"fn": "fmt_tokens", "args": [1], "ok": "1", "post": true}
+{"fn": "fmt_tokens", "args": [9223372036854775807], "ok": "9223372036854.8M", "post": true}
+{"fn": "fmt_tokens", "args": [-7], "ok": "-7", "post": true}
+{"fn": "fmt_tokens", "args": [2147483648], "ok": "2147.5M", "post": true}
+{"fn": "fmt_tokens", "args": [-2147483649], "ok": "-2147483649", "post": true}
+{"fn": "fmt_tokens", "args": [9007199254740993], "ok": "9007199254.7M", "post": true}
+{"fn": "fmt_tokens", "args": [-9223372036854775808], "ok": "-9223372036854775808", "post": true}
+{"fn": "fmt_duration", "args": [-2147483648], "ok": "-2147483648s", "post": true}
+{"fn": "fmt_duration", "args": [9223372036854775807], "ok": "2562047788015215h30m", "post": true}
+{"fn": "fmt_duration", "args": [2], "ok": "2s", "post": true}
+{"fn": "fmt_duration", "args": [100], "ok": "1m", "post": true}
+{"fn": "fmt_duration", "args": [7], "ok": "7s", "post": true}
+{"fn": "fmt_duration", "args": [-100], "ok": "-100s", "post": true}
+{"fn": "fmt_duration", "args": [0], "ok": "0s", "post": true}
+{"fn": "fmt_duration", "args": [-1], "ok": "-1s", "post": true}
+{"fn": "fmt_duration", "args": [1], "ok": "1s", "post": true}
+{"fn": "fmt_duration", "args": [255], "ok": "4m", "post": true}
+{"fn": "fmt_duration", "args": [42], "ok": "42s", "post": true}
+{"fn": "fmt_duration", "args": [2147483647], "ok": "596523h14m", "post": true}
+{"fn": "fmt_duration", "args": [-7], "ok": "-7s", "post": true}
+{"fn": "fmt_duration", "args": [2147483648], "ok": "596523h14m", "post": true}
+{"fn": "fmt_duration", "args": [-2147483649], "ok": "-2147483649s", "post": true}
+{"fn": "fmt_duration", "args": [9007199254740993], "ok": "2501999792983h36m", "post": true}
+{"fn": "fmt_duration", "args": [-9223372036854775808], "ok": "-9223372036854775808s", "post": true}
+{"fn": "session_paths", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "session_paths", "args": [{"a": "b"}], "ok": {"$tuple": [".", "."]}, "post": true}
+{"fn": "session_paths", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "session_paths", "args": [{}], "ok": {"$tuple": [".", "."]}, "post": true}
+{"fn": "session_paths", "args": [0], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "session_paths", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "session_paths", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "session_paths", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "session_paths", "args": [{"a": {"b": "c"}}], "ok": {"$tuple": [".", "."]}, "post": true}
+{"fn": "enabled_sections", "args": [{"sections": {"prompt": true, "model": true, "context": true, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": true}, "layout": "auto", "path": "project", "disabled": "hide"}], "ok": {"prompt": true, "model": true, "context": true, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": true}, "post": true}
+{"fn": "enabled_sections", "args": [{"sections": {"prompt": true, "model": true, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "layout": "single", "path": "project", "disabled": "hide"}], "ok": {"prompt": true, "model": true, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "post": true}
+{"fn": "enabled_sections", "args": [{"sections": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "layout": "single", "path": "cwd", "disabled": "hide"}], "ok": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "post": true}
+{"fn": "enabled_sections", "args": [{"sections": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": true}, "layout": "auto", "path": "cwd", "disabled": "hide"}], "ok": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": true}, "post": true}
+{"fn": "enabled_sections", "args": [{"sections": {"prompt": false, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "layout": "auto", "path": "cwd", "disabled": "hide"}], "ok": {"prompt": false, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "post": true}
+{"fn": "enabled_sections", "args": [{"sections": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": false}, "layout": "auto", "path": "project", "disabled": "hide"}], "ok": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": false}, "post": true}
+{"fn": "enabled_sections", "args": [{"sections": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": false}, "layout": "single", "path": "project", "disabled": "hide"}], "ok": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": false}, "post": true}
+{"fn": "enabled_sections", "args": [{"sections": {"prompt": true, "model": true, "context": false, "rate_limits": false, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": false}, "layout": "auto", "path": "project", "disabled": "hide"}], "ok": {"prompt": true, "model": true, "context": false, "rate_limits": false, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": false}, "post": true}
+{"fn": "fmt_duration", "args": [0], "ok": "0s", "post": true}
+{"fn": "fmt_duration", "args": [3720], "ok": "1h02m", "post": true}
+{"fn": "fmt_tokens", "args": [0], "ok": "0", "post": true}
+{"fn": "fmt_tokens", "args": [148000], "ok": "148k", "post": true}
+{"fn": "level_color", "args": [0], "ok": "green", "post": true}
+{"fn": "level_color", "args": [108], "ok": "red", "post": true}
+{"fn": "level_color", "args": [50], "ok": "yellow", "post": true}
+{"fn": "level_color", "args": [29], "ok": "green", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": true, "context": true, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": true}, "layout": "auto", "path": "project", "disabled": "hide"}, "layout"], "ok": "auto", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": true, "context": true, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": true}, "layout": "auto", "path": "project", "disabled": "hide"}, "path"], "ok": "project", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": true, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "layout": "single", "path": "project", "disabled": "hide"}, "path"], "ok": "project", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": true, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "layout": "single", "path": "project", "disabled": "hide"}, "layout"], "ok": "single", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "layout": "single", "path": "cwd", "disabled": "hide"}, "path"], "ok": "cwd", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "layout": "single", "path": "cwd", "disabled": "hide"}, "layout"], "ok": "single", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": true}, "layout": "auto", "path": "cwd", "disabled": "hide"}, "path"], "ok": "cwd", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": true}, "layout": "auto", "path": "cwd", "disabled": "hide"}, "layout"], "ok": "auto", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": false, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "layout": "auto", "path": "cwd", "disabled": "hide"}, "path"], "ok": "cwd", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": false, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": false, "skills": true, "duration": true}, "layout": "auto", "path": "cwd", "disabled": "hide"}, "layout"], "ok": "auto", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": false}, "layout": "auto", "path": "project", "disabled": "hide"}, "layout"], "ok": "auto", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": false, "context": false, "rate_limits": true, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": false}, "layout": "single", "path": "project", "disabled": "hide"}, "layout"], "ok": "single", "post": true}
+{"fn": "option", "args": [{"sections": {"prompt": true, "model": true, "context": false, "rate_limits": false, "codex": true, "kimi": true, "kilo": true, "api": true, "cline": true, "lumo": true, "pi": true, "agy": true, "jev": true, "handoff": true, "skills": true, "duration": false}, "layout": "auto", "path": "project", "disabled": "hide"}, "layout"], "ok": "auto", "post": true}

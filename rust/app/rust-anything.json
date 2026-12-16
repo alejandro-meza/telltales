@@ -1,0 +1,37 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "telltales",
+  "commands": [
+    "codex-mcp",
+    "config",
+    "disable",
+    "enable",
+    "install",
+    "inventory",
+    "render",
+    "set",
+    "status",
+    "uninstall"
+  ],
+  "units": [
+    {
+      "name": "telltales-core",
+      "crate": "telltales-core",
+      "path": "../telltales-core",
+      "commands": [
+        "render",
+        "codex-mcp",
+        "config",
+        "status",
+        "install",
+        "uninstall",
+        "set",
+        "enable",
+        "disable",
+        "telltales",
+        "inventory"
+      ],
+      "switch": "RUST_ANYTHING_UNIT_TELLTALES_CORE"
+    }
+  ]
+}

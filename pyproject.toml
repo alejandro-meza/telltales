@@ -78,8 +78,11 @@ addopts = "-q --strict-markers"
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-# Local files
-extend-exclude = [".agents", ".claude", ".codex", ".local", "docs/private"]
+# Local files and the generated Python bridge.
+extend-exclude = [
+    ".agents", ".claude", ".codex", ".local", "docs/private",
+    "rust/telltales-core/python",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
