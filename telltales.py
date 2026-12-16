@@ -24,7 +24,9 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from functools import lru_cache
+from itertools import islice
 from pathlib import Path
+from typing import NamedTuple
 
 from rich.console import Console
 from rich.text import Text
@@ -113,7 +115,26 @@ def option(cfg: dict, key: str) -> str:
 #: is the bottom layer, not the primary location.
 CONFIG_ENV_VAR = "TELLTALES_CONFIG"
 
-CONFIG_REL = Path(".claude") / "telltales.yaml"
+
+class Harness(NamedTuple):
+    """Project settings and HANDOFF registration for one host."""
+
+    name: str
+    hook_files: tuple[str, ...]
+    home_env: str | None = None
+
+    @property
+    def directory(self) -> Path:
+        return Path(f".{self.name}")
+
+    def config_home(self) -> Path:
+        override = os.environ.get(self.home_env) if self.home_env else None
+        return Path(override) if override else Path.home() / self.directory
+
+
+CLAUDE = Harness("claude", ("settings.local.json", "settings.json"))
+CODEX = Harness("codex", ("hooks.json",), "CODEX_HOME")
+CONFIG_REL = CLAUDE.directory / "telltales.yaml"
 
 #: A config file is nine booleans. Anything larger is not one, and the project
 #: layer is read from a tree that is not trusted merely because it is open in
@@ -121,12 +142,12 @@ CONFIG_REL = Path(".claude") / "telltales.yaml"
 MAX_CONFIG_BYTES = 64 * 1024
 
 
-def _config_candidates(project_dir: str | None = None) -> list[Path]:
+def _config_candidates(project_dir: str | None = None, *, harness: Harness = CLAUDE) -> list[Path]:
     """Lowest priority first."""
-    paths = [Path(__file__).resolve().parent / "telltales.yaml"]
-    paths.append(Path.home() / CONFIG_REL)
+    paths = [Path(__file__).resolve().parent / CONFIG_REL.name]
+    paths.append(harness.config_home() / CONFIG_REL.name)
     if project_dir:
-        paths.append(Path(project_dir) / CONFIG_REL)
+        paths.append(Path(project_dir) / harness.directory / CONFIG_REL.name)
     override = os.environ.get(CONFIG_ENV_VAR)
     if override:
         paths.append(Path(override))
@@ -158,20 +179,20 @@ def _read_config(path: Path) -> dict | None:
     if not _YAML_OK:
         return None
     try:
-        if path.stat().st_size > MAX_CONFIG_BYTES:
+        if not path.is_file() or path.stat().st_size > MAX_CONFIG_BYTES:
             return None
-        with path.open() as f:
+        with path.open(encoding="utf-8") as f:
             loaded = yaml.safe_load(f)
-    except (OSError, ValueError, yaml.YAMLError):
+    except (OSError, ValueError, OverflowError, RecursionError, yaml.YAMLError):
         return None
     return loaded if isinstance(loaded, dict) else None
 
 
-def load_config(project_dir: str | None = None) -> dict:
+def load_config(project_dir: str | None = None, *, harness: Harness = CLAUDE) -> dict:
     if not _YAML_OK:
         return DEFAULTS
     cfg = DEFAULTS
-    for path in _config_candidates(project_dir):
+    for path in _config_candidates(project_dir, harness=harness):
         layer = _read_config(path)
         if layer:
             cfg = _deep_merge(cfg, layer)
@@ -782,7 +803,7 @@ def render_jev(data: dict, cfg: dict) -> Segment | None:
 HANDOFF_TIMESTAMP_RE = re.compile(
     r"^_Última actualización\s*:\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})_?$"
 )
-#: The project can override it with `antiguedad` in `.claude/handoff.json`.
+#: The project can override it with `antiguedad` in its harness's handoff.json.
 HANDOFF_STALE_MINUTES = 45
 HANDOFF_SCAN_LINES = 10
 #: Hook event → the script whose name must appear in the registered command.
@@ -795,9 +816,8 @@ HANDOFF_HOOKS = {
 #: `session_state_path` in the kit's hooks, validation included — an id with a
 #: separator must not reach any other file.
 HANDOFF_STATE_DIR = ".handoff"
-HANDOFF_STATE_AGENT = "claude"
 HANDOFF_STATE_ID_RE = re.compile(r"[A-Za-z0-9_-]+")
-HANDOFF_CONFIG = Path(".claude") / "handoff.json"
+HANDOFF_CONFIG = "handoff.json"
 HANDOFF_CONFIG_STALE_KEY = "antiguedad"
 
 STATE_ABSENT = "absent"  # kit not installed in this project
@@ -817,48 +837,62 @@ HANDOFF_STYLES: dict[str, str] = {
 }
 
 
-def _handoff_hooks_registered(project_dir: Path) -> bool:
+def _hook_commands(entries: object):
+    if not isinstance(entries, list):
+        return
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("hooks"), list):
+            continue
+        for hook in entry["hooks"]:
+            if isinstance(hook, dict) and isinstance(hook.get("command"), str):
+                yield hook["command"]
+
+
+def _handoff_hooks_registered(project_dir: Path, *, harness: Harness = CLAUDE) -> bool:
     """Registration is validated by content, not by the event key existing.
 
     Other plugins register their own SessionStart; the registered command has
     to actually name the kit's script.
     """
-    hooks: dict = {}
-    for name in ("settings.local.json", "settings.json"):
+    directory = project_dir / harness.directory
+    registered = set()
+    for name in harness.hook_files:
         try:
-            with (project_dir / ".claude" / name).open() as f:
-                found = (json.load(f) or {}).get("hooks") or {}
-        except (OSError, ValueError, AttributeError):
+            path = directory / name
+            if not path.is_file():
+                continue
+            with path.open(encoding="utf-8") as f:
+                found = json.load(f).get("hooks")
+        except (OSError, ValueError, AttributeError, RecursionError):
             continue
-        for event, entries in found.items():
-            hooks.setdefault(event, []).extend(entries or [])
-
-    for event, script in HANDOFF_HOOKS.items():
-        commands = [
-            hook.get("command", "")
-            for entry in hooks.get(event) or ()
-            for hook in (entry or {}).get("hooks") or ()
-        ]
-        if not any(script in command for command in commands):
-            return False
-    return True
+        if not isinstance(found, dict):
+            continue
+        for event, script in HANDOFF_HOOKS.items():
+            if any(script in command for command in _hook_commands(found.get(event))):
+                registered.add(event)
+    return registered == HANDOFF_HOOKS.keys()
 
 
-def handoff_state_path(project_dir: Path, session_id: object) -> Path | None:
+def handoff_state_path(
+    project_dir: Path, session_id: object, *, harness: Harness = CLAUDE
+) -> Path | None:
     """The state file of this session, or None without a valid session id."""
     if not isinstance(session_id, str) or not HANDOFF_STATE_ID_RE.fullmatch(session_id):
         return None
-    return project_dir / HANDOFF_STATE_DIR / f"{HANDOFF_STATE_AGENT}-{session_id}.md"
+    return project_dir / HANDOFF_STATE_DIR / f"{harness.name}-{session_id}.md"
 
 
-def handoff_stale_minutes(project_dir: Path) -> int:
+def handoff_stale_minutes(project_dir: Path, *, harness: Harness = CLAUDE) -> int:
     """The project's threshold, read the way the kit reads it.
 
     A broken file or knob falls back to the default; `True` is an `int` in
     Python and is excluded, as the kit does, so it cannot pass for 1.
     """
     try:
-        with (project_dir / HANDOFF_CONFIG).open(encoding="utf-8") as f:
+        path = project_dir / harness.directory / HANDOFF_CONFIG
+        if not path.is_file():
+            return HANDOFF_STALE_MINUTES
+        with path.open(encoding="utf-8") as f:
             document = json.load(f)
     except (OSError, ValueError, RecursionError):
         return HANDOFF_STALE_MINUTES
@@ -868,31 +902,34 @@ def handoff_stale_minutes(project_dir: Path) -> int:
     return value
 
 
-def handoff_state(project_dir: Path, session_id: object, now: datetime | None = None) -> str:
+def handoff_state(
+    project_dir: Path, session_id: object, now: datetime | None = None, *, harness: Harness = CLAUDE
+) -> str:
     now = now or datetime.now()
 
-    hooks_dir = project_dir / ".claude" / "hooks"
+    hooks_dir = project_dir / harness.directory / "hooks"
     if not all((hooks_dir / name).is_file() for name in HANDOFF_HOOKS.values()):
         return STATE_ABSENT
 
     # Installing the scripts and registering the hooks are separate axes: a kit
     # that is installed but unregistered reinjects nothing.
-    if not _handoff_hooks_registered(project_dir):
+    if not _handoff_hooks_registered(project_dir, harness=harness):
         return STATE_UNREGISTERED
 
     # Without a session id there is no state to speak of, and falling back to
     # another session's file would report on somebody else's work.
-    handoff = handoff_state_path(project_dir, session_id)
+    handoff = handoff_state_path(project_dir, session_id, harness=harness)
     if handoff is None:
         return STATE_UNREADABLE
     if not handoff.is_file():
         return STATE_MISSING
     try:
-        body = handoff.read_text(encoding="utf-8", errors="replace")
+        with handoff.open(encoding="utf-8", errors="replace") as f:
+            header = list(islice(f, HANDOFF_SCAN_LINES))
     except OSError:
         return STATE_UNREADABLE
 
-    for line in body.splitlines()[:HANDOFF_SCAN_LINES]:
+    for line in header:
         match = HANDOFF_TIMESTAMP_RE.fullmatch(line.strip())
         if not match:
             continue
@@ -905,7 +942,7 @@ def handoff_state(project_dir: Path, session_id: object, now: datetime | None = 
         elapsed = (now - stamp).total_seconds()
         if elapsed < 0:
             return STATE_UNREADABLE
-        threshold = handoff_stale_minutes(project_dir) * 60
+        threshold = handoff_stale_minutes(project_dir, harness=harness) * 60
         return STATE_STALE if elapsed > threshold else STATE_FRESH
     return STATE_UNREADABLE
 

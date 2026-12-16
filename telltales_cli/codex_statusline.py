@@ -10,7 +10,11 @@ import platform
 import sys
 from contextlib import suppress
 from functools import cache
+from pathlib import Path
+from time import time_ns
+from uuid import UUID
 
+import telltales
 from telltales import __version__, abbreviate_home, bar_glyphs, fmt_tokens, level_color
 
 SERVER_NAME = "telltales-statusline"
@@ -58,8 +62,13 @@ def _colored(text: str, color: str, *, bold: bool = False) -> Node:
     return {"type": "text", "props": props, "children": [text]}
 
 
-def _row(children: list[Node], *, gap: int = 0, wrap: str = "nowrap") -> Node:
-    return {"type": "row", "props": {"gap": gap, "wrap": wrap}, "children": children}
+def _row(
+    children: list[Node], *, gap: int = 0, wrap: str = "nowrap", compact: bool = False
+) -> Node:
+    props = {"gap": gap, "wrap": wrap}
+    if compact and wrap == "wrap":
+        props["rowGap"] = 0
+    return {"type": "row", "props": props, "children": children}
 
 
 @cache
@@ -72,8 +81,30 @@ def _host_identity() -> str:
     return "@".join(part for part in (user, host) if part)
 
 
-def _prompt(workspace: dict) -> Node | None:
-    cwd = _label(workspace.get("cwd"))
+def _project(cwd: object) -> Path | None:
+    """Codex supplies only cwd. Never substitute the MCP server's own cwd."""
+    if not isinstance(cwd, str) or not cwd.isprintable():
+        return None
+    with suppress(OSError, RuntimeError, ValueError):
+        path = Path(cwd)
+        if not path.is_absolute() or not path.is_dir():
+            return None
+        home = Path.home()
+        for root in (path, *path.parents):
+            if root == home:
+                break
+            if (
+                (root / ".git").exists()
+                or (root / ".codex/telltales.yaml").is_file()
+                or (root / ".codex/hooks/load_handoff.py").is_file()
+            ):
+                return root
+        return path
+    return None
+
+
+def _prompt(directory: object) -> Node | None:
+    cwd = _label(directory)
     if not cwd:
         return None
     with suppress(OSError, RuntimeError):
@@ -121,7 +152,7 @@ def _context(context: dict) -> Node | None:
     return gauge
 
 
-def _rate_limits(account: dict) -> Node | None:
+def _rate_limits(account: dict, *, wrap: str, compact: bool) -> Node | None:
     snapshots = account.get("rate_limits")
     if not isinstance(snapshots, list):
         return None
@@ -140,28 +171,81 @@ def _rate_limits(account: dict) -> Node | None:
         for minutes, label in ((300, "5h"), (10080, "7d"))
         if minutes in windows
     ]
-    return _row(gauges, gap=1, wrap="wrap") if gauges else None
+    return _row(gauges, gap=1, wrap=wrap, compact=compact) if gauges else None
+
+
+def _handoff(project: Path | None, thread_id: object) -> Node | None:
+    if project is None:
+        return None
+    state = telltales.handoff_state(project, thread_id, harness=telltales.CODEX)
+    style = telltales.HANDOFF_STYLES[state]
+    if style == telltales.STYLE_DISABLED:
+        style = "status-metadata"
+    return _colored("handoff", style.removeprefix("bold "), bold=style.startswith("bold "))
+
+
+def _duration(thread_id: object) -> Node | None:
+    """Codex creates UUIDv7 thread IDs. Their first 48 bits are Unix milliseconds."""
+    if not isinstance(thread_id, str) or len(thread_id) != 36:
+        return None
+    try:
+        uid = UUID(thread_id)
+    except ValueError:
+        return None
+    if uid.version != 7 or str(uid) != thread_id.lower():
+        return None
+    elapsed_ms = time_ns() // 1_000_000 - (uid.int >> 80)
+    if elapsed_ms < 0:
+        return None
+    return _row(
+        [
+            _colored("⏱", "status-metadata"),
+            _colored(telltales.fmt_duration(elapsed_ms // 1000), "magenta"),
+        ],
+        gap=1,
+    )
 
 
 def render(state: object) -> Node | None:
-    """Render only the snapshot attached to this resource read."""
+    """Resolve each read independently, including changes of thread and project."""
     state = _fields(state)
     thread = _fields(state.get("thread"))
     usage = _fields(thread.get("usage"))
+    cwd = _fields(thread.get("workspace")).get("cwd")
+    project = _project(cwd)
+    cfg = telltales.DEFAULTS
+    with suppress(OSError, RuntimeError, ValueError):
+        cfg = telltales.load_config(str(project) if project else None, harness=telltales.CODEX)
+    enabled = telltales.enabled_sections(cfg)
+    directory = str(project) if project and telltales.option(cfg, "path") == "project" else cwd
+    wrap = "nowrap" if telltales.option(cfg, "layout") == "single" else "wrap"
+    # Preview clients such as 0.172 reject the newer rowGap property.
+    version = _fields(state.get("app")).get("ui_extensions_version")
+    compact = type(version) is int and version >= 1
+    account = _fields(state.get("account"))
     sections = (
-        _prompt(_fields(thread.get("workspace"))),
-        _model(_fields(thread.get("model"))),
-        _context(_fields(usage.get("context"))),
-        _rate_limits(_fields(state.get("account"))),
+        ("prompt", lambda: _prompt(directory)),
+        ("model", lambda: _model(_fields(thread.get("model")))),
+        ("context", lambda: _context(_fields(usage.get("context")))),
+        ("rate_limits", lambda: _rate_limits(account, wrap=wrap, compact=compact)),
+        ("handoff", lambda: _handoff(project, thread.get("id"))),
+        ("duration", lambda: _duration(thread.get("id"))),
     )
     blocks: list[Node] = []
-    for section in sections:
+    for name, renderer in sections:
+        if not enabled.get(name, True):
+            continue
+        try:
+            section = renderer()
+        except Exception:
+            # A broken section must not stop polling for the whole footer.
+            continue
         if section is not None:
             if blocks:
                 # Codex trims whitespace at the edge of each row child.
                 section = _row([_colored("|", "status-metadata"), section], gap=1)
             blocks.append(section)
-    return _row(blocks, gap=1, wrap="wrap") if blocks else None
+    return _row(blocks, gap=1, wrap=wrap, compact=compact) if blocks else None
 
 
 def _respond(method: str, params: dict) -> dict:
