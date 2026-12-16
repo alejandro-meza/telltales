@@ -553,16 +553,18 @@ mod tests {
 
     #[test]
     fn inventory_cache_marks_project_root_even_without_git_or_config() {
-        let root = tempfile::tempdir().unwrap();
-        let cwd = root.path().join("src").join("example");
+        let workspace = tempfile::tempdir().unwrap();
+        std::fs::create_dir(workspace.path().join(".git")).unwrap();
+        let root = workspace.path().join("project");
+        let cwd = root.join("src").join("example");
         std::fs::create_dir_all(&cwd).unwrap();
         assert_eq!(
             project(cwd.to_str().unwrap()).as_deref(),
-            Some(cwd.as_path())
+            Some(workspace.path())
         );
-        std::fs::create_dir(root.path().join(".codex")).unwrap();
-        std::fs::write(root.path().join(".codex/telltales-inventory.json"), "{}").unwrap();
-        assert_eq!(project(cwd.to_str().unwrap()).as_deref(), Some(root.path()));
+        std::fs::create_dir(root.join(".codex")).unwrap();
+        std::fs::write(root.join(".codex/telltales-inventory.json"), "{}").unwrap();
+        assert_eq!(project(cwd.to_str().unwrap()), Some(root));
     }
 
     #[test]

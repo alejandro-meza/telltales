@@ -285,6 +285,7 @@ fn codex_mcp_registration_forwards_default_home_and_is_idempotent() {
 #[test]
 fn inventory_opt_out_can_run_without_codex() {
     let sandbox = Sandbox::new();
+    sandbox.write("project/.codex/telltales.yaml", "{}\n");
     sandbox.run(
         &["inventory", "--no-auto", "--thread-id", "unused/id"],
         "",

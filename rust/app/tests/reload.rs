@@ -7,6 +7,7 @@ use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 use tempfile::TempDir;
@@ -14,6 +15,7 @@ use wait_timeout::ChildExt;
 
 const BINARY: &str = env!("CARGO_BIN_EXE_telltales");
 const TIMEOUT: Duration = Duration::from_secs(5);
+static RELOAD_TESTS: Mutex<()> = Mutex::new(());
 
 struct Provider {
     root: TempDir,
@@ -21,10 +23,15 @@ struct Provider {
     process: Child,
     input: Option<ChildStdin>,
     output: Receiver<String>,
+    _serial: MutexGuard<'static, ()>,
 }
 
 impl Provider {
     fn start() -> Self {
+        // Keep copies and execs in separate tests from overlapping. A fork can
+        // inherit another test's writable descriptor and briefly block exec,
+        // including the provider's probe of a replacement binary.
+        let serial = RELOAD_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
         let root = tempfile::Builder::new()
             .permissions(fs::Permissions::from_mode(0o700))
             .tempdir()
@@ -55,6 +62,7 @@ impl Provider {
             process,
             input,
             output,
+            _serial: serial,
         }
     }
 
