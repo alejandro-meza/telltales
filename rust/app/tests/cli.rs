@@ -1,8 +1,10 @@
 use serde_json::{Value, json};
 use std::fs;
-use std::io::Write;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::thread;
+use std::time::Duration;
 use tempfile::TempDir;
 use toml_edit::DocumentMut;
 
@@ -26,7 +28,9 @@ impl Sandbox {
             .path()
             .join("bin with spaces")
             .join(built.file_name().unwrap());
-        fs::copy(built, &executable).unwrap();
+        if fs::hard_link(built, &executable).is_err() {
+            fs::copy(built, &executable).unwrap();
+        }
         let codex_home = root.path().join("codex home");
         Self {
             root,
@@ -84,7 +88,22 @@ impl Sandbox {
         if let Some(root) = std::env::var_os("SystemRoot") {
             command.env("SystemRoot", root);
         }
-        let mut child = command.spawn().unwrap();
+        // If we needed to copy across filesystems, a concurrent spawn can
+        // briefly inherit the file's writable descriptor before exec closes it.
+        let mut retries = 0;
+        let mut child = loop {
+            match command.spawn() {
+                Ok(child) => break child,
+                Err(error) if error.kind() == io::ErrorKind::ExecutableFileBusy && retries < 10 => {
+                    retries += 1;
+                    thread::sleep(Duration::from_millis(20));
+                }
+                Err(error) => panic!(
+                    "could not spawn {} for {args:?}: {error}",
+                    self.executable.display()
+                ),
+            }
+        };
         child
             .stdin
             .take()
@@ -228,13 +247,13 @@ fn codex_mcp_registration_forwards_default_home_and_is_idempotent() {
     let sandbox = Sandbox::new();
     let args = ["--backend", "codex-mcp", "--plain", "install", "--write"];
     let path = "home/.codex/config.toml";
-    let executable = sandbox.executable.to_str().unwrap();
-    sandbox.write(
-        path,
-        &format!(
-            "[mcp_servers.telltales-statusline]\ncommand = {executable:?}\nargs = ['codex-mcp']\n"
-        ),
-    );
+    sandbox.run_without_codex_home(&args, "", 0);
+    let mut config: DocumentMut = sandbox.read(path).parse().unwrap();
+    // Keep the executable path reported by the spawned process, which can
+    // spell the sandbox path differently from the parent process.
+    let server = config["mcp_servers"][SERVER].as_table_mut().unwrap();
+    assert!(server.remove("env_vars").is_some());
+    sandbox.write(path, &config.to_string());
 
     assert!(
         sandbox
