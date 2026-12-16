@@ -8,10 +8,22 @@ the assertions use `cell_len` rather than `len` — the bars are wide glyphs.
 from __future__ import annotations
 
 import io
+import json
 
 import pytest
 
 from .conftest import payload
+
+
+@pytest.fixture
+def layout_payload(isolated_home, tmp_path):
+    """A project with the Codex plugin enabled and no profile-installed skills."""
+    project = tmp_path / "project"
+    settings = project / ".claude" / "settings.json"
+    settings.parent.mkdir(parents=True)
+    settings.write_text(json.dumps({"enabledPlugins": {"codex@test": True}}), encoding="utf-8")
+    return payload(cwd=str(project), workspace={"project_dir": str(project)})
+
 
 # ── width detection ───────────────────────────────────────────────────────────
 
@@ -41,8 +53,9 @@ def test_a_terminal_narrower_than_the_margin_reads_as_unknown(tt, monkeypatch):
 # ── blocks ────────────────────────────────────────────────────────────────────
 
 
-def test_the_line_splits_into_blocks(tt):
-    data = payload(
+def test_the_line_splits_into_blocks(tt, layout_payload):
+    data = layout_payload
+    data.update(
         context_window={"used_percentage": 17},
         rate_limits={"five_hour": {"used_percentage": 18}, "seven_day": {"used_percentage": 1}},
     )
@@ -65,25 +78,25 @@ def test_a_section_no_block_claims_still_reaches_the_line(tt, monkeypatch):
     assert "Opus 5" in blocks[-1].plain
 
 
-def test_duration_is_a_block_of_its_own(tt, monkeypatch):
+def test_duration_is_a_block_of_its_own(tt, monkeypatch, layout_payload):
     """The one section a row can shed: the rig block has no bars to compress."""
     monkeypatch.setattr(
         tt,
         "SECTIONS",
         [("codex", tt.render_codex), ("duration", lambda *_: tt.Segment("⏱ 1h2m"))],
     )
-    rig, duration = tt.build_blocks(payload(), tt.DEFAULTS)
+    rig, duration = tt.build_blocks(layout_payload, tt.DEFAULTS)
     assert "codex" in rig.plain
     assert duration.plain == "⏱ 1h2m"
 
 
-def test_the_clock_leaves_the_rig_row_only_when_it_must(tt, monkeypatch):
+def test_the_clock_leaves_the_rig_row_only_when_it_must(tt, monkeypatch, layout_payload):
     monkeypatch.setattr(
         tt,
         "SECTIONS",
         [("codex", tt.render_codex), ("duration", lambda *_: tt.Segment("⏱ 1h2m"))],
     )
-    blocks = tt.build_blocks(payload(), tt.DEFAULTS)
+    blocks = tt.build_blocks(layout_payload, tt.DEFAULTS)
     together = sum(b.cell_len for b in blocks) + tt.SEPARATOR.cell_len
     assert len(tt.pack(blocks, together)) == 1
     assert len(tt.pack(blocks, together - 1)) == 2
