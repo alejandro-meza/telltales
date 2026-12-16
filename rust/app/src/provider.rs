@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use unicode_general_category::{GeneralCategory, get_general_category};
 use uuid::{Uuid, Variant};
 
+mod goal;
+mod layout;
 #[cfg(target_os = "linux")]
 mod reload;
 #[cfg(target_os = "linux")]
@@ -163,43 +165,53 @@ impl Percent {
         common::level(self.value)
     }
 
-    fn gauge(&self, label: &str) -> Value {
+    fn gauge(&self, label: &str, adaptive: bool, compact: bool) -> Value {
         let (filled, empty) = common::glyphs(self.value, BAR_WIDTH);
-        let bar = inline(
-            vec![
-                colored(format!("{label}:"), METADATA, false),
-                colored(filled, self.color(), false),
-                colored(empty, METADATA, false),
-            ],
-            0,
-        );
-        inline(
-            vec![
-                bar,
-                colored(format!("{}%", self.display), self.color(), false),
-            ],
-            1,
-        )
+        let segments = vec![
+            colored(format!("{label}:"), METADATA, false),
+            colored(filled, self.color(), false),
+            colored(empty, METADATA, false),
+        ];
+        let percentage = colored(format!("{}%", self.display), self.color(), false);
+        if adaptive {
+            row(
+                vec![layout::text(segments, compact), percentage],
+                1,
+                "wrap",
+                compact,
+            )
+        } else {
+            inline(vec![inline(segments, 0), percentage], 1)
+        }
     }
 }
 
-fn context(context: &Value) -> Option<Value> {
+fn context(context: &Value, adaptive: bool, compact: bool) -> Option<Value> {
     let percent = Percent::parse(&context["used_percentage"])?;
-    let gauge = percent.gauge("ctx");
+    let gauge = percent.gauge("ctx", adaptive, compact);
     Some(match context["used_tokens"].as_i64().filter(|n| *n >= 0) {
-        Some(tokens) => inline(
-            vec![
-                gauge,
-                colored("·", METADATA, false),
-                colored(common::tokens(tokens), percent.color(), false),
-            ],
-            1,
-        ),
+        Some(tokens) => {
+            let dot = colored("·", METADATA, false);
+            let usage = colored(common::tokens(tokens), percent.color(), false);
+            if adaptive {
+                row(vec![gauge, inline(vec![dot, usage], 1)], 1, "wrap", compact)
+            } else {
+                inline(vec![gauge, dot, usage], 1)
+            }
+        }
         None => gauge,
     })
 }
 
-fn rate_limits(account: &Value, wrap: &str, compact: bool) -> Option<Value> {
+fn total_tokens(total: &Value) -> Option<Value> {
+    // The cache counts are already included in total_input_tokens.
+    let input = total["total_input_tokens"].as_i64().filter(|n| *n >= 0)?;
+    let output = total["output_tokens"].as_i64().filter(|n| *n >= 0)?;
+    let tokens = common::tokens(input.checked_add(output)?);
+    Some(colored(format!("tokens:{tokens}"), "cyan", false))
+}
+
+fn rate_limits(account: &Value, wrap: &str, adaptive: bool, compact: bool) -> Option<Value> {
     let mut five_hours = None;
     let mut seven_days = None;
     for snapshot in account["rate_limits"].as_array()? {
@@ -221,7 +233,7 @@ fn rate_limits(account: &Value, wrap: &str, compact: bool) -> Option<Value> {
     }
     let gauges: Vec<_> = [(five_hours, "5h"), (seven_days, "7d")]
         .into_iter()
-        .filter_map(|(percent, label)| Some(percent?.gauge(label)))
+        .filter_map(|(percent, label)| Some(percent?.gauge(label, adaptive, compact)))
         .collect();
     (!gauges.is_empty()).then(|| row(gauges, 1, wrap, compact))
 }
@@ -261,11 +273,18 @@ fn duration(thread_id: &str, now_ms: i64) -> Option<Value> {
 }
 
 fn render(state: &Value) -> Value {
+    let cwd = state["thread"]["workspace"]["cwd"]
+        .as_str()
+        .unwrap_or_default();
+    let project = project(cwd);
+    let cfg = config::load(project.as_deref(), true);
+    render_with_config(state, project, &cfg)
+}
+
+fn render_with_config(state: &Value, project: Option<PathBuf>, cfg: &config::Config) -> Value {
     let thread = &state["thread"];
     let thread_id = thread["id"].as_str();
     let cwd = thread["workspace"]["cwd"].as_str().unwrap_or_default();
-    let project = project(cwd);
-    let cfg = config::load(project.as_deref(), true);
     let directory = match &project {
         Some(root) if cfg.option("path") == "project" => root.to_string_lossy(),
         _ => cwd.into(),
@@ -282,54 +301,58 @@ fn render(state: &Value) -> Value {
             !is_float(&version) && !version.starts_with('-') && version != "0"
         });
 
+    let app = &state["app"];
+    let live_snapshot = app["cli_version"].as_str().is_some_and(|v| !v.is_empty())
+        && matches!(app["display_mode"].as_str(), Some("standard" | "raw"));
+    let adaptive = wrap == "wrap" && (compact || live_snapshot);
+
     let mut blocks = Vec::new();
-    let mut push = |section| {
-        let section = if blocks.is_empty() {
-            section
-        } else {
-            inline(vec![colored("|", METADATA, false), section], 1)
-        };
-        blocks.push(section);
-    };
+    let mut push = |kind, section| blocks.push((kind, section));
 
     if cfg.enabled("prompt")
         && let Some(section) = prompt(&directory)
     {
-        push(section);
+        push("prompt", section);
     }
     if cfg.enabled("model")
         && let Some(section) = model(&thread["model"])
     {
-        push(section);
+        push("model", section);
     }
     if cfg.enabled("context")
-        && let Some(section) = context(&thread["usage"]["context"])
+        && let Some(section) = context(&thread["usage"]["context"], adaptive, compact)
     {
-        push(section);
+        push("context", section);
+    }
+    if cfg.enabled("goal")
+        && let Some(section) = goal::section(thread_id)
+    {
+        push("goal", section);
+    }
+    if cfg.enabled("tokens")
+        && let Some(section) = total_tokens(&thread["usage"]["total"])
+    {
+        push("tokens", section);
     }
     if cfg.enabled("rate_limits")
-        && let Some(section) = rate_limits(&state["account"], wrap, compact)
+        && let Some(section) = rate_limits(&state["account"], wrap, adaptive, compact)
     {
-        push(section);
+        push("rate_limits", section);
     }
     if let Some(project) = project.as_deref() {
         if cfg.enabled("handoff") {
-            push(handoff(project, thread_id));
+            push("handoff", handoff(project, thread_id));
         }
-        for section in inventory::sections(project, thread_id, &cfg) {
-            push(section);
+        for (kind, section) in inventory::sections(project, thread_id, cfg) {
+            push(kind, section);
         }
     }
     if cfg.enabled("duration")
         && let Some(section) = thread_id.and_then(|id| duration(id, Utc::now().timestamp_millis()))
     {
-        push(section);
+        push("duration", section);
     }
-    if blocks.is_empty() {
-        Value::Null
-    } else {
-        row(blocks, 1, wrap, compact)
-    }
+    layout::render(blocks, wrap, adaptive, compact)
 }
 
 fn respond(method: &str, params: &Value) -> Result<Value, (i32, &'static str)> {
@@ -642,7 +665,7 @@ mod tests {
             {"limit_id":"codex","primary_limit":{"window_minutes":300.0,"used_percent":0}},
             {"limit_id":"codex","primary_limit":{"window_minutes":300,"used_percent":90}},
         ]});
-        let quotas = rate_limits(&account, "wrap", true).unwrap();
+        let quotas = rate_limits(&account, "wrap", true, true).unwrap();
         assert_eq!(quotas["props"]["rowGap"], 0);
         assert_eq!(quotas["children"][0]["children"][1]["children"][0], "0%");
         assert_eq!(quotas["children"][1]["children"][1]["children"][0], "108%");
@@ -652,12 +675,90 @@ mod tests {
     }
 
     #[test]
+    fn codex_snapshots_use_adaptive_layout_with_or_without_version() {
+        let mut state = json!({
+            "thread": {
+                "model": {"display_name": "模型"},
+                "usage": {"context": {"used_percentage": 42}}
+            },
+        });
+        let mut cfg = config::Config {
+            values: json!({"layout": "auto"}),
+            layers: vec![],
+        };
+        let legacy = render_with_config(&state, None, &cfg);
+        assert_eq!(legacy["children"][0]["children"][0], "模型");
+        assert_eq!(legacy["props"]["gap"], 1);
+
+        state["app"] = json!({"cli_version": "0.177.4", "display_mode": "standard"});
+        let unversioned = render_with_config(&state, None, &cfg);
+        assert_eq!(unversioned["props"], json!({"gap":2,"wrap":"wrap"}));
+        assert_eq!(
+            unversioned["children"][0]["children"][1]["children"][0],
+            "42%"
+        );
+        assert_eq!(unversioned["children"][1]["children"][0], "模型");
+        assert!(!unversioned.to_string().contains("rowGap"));
+        assert!(!unversioned.to_string().contains("preserveWhitespace"));
+
+        state["app"]["ui_extensions_version"] = json!(1);
+        let versioned = render_with_config(&state, None, &cfg);
+        assert_eq!(versioned["props"]["rowGap"], 0);
+        assert!(versioned.to_string().contains("preserveWhitespace"));
+
+        cfg.values["layout"] = json!("single");
+        let single = render_with_config(&state, None, &cfg);
+        assert_eq!(single["props"], json!({"gap":1,"wrap":"nowrap"}));
+        assert_eq!(single["children"], legacy["children"]);
+    }
+
+    #[test]
+    fn thread_total_uses_input_and_output_once_and_rejects_invalid_values() {
+        let mut total = json!({
+            "total_input_tokens": 1700,
+            "cache_read_input_tokens": 1000,
+            "cache_write_input_tokens": 500,
+            "other_input_tokens": 200,
+            "output_tokens": 300,
+        });
+        let value = total_tokens(&total).unwrap();
+        assert_eq!(
+            value["children"][0],
+            format!("tokens:{}", common::tokens(2000))
+        );
+        for invalid in [json!(null), json!(-1), json!(i64::MAX), json!(5.5)] {
+            total["output_tokens"] = invalid;
+            assert!(total_tokens(&total).is_none());
+        }
+    }
+
+    #[test]
+    fn adaptive_context_keeps_usage_marker_with_its_token_count() {
+        let value = json!({"used_percentage": 42, "used_tokens": 1200});
+        let section = context(&value, true, true).unwrap();
+        assert_eq!(
+            section["props"],
+            json!({"gap": 1, "wrap": "wrap", "rowGap": 0})
+        );
+        let gauge = &section["children"][0];
+        assert_eq!(gauge["props"]["wrap"], "wrap");
+        assert_eq!(gauge["children"][0]["props"]["preserveWhitespace"], true);
+        assert_eq!(gauge["children"][1]["children"][0], "42%");
+        assert_eq!(section["children"][1]["props"]["wrap"], "nowrap");
+        assert_eq!(section["children"][1]["children"][0]["children"][0], "·");
+
+        let legacy = context(&value, false, false).unwrap();
+        assert_eq!(legacy["props"]["wrap"], "nowrap");
+        assert_eq!(legacy["children"][1]["children"][0], "·");
+    }
+
+    #[test]
     fn quota_labels_follow_the_window_even_when_only_a_week_is_available() {
         let mut account = json!({"rate_limits": [{
             "limit_id":"codex",
             "primary_limit":{"window_minutes":10080,"used_percent":52}
         }]});
-        let quotas = rate_limits(&account, "wrap", true).unwrap();
+        let quotas = rate_limits(&account, "wrap", true, true).unwrap();
         assert_eq!(quotas["children"].as_array().unwrap().len(), 1);
         assert_eq!(
             quotas["children"][0]["children"][0]["children"][0]["children"][0],
@@ -667,7 +768,7 @@ mod tests {
 
         account["rate_limits"][0]["secondary_limit"] =
             json!({"window_minutes":300,"used_percent":12});
-        let quotas = rate_limits(&account, "wrap", true).unwrap();
+        let quotas = rate_limits(&account, "wrap", true, true).unwrap();
         assert_eq!(quotas["children"].as_array().unwrap().len(), 2);
         assert_eq!(
             quotas["children"][0]["children"][0]["children"][0]["children"][0],

@@ -202,7 +202,18 @@ fn write_snapshot(path: &Path, cache: &Value) -> Result<(), String> {
 }
 
 fn refresh(client: &mut Client, project: &Path, thread: Option<&str>) -> (Value, Vec<String>) {
-    refresh_selected(client, project, thread, true, true)
+    let local = thread.and_then(|id| delegations::local_summary(project, id));
+    let (mut sections, failures) = refresh_selected(
+        client,
+        project,
+        thread.filter(|_| local.is_none()),
+        true,
+        true,
+    );
+    if let Some(delegations) = local {
+        sections["delegations"] = delegations;
+    }
+    (sections, failures)
 }
 
 fn refresh_selected(
@@ -214,6 +225,7 @@ fn refresh_selected(
 ) -> (Value, Vec<String>) {
     let mut sections = Map::new();
     let mut failures = Vec::new();
+    let workspace = project;
     let project = project.to_str().expect("validated UTF-8 project");
     let skills = skills.then(|| {
         client
@@ -240,6 +252,7 @@ fn refresh_selected(
         )
         .map(|mut threads| {
             delegations::probe(&mut threads, client);
+            delegations::record_usage(&mut threads, workspace, id);
             delegations::count(threads, id)
         })
     });
@@ -351,7 +364,11 @@ fn cached(project: &Path, config: &config::Config, now: i64) -> Option<Value> {
     auto::cached_sections(&cache_document(project, config)?, &Value::Null, now, None)
 }
 
-pub fn sections(project: &Path, thread_id: Option<&str>, cfg: &config::Config) -> Vec<Value> {
+pub fn sections(
+    project: &Path,
+    thread_id: Option<&str>,
+    cfg: &config::Config,
+) -> Vec<(&'static str, Value)> {
     if !SECTIONS.iter().any(|section| cfg.enabled(section)) {
         return Vec::new();
     }
@@ -361,11 +378,14 @@ pub fn sections(project: &Path, thread_id: Option<&str>, cfg: &config::Config) -
     SECTIONS
         .iter()
         .filter(|section| cfg.enabled(section))
-        .filter_map(|&section| match section {
-            "skills" => skill_section(cache.get(section)?),
-            "mcp" => mcp::section(cache.get(section)?),
-            "delegations" => delegations::section(cache.get(section)?, thread_id?),
-            _ => None,
+        .filter_map(|&section| {
+            let value = match section {
+                "skills" => skill_section(cache.get(section)?),
+                "mcp" => mcp::section(cache.get(section)?),
+                "delegations" => delegations::section(cache.get(section)?, thread_id?),
+                _ => None,
+            }?;
+            Some((section, value))
         })
         .collect()
 }
@@ -457,7 +477,7 @@ mod tests {
         assert_eq!(sections(&root, Some("different"), &cfg).len(), 1);
         let rendered = sections(&root, Some("parent"), &cfg);
         assert_eq!(rendered.len(), 2);
-        assert_eq!(rendered[1]["children"][1]["children"][0], "◌2");
+        assert_eq!(rendered[1].1["children"][1]["children"][0], "◌2");
     }
 
     #[cfg(unix)]

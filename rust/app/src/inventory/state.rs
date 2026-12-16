@@ -88,7 +88,7 @@ fn private(_: &fs::Metadata) -> bool {
 }
 
 #[cfg(unix)]
-fn owned_file(metadata: &fs::Metadata) -> bool {
+pub(super) fn owned_file(metadata: &fs::Metadata) -> bool {
     use std::os::unix::fs::MetadataExt;
     metadata.uid() == rustix::process::geteuid().as_raw()
         && metadata.mode() & 0o002 == 0
@@ -96,7 +96,7 @@ fn owned_file(metadata: &fs::Metadata) -> bool {
 }
 
 #[cfg(not(unix))]
-fn owned_file(_: &fs::Metadata) -> bool {
+pub(super) fn owned_file(_: &fs::Metadata) -> bool {
     true
 }
 
@@ -137,7 +137,7 @@ fn marker_exists(path: &Path) -> io::Result<bool> {
     }
 }
 
-fn codex_home() -> Result<PathBuf, String> {
+pub(super) fn codex_home() -> Result<PathBuf, String> {
     std::env::var_os("CODEX_HOME")
         .filter(|path| !path.is_empty())
         .map(PathBuf::from)

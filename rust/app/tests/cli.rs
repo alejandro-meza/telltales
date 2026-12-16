@@ -196,6 +196,11 @@ fn codex_mcp_registration_preserves_other_settings_and_uses_the_binary() {
     let yaml = sandbox.read(preferences);
     assert!(yaml.contains("duration: false # keep"), "{yaml}");
     assert_eq!(status(0)["sections"]["duration"]["enabled"], false);
+    assert_eq!(status(0)["sections"]["goal"]["enabled"], true);
+    manage(&["disable", "goal", "--global"], 0);
+    let yaml = sandbox.read(preferences);
+    assert!(yaml.contains("goal: false"), "{yaml}");
+    assert_eq!(status(0)["sections"]["goal"]["enabled"], false);
 
     assert!(manage(&["uninstall"], 0).contains("dry run"));
     assert_eq!(sandbox.read(path), installed);

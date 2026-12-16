@@ -1,9 +1,12 @@
 //! Registration owns one Claude command, one native preset or one MCP server.
+use rusqlite::{Connection, OpenFlags, config::DbConfig};
 use serde_json::{Value, json};
 use std::env;
+use std::fmt::Write as _;
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use tempfile::NamedTempFile;
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike, value};
 
@@ -16,6 +19,97 @@ const NATIVE: [&str; 6] = [
     "weekly-limit",
 ];
 const SERVER: &str = "telltales-statusline";
+
+/// Read from Codex's SQLite state without creating a database or WAL sidecars.
+pub(crate) fn read_codex_db<T>(
+    path: &Path,
+    query: impl FnOnce(&Connection) -> rusqlite::Result<T>,
+) -> Option<T> {
+    let path = std::path::absolute(path).ok()?;
+    // SQLite's Unix NOFOLLOW flag rejects links in every path component.
+    // Resolve directory aliases while leaving the final filename unresolved.
+    #[cfg(unix)]
+    let path = path.parent()?.canonicalize().ok()?.join(path.file_name()?);
+    let path = path.as_path();
+
+    let meta = fs::symlink_metadata(path).ok()?;
+    if !meta.is_file() {
+        return None;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if meta.uid() != rustix::process::geteuid().as_raw() {
+            return None;
+        }
+    }
+
+    let mut header = [0; 20];
+    fs::File::open(path).ok()?.read_exact(&mut header).ok()?;
+    if &header[..16] != b"SQLite format 3\0" {
+        return None;
+    }
+    // A cleanly closed WAL database retains its WAL header. SQLite's
+    // ordinary reader can create a WAL file before discovering that its
+    // shared-memory sidecar is missing. Open the checkpointed snapshot only
+    // when all journals are absent and reject it if a writer starts.
+    let immutable = header[18] == 2 && has_no_journal_files(path);
+    if header[18] == 2
+        && !immutable
+        && !["-wal", "-shm"].into_iter().all(|suffix| {
+            fs::symlink_metadata(journal_path(path, suffix)).is_ok_and(|meta| meta.is_file())
+        })
+    {
+        return None;
+    }
+    let conn = open_store(path, immutable)?;
+    let result = query(&conn).ok()?;
+    (!immutable || has_no_journal_files(path)).then_some(result)
+}
+
+fn open_store(path: &Path, immutable: bool) -> Option<Connection> {
+    let mut uri = String::from("file:");
+    #[cfg(windows)]
+    uri.push('/');
+    for byte in path.as_os_str().as_encoded_bytes().iter().copied() {
+        match byte {
+            b'/' | b':' | b'.' | b'-' | b'_' | b'~' => uri.push(char::from(byte)),
+            b'\\' if cfg!(windows) => uri.push('/'),
+            byte if byte.is_ascii_alphanumeric() => uri.push(char::from(byte)),
+            byte => write!(uri, "%{byte:02X}").ok()?,
+        }
+    }
+    // SQLite can otherwise create or initialize the WAL shared-memory sidecar
+    // even when the main database was opened read-only.
+    uri.push_str("?mode=ro&readonly_shm=1");
+    if immutable {
+        uri.push_str("&immutable=1");
+    }
+
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
+        | OpenFlags::SQLITE_OPEN_URI
+        | OpenFlags::SQLITE_OPEN_NO_MUTEX
+        | OpenFlags::SQLITE_OPEN_NOFOLLOW;
+    let connection = Connection::open_with_flags(uri, flags).ok()?;
+    connection.busy_timeout(Duration::from_millis(25)).ok()?;
+    connection
+        .set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)
+        .ok()?;
+    Some(connection)
+}
+
+fn has_no_journal_files(path: &Path) -> bool {
+    ["-wal", "-shm", "-journal"].into_iter().all(|suffix| {
+        fs::symlink_metadata(journal_path(path, suffix))
+            .is_err_and(|err| err.kind() == ErrorKind::NotFound)
+    })
+}
+
+fn journal_path(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
+}
 
 fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let dir = path

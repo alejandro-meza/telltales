@@ -19,8 +19,8 @@ use std::time::Duration;
 
 const REFRESH_SECS: i64 = 180;
 const RETRY_SECS: i64 = 30;
-const DELEGATION_REFRESH_SECS: i64 = 60;
-const ACTIVE_DELEGATION_REFRESH_SECS: i64 = 30;
+const DELEGATION_REFRESH_SECS: i64 = 30;
+const ACTIVE_DELEGATION_REFRESH_SECS: i64 = 5;
 const MAX_THREADS: usize = 16;
 const MAX_WORKERS: usize = 4;
 pub(crate) const WORKER_ARG: &str = "--telltales-inventory-worker";
@@ -239,17 +239,27 @@ fn refresh_project(project: &Path, state: &ProjectState, thread: Option<&str>, t
         let _ = lock.set_len(0);
         return;
     }
-    let Ok(mut client) = Client::connect_auto(project) else {
-        return;
+    let local_delegations = pending
+        .thread
+        .and_then(|id| super::delegations::local_summary(project, id));
+    let fallback_thread = pending.thread.filter(|_| local_delegations.is_none());
+    let (mut updated, failures) = if pending.skills || pending.mcp || fallback_thread.is_some() {
+        match Client::connect_auto(project) {
+            Ok(mut client) => refresh_selected(
+                &mut client,
+                project,
+                fallback_thread,
+                pending.skills,
+                pending.mcp,
+            ),
+            Err(error) => (Value::Object(Map::new()), vec![error]),
+        }
+    } else {
+        (Value::Object(Map::new()), Vec::new())
     };
-    let (updated, failures) = refresh_selected(
-        &mut client,
-        project,
-        pending.thread,
-        pending.skills,
-        pending.mcp,
-    );
-    drop(client);
+    if let Some(delegations) = local_delegations {
+        updated["delegations"] = delegations;
+    }
     if state.mode(project) != Some(mode) {
         let _ = lock.set_len(0);
         return;
@@ -452,9 +462,14 @@ mod tests {
             mcp: true,
             thread: Some("second"),
         };
-        let pending = demand.pending(&second, 1029);
+        let pending = demand.pending(&second, 1000 + ACTIVE_DELEGATION_REFRESH_SECS - 1);
         assert!(pending.skills && pending.mcp && pending.thread.is_none());
-        assert_eq!(demand.pending(&second, 1030).thread, Some("second"));
+        assert_eq!(
+            demand
+                .pending(&second, 1000 + ACTIVE_DELEGATION_REFRESH_SECS)
+                .thread,
+            Some("second")
+        );
         assert_eq!(
             cached_sections(&second, &Value::Null, 1000, Some("first")).unwrap()["delegations"]["active"],
             1

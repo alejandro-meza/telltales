@@ -37,6 +37,8 @@ pub const MCP_SECTIONS: &[&str] = &[
     "skills",
     "mcp",
     "delegations",
+    "goal",
+    "tokens",
     "duration",
 ];
 
@@ -166,7 +168,7 @@ fn merge(base: &mut Value, update: Value) {
 fn resolve(paths: Vec<(&str, PathBuf)>, codex: bool) -> Config {
     let mut values = json!({"sections": {}});
     for &section in if codex { MCP_SECTIONS } else { SECTIONS } {
-        values["sections"][section] = Value::Bool(true);
+        values["sections"][section] = Value::Bool(section != "tokens");
     }
     for &(name, choices) in OPTIONS {
         values[name] = json!(choices[0]);

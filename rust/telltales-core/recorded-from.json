@@ -1,9 +1,9 @@
 {
   "unit": "telltales.py",
   "files": 1,
-  "fingerprint": "e001df3805564dda",
+  "fingerprint": "25a2e868a3bfe067",
   "file_sha256": {
-    "telltales.py": "02dfd368b45a84ec352cb98b12fbe348e5cc72b5110f35e82e12b8c06f4ec54c"
+    "telltales.py": "acee69938021450a269648af7c8dc11b16706779b86b725abfc68bf8a7b4d8f2"
   },
   "closure": 2,
   "loosened": {
