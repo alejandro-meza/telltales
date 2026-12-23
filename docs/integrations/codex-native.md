@@ -402,9 +402,11 @@ itself is the fallback. `path: project` shows that root. `path: cwd` changes
 only the displayed path. No project files are read for relative or missing
 workspace paths.
 
-With `layout: auto`, the Rust provider puts context, goal and agents first
-on current Codex clients. It gives each quota window its own block and lets
-Codex wrap the inventory and usage groups as space changes. The
+With `layout: auto`, the Rust provider starts with `user@host:path`, model and
+reasoning level on current Codex clients. The context bar and available
+quota bars follow, then optional thread tokens, goal, agents, HANDOFF,
+skills and MCP. Elapsed time comes last. Each quota window has its own block.
+Codex can wrap the groups as space changes. The
 `layout: single` option keeps the original order, pipe separators and one
 row. Legacy snapshots without client information retain the original
 order. Codex controls the available width and row limit and may truncate

@@ -6,6 +6,11 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The automatic Rust footer for Codex starts with `user@host:path`, model
+  and reasoning level, followed by the context and quota bars.
+
 ## 0.5.0 · 2026-12-16
 
 ### Added

@@ -1,5 +1,5 @@
 //! Codex's root row receives the rendered footer width, which is absent from the
-//! resource request. Keep sections independently wrappable and put live status first.
+//! resource request. Keep sections independently wrappable in a stable order.
 use super::{METADATA, colored, inline, row};
 use serde_json::{Value, json};
 
@@ -36,10 +36,18 @@ pub(super) fn render(
     }
 
     sections.sort_by_key(|(kind, _)| match *kind {
-        "context" => 0,
-        "goal" => 1,
-        "delegations" => 2,
-        _ => 3,
+        "prompt" => 0,
+        "model" => 1,
+        "context" => 2,
+        "rate_limits" => 3,
+        "tokens" => 4,
+        "goal" => 5,
+        "delegations" => 6,
+        "handoff" => 7,
+        "skills" => 8,
+        "mcp" => 9,
+        "duration" => 11,
+        _ => 10,
     });
     let mut blocks = Vec::new();
     for (kind, mut section) in sections {
@@ -78,7 +86,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn modern_auto_prioritizes_live_status_and_wraps_independent_quotas() {
+    fn modern_auto_orders_sections_and_wraps_independent_quotas() {
         let identity = inline(
             vec![
                 colored("你@host", "green", true),
@@ -117,18 +125,66 @@ mod tests {
             assert_eq!(footer["props"]["rowGap"].as_u64(), compact.then_some(0));
             let blocks = footer["children"].as_array().unwrap();
             assert_eq!(blocks.len(), 6);
-            assert_eq!(blocks[0]["children"][0], "ctx");
-            assert_eq!(blocks[1]["children"], goal["children"]);
-            assert_eq!(blocks[1]["props"]["wrap"], "wrap");
-            assert_eq!(blocks[2]["props"]["wrap"], "wrap");
-            assert_eq!(blocks[2]["children"][1]["children"][0], "2 完了");
+            assert_eq!(blocks[0]["children"], identity["children"]);
             assert_eq!(
-                blocks[3]["props"]["preserveWhitespace"].as_bool(),
+                blocks[0]["props"]["preserveWhitespace"].as_bool(),
                 compact.then_some(true)
             );
-            assert_eq!(blocks[3]["children"], identity["children"]);
-            assert_eq!(blocks[4..], limits);
+            assert_eq!(blocks[1]["children"][0], "ctx");
+            assert_eq!(blocks[2..4], limits);
+            assert_eq!(blocks[4]["children"], goal["children"]);
+            assert_eq!(blocks[4]["props"]["wrap"], "wrap");
+            assert_eq!(blocks[5]["props"]["wrap"], "wrap");
+            assert_eq!(blocks[5]["children"][1]["children"][0], "2 完了");
         }
+    }
+
+    #[test]
+    fn adaptive_orders_all_sections() {
+        let names = [
+            "future",
+            "mcp",
+            "skills",
+            "handoff",
+            "delegations",
+            "goal",
+            "duration",
+            "tokens",
+            "rate_limits",
+            "context",
+            "model",
+            "prompt",
+        ];
+        let sections = names
+            .into_iter()
+            .map(|name| {
+                let value = if name == "rate_limits" {
+                    row(vec![json!("5h"), json!("7d")], 1, "wrap", false)
+                } else {
+                    json!(name)
+                };
+                (name, value)
+            })
+            .collect();
+        let footer = render(sections, "wrap", true, false);
+        assert_eq!(
+            footer["children"],
+            json!([
+                "prompt",
+                "model",
+                "context",
+                "5h",
+                "7d",
+                "tokens",
+                "goal",
+                "delegations",
+                "handoff",
+                "skills",
+                "mcp",
+                "future",
+                "duration"
+            ])
+        );
     }
 
     #[test]

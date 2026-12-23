@@ -694,10 +694,10 @@ mod tests {
         let unversioned = render_with_config(&state, None, &cfg);
         assert_eq!(unversioned["props"], json!({"gap":2,"wrap":"wrap"}));
         assert_eq!(
-            unversioned["children"][0]["children"][1]["children"][0],
+            unversioned["children"][1]["children"][1]["children"][0],
             "42%"
         );
-        assert_eq!(unversioned["children"][1]["children"][0], "模型");
+        assert_eq!(unversioned["children"][0]["children"][0], "模型");
         assert!(!unversioned.to_string().contains("rowGap"));
         assert!(!unversioned.to_string().contains("preserveWhitespace"));
 
@@ -710,6 +710,44 @@ mod tests {
         let single = render_with_config(&state, None, &cfg);
         assert_eq!(single["props"], json!({"gap":1,"wrap":"nowrap"}));
         assert_eq!(single["children"], legacy["children"]);
+    }
+
+    #[test]
+    fn adaptive_prompt_uses_selected_path_and_model_effort() {
+        let state = json!({
+            "app": {"ui_extensions_version": 1},
+            "thread": {
+                "workspace": {"cwd": "/tmp/telltales-project/subdir"},
+                "model": {"display_name": "Codex", "reasoning_level": "high"},
+                "usage": {"context": {"used_percentage": 42}}
+            }
+        });
+        for (mode, expected) in [
+            ("cwd", "/tmp/telltales-project/subdir"),
+            ("project", "/tmp/telltales-project"),
+        ] {
+            let cfg = config::Config {
+                values: json!({"layout": "auto", "path": mode, "sections": {"handoff": false, "skills": false, "mcp": false, "delegations": false}}),
+                layers: vec![],
+            };
+            let footer =
+                render_with_config(&state, Some(PathBuf::from("/tmp/telltales-project")), &cfg);
+            let prompt = &footer["children"][0];
+            let children = prompt["children"].as_array().unwrap();
+            let path = children.last().unwrap();
+            if path.is_object() {
+                assert_eq!(path["children"][0], expected);
+                assert_eq!(path["props"]["color"], "blue");
+                assert_eq!(children[1], ":");
+                assert_eq!(children[0]["props"]["color"], "green");
+            } else {
+                assert_eq!(path, expected);
+                assert_eq!(prompt["props"]["color"], "blue");
+            }
+            assert_eq!(footer["children"][0]["props"]["preserveWhitespace"], true);
+            assert_eq!(footer["children"][1]["children"][0], "Codex high");
+            assert_eq!(footer["children"][2]["children"][1]["children"][0], "42%");
+        }
     }
 
     #[test]

@@ -71,10 +71,12 @@ skills, los servidores MCP y los subagentes en todos los proyectos de
 confianza, ejecutá `"$T" inventory --global --auto` una vez. El inventario
 se actualiza cuando Codex consulta el pie y se guarda en tu perfil.
 
-En el proveedor MCP de Rust, el modo automático da prioridad al contexto,
-al objetivo del hilo y a los agentes. Codex distribuye los bloques según
-el ancho disponible. Un ejemplo con dos agentes activos y tres que
-terminaron su último turno queda así.
+En el proveedor MCP de Rust, el modo automático empieza con
+`usuario@host:ruta`, el modelo y el nivel de razonamiento, seguidos de las
+barras de contexto y de cuotas. Después van el objetivo del hilo y los
+agentes. Codex distribuye los bloques según el ancho disponible. Este
+ejemplo parcial muestra dos agentes activos y tres que terminaron su
+último turno.
 
 ```text
 ctx:━━━━━╌╌╌╌╌╌╌ 42% · 112k  🎯 active 18k/100k tokens

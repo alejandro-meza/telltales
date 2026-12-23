@@ -74,9 +74,10 @@ The last command queries the local Codex app-server. Run
 and subagent activity across trusted projects. The provider refreshes
 the inventory as Codex reads the footer and stores it in your profile.
 
-In the Rust MCP provider, automatic layout puts context, the thread goal
-and agents first. Codex wraps the groups to fit the terminal. This example
-shows two active agents and three whose latest turn completed.
+In the Rust MCP provider, automatic layout starts with `user@host:path`,
+model and reasoning level, then the context and quota bars. The thread goal
+and agents follow. Codex wraps the groups to fit the terminal. This partial
+example shows two active agents and three whose latest turn completed.
 
 ```text
 ctx:━━━━━╌╌╌╌╌╌╌ 42% · 112k  🎯 active 18k/100k tokens
