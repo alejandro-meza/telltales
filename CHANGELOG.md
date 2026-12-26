@@ -10,6 +10,7 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 - The automatic Rust footer for Codex starts with `user@host:path`, model
   and reasoning level, followed by the context and quota bars.
+- CI also runs the Python tests on 3.14.
 
 ### Fixed
 
