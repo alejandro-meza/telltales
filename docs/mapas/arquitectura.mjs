@@ -606,7 +606,7 @@ flowchart LR
       role: `The Claude Code statusline in Rust. It reads the payload from stdin and the same sources as
         the Python renderers, and returns the same sections and colours.`,
       status: "compared with Python in CI",
-      refs: ["rust/app/src/claude.rs:525 render()", "rust/app/src/claude/rig.rs"],
+      refs: ["rust/app/src/claude.rs:589 render()", "rust/app/src/claude/rig.rs"],
     },
     RPROV: {
       layer: "control",
@@ -652,7 +652,7 @@ flowchart LR
         <code>$CODEX_HOME/telltales-inventory-auto/</code> or, if the project was enabled on its own,
         in <code>.codex/telltales-inventory.json</code>.`,
       status: "written by telltales itself; expires after 5 minutes",
-      refs: ["rust/app/src/inventory.rs:23 FRESH_SECS", "rust/app/src/inventory.rs:363 cached()"],
+      refs: ["rust/app/src/inventory.rs:23 FRESH_SECS", "rust/app/src/inventory.rs:410 cached()"],
     },
     RMAN: {
       layer: "policy",
@@ -662,8 +662,8 @@ flowchart LR
         <code>codex-mcp</code> backend: it registers the provider and configures its sections.`,
       status: "compared with Python in CI",
       refs: [
-        "rust/app/src/manage.rs:109 run()",
-        "rust/app/src/storage.rs:419 registration()",
+        "rust/app/src/manage.rs:116 run()",
+        "rust/app/src/storage.rs:527 registration()",
         "rust/app/src/menu.rs",
       ],
       warn: `Same rules: without <code>--write</code> it only shows the plan, and a foreign entry is not

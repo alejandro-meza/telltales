@@ -83,6 +83,11 @@ enum Command {
         #[arg(long)]
         write: bool,
     },
+    /// Show or change the language of the menu.
+    Language {
+        /// en or es.
+        language: Option<String>,
+    },
     #[command(external_subcommand)]
     Unknown(Vec<OsString>),
 }
@@ -97,11 +102,13 @@ enum ConfigCommand {
     Unknown(Vec<OsString>),
 }
 
-struct Context {
+pub(crate) struct Context {
     backend: &'static str,
     project: PathBuf,
     project_registration: bool,
     plain: bool,
+    /// `--plain` was given. `NO_COLOR` alone keeps the full-screen menu.
+    numbered: bool,
 }
 
 type Outcome = Result<u8, String>;
@@ -142,6 +149,7 @@ pub fn run(args: &[OsString]) -> u8 {
         project,
         project_registration: selected.is_some(),
         plain: cli.plain || env::var_os("NO_COLOR").is_some(),
+        numbered: cli.plain,
     };
     let result = match cli.command {
         None => menu::run(&mut ctx),
@@ -272,6 +280,7 @@ impl Context {
             Command::Status { json } => self.status(json),
             Command::Install { write, force } => self.registration(true, force, write),
             Command::Uninstall { write } => self.registration(false, false, write),
+            Command::Language { language } => self.language(language.as_deref()),
             Command::Unknown(rest) => Ok(unknown_command("tell", &rest)),
             Command::Config(ConfigCommand::Unknown(rest)) => {
                 Ok(unknown_command("tell config", &rest))
@@ -293,6 +302,25 @@ impl Context {
             Command::Disable { section, global } => self.edit(&section, Value::Bool(false), global),
             Command::Set { key, value, global } => self.edit(&key, Value::String(value), global),
         }
+    }
+
+    fn language(&self, code: Option<&str>) -> Outcome {
+        use menu::text::{self, Lang};
+        let Some(code) = code else {
+            println!("{}", text::current().code());
+            return Ok(0);
+        };
+        let Some(lang) = Lang::from_code(code) else {
+            self.say(&format!("✗ unknown language: {code}"));
+            println!("known: en, es");
+            return Ok(2);
+        };
+        text::save(lang)?;
+        self.say(&format!("✓ menu language → {}", lang.name()));
+        if text::override_lang().is_some_and(|active| active != lang) {
+            self.say("! but $TELLTALES_LANG overrides it.");
+        }
+        Ok(0)
     }
 
     fn registration(&self, install: bool, force: bool, write: bool) -> Outcome {

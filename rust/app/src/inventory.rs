@@ -115,6 +115,63 @@ pub fn run(args: &[OsString]) -> u8 {
     }
 }
 
+/// Automatic refresh settings: the project's own (`None` follows the global one), and the
+/// global default.
+pub fn preferences(project: &Path) -> (Option<bool>, bool) {
+    state::preferences(&root(project))
+}
+
+pub fn set_global(enabled: bool) -> Result<(), String> {
+    state::set_global(enabled)
+}
+
+/// Turning it on asks Codex for a first sample, which can take a few seconds.
+pub fn set_project(project_dir: &Path, enabled: Option<bool>) -> Result<(), String> {
+    let project = project(Some(root(project_dir)))?;
+    match enabled {
+        None => state::set_project(&project, None),
+        Some(false) => state::set_project(&project, Some(state::Override::Disabled)),
+        Some(true) => {
+            check_cache_path(&project)?;
+            let (data, _) = collect(&project, None)?;
+            auto::write_manual(&project, &snapshot(data))?;
+            state::set_project(&project, Some(state::Override::Local))
+        }
+    }
+}
+
+fn root(path: &Path) -> PathBuf {
+    path.to_str()
+        .and_then(provider::project)
+        .unwrap_or_else(|| path.to_owned())
+}
+
+fn check_cache_path(project: &Path) -> Result<(), String> {
+    if cache_path(&config::load(Some(project), true)) == CACHE {
+        return Ok(());
+    }
+    Err(format!(
+        "--auto requires the default inventory_path ({CACHE})"
+    ))
+}
+
+fn collect(project: &Path, thread: Option<&str>) -> Result<(Value, Vec<String>), String> {
+    let mut client = Client::connect(project)?;
+    let (data, failures) = refresh(&mut client, project, thread);
+    drop(client);
+    if data.as_object().is_none_or(Map::is_empty) {
+        return Err(format!(
+            "Codex inventory unavailable ({})",
+            failures.join("; ")
+        ));
+    }
+    Ok((data, failures))
+}
+
+fn snapshot(data: Value) -> Value {
+    json!({"version": 1, "refreshedAt": Utc::now().timestamp(), "sections": data})
+}
+
 fn execute(args: Args) -> Result<(), String> {
     if args.global {
         return state::set_global(args.auto);
@@ -126,10 +183,8 @@ fn execute(args: Args) -> Result<(), String> {
     if args.inherit {
         return state::set_project(&project, None);
     }
-    if args.auto && cache_path(&config::load(Some(&project), true)) != CACHE {
-        return Err(format!(
-            "--auto requires the default inventory_path ({CACHE})"
-        ));
+    if args.auto {
+        check_cache_path(&project)?;
     }
     let thread = args
         .thread_id
@@ -138,19 +193,11 @@ fn execute(args: Args) -> Result<(), String> {
     if thread.as_deref().is_some_and(|id| !valid_thread(id)) {
         return Err("invalid Codex parent thread ID".into());
     }
-    let mut client = Client::connect(&project)?;
-    let (data, failures) = refresh(&mut client, &project, thread.as_deref());
-    drop(client);
-    if data.as_object().is_none_or(Map::is_empty) {
-        return Err(format!(
-            "Codex inventory unavailable ({})",
-            failures.join("; ")
-        ));
-    }
+    let (data, failures) = collect(&project, thread.as_deref())?;
     for failure in failures {
         eprintln!("tell inventory: {failure}");
     }
-    let cache = json!({"version": 1, "refreshedAt": Utc::now().timestamp(), "sections": data});
+    let cache = snapshot(data.clone());
     if args.write || args.auto {
         auto::write_manual(&project, &cache)?;
     }

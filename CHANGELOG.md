@@ -8,8 +8,19 @@ None of these versions has been published on PyPI yet.
 
 ## Unreleased
 
+### Added
+
+- A new full-screen menu in the Rust executable. It previews the line while
+  you edit, changes several sections with one save, says which file wins and
+  installs or uninstalls after showing the plan. It also has the Codex
+  inventory settings.
+- The menu speaks English and Spanish. Switch with `L`, with
+  `tell language en|es` or with `TELLTALES_LANG`.
+
 ### Changed
 
+- `NO_COLOR` keeps the full-screen menu, without colour. `--plain` still
+  opens the numbered one.
 - A new logo in the menu.
 - The management command is now `tell`. `telltales` still works as an alias,
   and existing registrations need no change.

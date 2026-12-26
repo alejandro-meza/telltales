@@ -14,7 +14,7 @@ const BAR_WIDTH: usize = 12;
 const MIN_BAR_WIDTH: usize = 4;
 const SEPARATOR: &str = " | ";
 
-type Style = &'static str;
+pub type Style = &'static str;
 
 #[derive(Default)]
 struct Line(Vec<(String, Style)>);
@@ -79,7 +79,7 @@ fn cell_width(text: &str) -> usize {
     width
 }
 
-fn sgr(style: Style) -> &'static str {
+pub fn sgr(style: Style) -> &'static str {
     match style {
         "dim" => "\x1b[2m",
         "bold green" => "\x1b[1;32m",
@@ -426,11 +426,22 @@ fn block(parts: impl IntoIterator<Item = Option<Line>>) -> Line {
     line
 }
 
-fn build_blocks(data: &Value, cfg: &Config, rig: &rig::Rig<'_>, bar_width: usize) -> Vec<Line> {
-    let when =
-        |key: &str, render: &dyn Fn() -> Option<Line>| cfg.enabled(key).then(render).flatten();
-    let identity = block([
-        when("prompt", &|| {
+/// Blocks of the line, in order. A row never splits one.
+const BLOCKS: &[&[&str]] = &[
+    &["prompt", "model"],
+    &["context", "rate_limits"],
+    &[
+        "codex", "kimi", "kilo", "api", "cline", "lumo", "pi", "agy", "jev", "handoff", "skills",
+    ],
+    &["duration"],
+];
+
+/// Draws one section, given the width of its bars.
+type Source<'a> = &'a dyn Fn(&str, usize) -> Option<Line>;
+
+fn section(data: &Value, cfg: &Config, rig: &rig::Rig<'_>, key: &str, bar: usize) -> Option<Line> {
+    match key {
+        "prompt" => {
             let shown = if cfg.option("path") == "cwd" {
                 rig.cwd?
             } else {
@@ -440,31 +451,33 @@ fn build_blocks(data: &Value, cfg: &Config, rig: &rig::Rig<'_>, bar_width: usize
             line.push(":", "");
             line.push(abbreviate(shown), "bold blue");
             Some(line)
-        }),
-        when("model", &|| render_model(data)),
-    ]);
-    let session = block([
-        when("context", &|| render_context(data, bar_width)),
-        when("rate_limits", &|| render_rate_limits(data, bar_width)),
-    ]);
-    let fleet = rig::DELEGATION_PLUGINS.iter().map(|&(label, dir)| {
-        when(label, &|| {
+        }
+        "model" => render_model(data),
+        "context" => render_context(data, bar),
+        "rate_limits" => render_rate_limits(data, bar),
+        "jev" => rig.jev(cfg.option("disabled")),
+        "handoff" => Some(Line::label(
+            "handoff",
+            handoff(Path::new(rig.project), data["session_id"].as_str(), false),
+        )),
+        "skills" => rig.skills(),
+        "duration" => render_duration(data),
+        _ => {
+            let &(label, dir) = rig::DELEGATION_PLUGINS.iter().find(|(l, _)| *l == key)?;
             rig.delegation(label, dir, cfg.option("disabled"))
+        }
+    }
+}
+
+fn build_blocks(cfg: &Config, source: Source<'_>, bar_width: usize) -> Vec<Line> {
+    BLOCKS
+        .iter()
+        .map(|keys| {
+            block(
+                keys.iter()
+                    .map(|key| cfg.enabled(key).then(|| source(key, bar_width)).flatten()),
+            )
         })
-    });
-    let rig_status = block(fleet.chain([
-        when("jev", &|| rig.jev(cfg.option("disabled"))),
-        when("handoff", &|| {
-            Some(Line::label(
-                "handoff",
-                handoff(Path::new(rig.project), data["session_id"].as_str(), false),
-            ))
-        }),
-        when("skills", &|| rig.skills()),
-    ]));
-    let clock = when("duration", &|| render_duration(data)).unwrap_or_default();
-    [identity, session, rig_status, clock]
-        .into_iter()
         .filter(|block| !block.0.is_empty())
         .collect()
 }
@@ -496,13 +509,13 @@ fn terminal_width() -> Option<usize> {
         .filter(|width| *width > 0)
 }
 
-fn build_rows(data: &Value, cfg: &Config, rig: &rig::Rig<'_>, width: Option<usize>) -> Vec<Line> {
+fn build_rows(cfg: &Config, source: Source<'_>, width: Option<usize>) -> Vec<Line> {
     let base_bar_width = cfg.values["_bar_width"]
         .as_i64()
         .map_or(BAR_WIDTH, |value| {
             value.clamp(MIN_BAR_WIDTH as i64, BAR_WIDTH as i64) as usize
         });
-    let blocks = build_blocks(data, cfg, rig, base_bar_width);
+    let blocks = build_blocks(cfg, source, base_bar_width);
     let Some(width) = width.filter(|_| cfg.option("layout") != "single") else {
         return vec![block(blocks.into_iter().map(Some))];
     };
@@ -519,7 +532,58 @@ fn build_rows(data: &Value, cfg: &Config, rig: &rig::Rig<'_>, width: Option<usiz
         return rows;
     }
     let narrowed = BAR_WIDTH.saturating_sub(reduction).max(MIN_BAR_WIDTH);
-    pack(build_blocks(data, cfg, rig, narrowed), width)
+    pack(build_blocks(cfg, source, narrowed), width)
+}
+
+/// The line with invented data, for the menu. The same code lays it out. `focus` names a
+/// section that must be visible even if the invented project has nothing to say about it.
+pub fn sample(cfg: &Config, width: usize, focus: &str) -> Vec<Vec<(String, Style)>> {
+    let data = serde_json::json!({
+        "model": {"display_name": "Opus 5"},
+        "context_window": {"used_percentage": 17, "current_usage": {"input_tokens": 165_000}},
+        "rate_limits": {
+            "five_hour": {"used_percentage": 18}, "seven_day": {"used_percentage": 45},
+        },
+    });
+    let source = |key: &str, bar: usize| {
+        let mut line = Line::default();
+        match key {
+            "prompt" => {
+                line.push("dev@laptop", "bold green");
+                line.push(":", "");
+                let cwd = cfg.option("path") == "cwd";
+                line.push(
+                    if cwd { "~/work/api/src" } else { "~/work/api" },
+                    "bold blue",
+                );
+            }
+            "model" => return render_model(&data),
+            "context" => return render_context(&data, bar),
+            "rate_limits" => return render_rate_limits(&data, bar),
+            "codex" | "handoff" => line.push(key, "cyan"),
+            "kimi" => line.push(key, "bold yellow"),
+            "skills" => {
+                line.push("skills:", "dim");
+                line.push("G0", "dim");
+                line.push(" ", "dim");
+                line.push("L2", "cyan");
+                line.push(" ", "dim");
+                line.push("+6", "cyan");
+            }
+            "duration" => {
+                line.push("⏱ ", "dim");
+                line.push("8m", "magenta");
+            }
+            _ if key == focus => line.push(key, "white"),
+            _ if cfg.option("disabled") == "grey" => line.push(key, "bright_black"),
+            _ => return None,
+        }
+        Some(line)
+    };
+    build_rows(cfg, &source, Some(width))
+        .into_iter()
+        .map(|line| line.0)
+        .collect()
 }
 
 pub fn render(data: &Value) -> String {
@@ -551,7 +615,11 @@ pub fn render(data: &Value) -> String {
         9999
     };
     emit(
-        build_rows(data, &cfg, &rig, terminal_width()),
+        build_rows(
+            &cfg,
+            &|key, bar| section(data, &cfg, &rig, key, bar),
+            terminal_width(),
+        ),
         terminal && !dumb,
         console_width,
     )
@@ -609,7 +677,11 @@ mod tests {
             ".",
             tempfile::tempdir().unwrap().path().to_owned(),
         );
-        let rows = build_rows(&data, &cfg, &rig, Some(40));
+        let rows = build_rows(
+            &cfg,
+            &|key, bar| section(&data, &cfg, &rig, key, bar),
+            Some(40),
+        );
         assert_eq!(
             emit(rows, false, 9999),
             "Orb\nctx:━━━━━━━━╌╌╌ 75% | 5h:━━━╌╌╌╌╌╌╌╌ 25%"

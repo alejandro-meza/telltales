@@ -159,6 +159,18 @@ pub(super) fn set_project(project: &Path, preference: Option<Override>) -> Resul
     state_result(&home, result, preference.is_none())
 }
 
+/// The project's own preference and the global default.
+pub(super) fn preferences(project: &Path) -> (Option<bool>, bool) {
+    let own = ProjectState::open(project)
+        .and_then(|state| state.preference().ok())
+        .flatten()
+        .map(|preference| preference == Override::Local);
+    let global = codex_home()
+        .and_then(|home| Profile::open(&home, None, false).map_err(|err| err.to_string()))
+        .is_ok_and(|profile| marker_exists(&profile.global()).unwrap_or(false));
+    (own, global)
+}
+
 fn state_result(home: &Path, result: io::Result<()>, removing: bool) -> Result<(), String> {
     match result {
         Err(err) if removing && err.kind() == io::ErrorKind::NotFound => Ok(()),

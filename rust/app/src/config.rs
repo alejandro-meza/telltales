@@ -139,7 +139,18 @@ pub fn target(project: Option<&Path>, codex: bool) -> PathBuf {
     base.join(FILENAME)
 }
 
+/// Changes that are not on disk yet, for the layer called `scope`.
+pub struct Draft<'a> {
+    pub scope: &'a str,
+    pub changes: &'a [(&'static str, Value)],
+}
+
 pub fn load(project: Option<&Path>, codex: bool) -> Config {
+    load_draft(project, codex, None)
+}
+
+/// The configuration as it would be after saving `draft`.
+pub fn load_draft(project: Option<&Path>, codex: bool, draft: Option<Draft<'_>>) -> Config {
     let mut paths = Vec::with_capacity(4);
     if let Ok(exe) = env::current_exe() {
         paths.push(("sibling", exe.with_file_name(FILENAME)));
@@ -151,7 +162,7 @@ pub fn load(project: Option<&Path>, codex: bool) -> Config {
     if let Some(path) = env_path("TELLTALES_CONFIG") {
         paths.push(("env", path));
     }
-    resolve(paths, codex)
+    resolve(paths, codex, draft)
 }
 
 fn merge(base: &mut Value, update: Value) {
@@ -165,7 +176,7 @@ fn merge(base: &mut Value, update: Value) {
     }
 }
 
-fn resolve(paths: Vec<(&str, PathBuf)>, codex: bool) -> Config {
+fn resolve(paths: Vec<(&str, PathBuf)>, codex: bool, draft: Option<Draft<'_>>) -> Config {
     let mut values = json!({"sections": {}});
     for &section in if codex { MCP_SECTIONS } else { SECTIONS } {
         values["sections"][section] = Value::Bool(section != "tokens");
@@ -181,6 +192,23 @@ fn resolve(paths: Vec<(&str, PathBuf)>, codex: bool) -> Config {
             .and_then(|s| parse(&s, false).ok())
             .filter(Value::is_object);
         let readable = layer.is_some();
+        let layer = match &draft {
+            Some(draft) if draft.scope == scope && !draft.changes.is_empty() => {
+                let mut layer = layer.unwrap_or_else(|| json!({}));
+                for (key, value) in draft.changes {
+                    if value.is_boolean() {
+                        if !layer["sections"].is_object() {
+                            layer["sections"] = json!({});
+                        }
+                        layer["sections"][*key] = value.clone();
+                    } else {
+                        layer[*key] = value.clone();
+                    }
+                }
+                Some(layer)
+            }
+            _ => layer,
+        };
         if let Some(layer) = layer {
             if let Some(sections) = layer["sections"].as_object() {
                 declares.extend(sections.keys().cloned());
@@ -233,6 +261,30 @@ fn parse(text: &str, editing: bool) -> Result<Value, String> {
 /// Change a section (boolean) or an option (string), preserving unrelated
 /// settings and comments. Return false without rewriting an unchanged file.
 pub fn set(path: &Path, key: &str, value: &Value, codex: bool) -> Result<bool, String> {
+    set_all(path, &[(key, value.clone())], codex).map(|changed| changed > 0)
+}
+
+/// Apply several changes with a single write: all of them or none. Return how many keys
+/// were different in the file.
+pub fn set_all(path: &Path, changes: &[(&str, Value)], codex: bool) -> Result<usize, String> {
+    for (key, value) in changes {
+        validate(key, value)?;
+    }
+    let mut text = original_text(path, codex)?;
+    let mut changed = 0;
+    for (key, value) in changes {
+        if let Some(edited) = edit(path, &text, key, value)? {
+            text = edited;
+            changed += 1;
+        }
+    }
+    if changed > 0 {
+        atomic(path, text.as_bytes())?;
+    }
+    Ok(changed)
+}
+
+fn validate(key: &str, value: &Value) -> Result<(), String> {
     match value {
         Value::Bool(_) if SECTIONS.contains(&key) || MCP_SECTIONS.contains(&key) => (),
         Value::Bool(_) => return Err(format!("unknown section: {key}")),
@@ -244,10 +296,13 @@ pub fn set(path: &Path, key: &str, value: &Value, codex: bool) -> Result<bool, S
         }
         _ => return Err(format!("invalid setting: {key}")),
     }
+    Ok(())
+}
+
+fn original_text(path: &Path, codex: bool) -> Result<String, String> {
     let existing = path.try_exists().map_err(|e| e.to_string())?;
-    let input = if existing {
-        read(path)
-            .ok_or_else(|| format!("cannot read {} as a configuration file", path.display()))?
+    if existing {
+        read(path).ok_or_else(|| format!("cannot read {} as a configuration file", path.display()))
     } else {
         let header = if codex {
             HEADER.replace(".claude", ".codex").replace(
@@ -257,14 +312,17 @@ pub fn set(path: &Path, key: &str, value: &Value, codex: bool) -> Result<bool, S
         } else {
             HEADER.to_owned()
         };
-        format!("{header}\nsections: {{}}\n")
-    };
+        Ok(format!("{header}\nsections: {{}}\n"))
+    }
+}
 
-    let mut expected = parse(&input, true)?;
+/// `input` with one setting changed, or `None` if it already has that value.
+fn edit(path: &Path, input: &str, key: &str, value: &Value) -> Result<Option<String>, String> {
+    let mut expected = parse(input, true)?;
     if !expected.is_object() {
         return Err(format!("{} is not a mapping", path.display()));
     }
-    let doc = Document::from_str(&input).map_err(|e| e.to_string())?;
+    let doc = Document::from_str(input).map_err(|e| e.to_string())?;
     let root = doc
         .as_mapping()
         .ok_or_else(|| format!("{} is not a mapping", path.display()))?;
@@ -274,7 +332,7 @@ pub fn set(path: &Path, key: &str, value: &Value, codex: bool) -> Result<bool, S
             *sections = json!({});
         }
         if !sections[key].is_null() && truthy(&sections[key]) == enabled {
-            return Ok(false);
+            return Ok(None);
         }
         sections[key] = value.clone();
         if let Some(mapping) = root.get_mapping("sections").filter(|m| !m.is_empty()) {
@@ -286,7 +344,7 @@ pub fn set(path: &Path, key: &str, value: &Value, codex: bool) -> Result<bool, S
         }
     } else if let Some(option) = value.as_str() {
         if expected[key] == option {
-            return Ok(false);
+            return Ok(None);
         }
         expected[key] = value.clone();
         let style = root
@@ -303,8 +361,7 @@ pub fn set(path: &Path, key: &str, value: &Value, codex: bool) -> Result<bool, S
     if output.len() > MAX_BYTES as usize || parse(&output, true)? != expected {
         return Err(format!("cannot preserve settings in {}", path.display()));
     }
-    atomic(path, output.as_bytes())?;
-    Ok(true)
+    Ok(Some(output))
 }
 
 #[cfg(test)]
@@ -315,7 +372,7 @@ mod tests {
 
     #[test]
     fn defaults_are_ordered_and_scoped() {
-        let cfg = resolve(vec![], false);
+        let cfg = resolve(vec![], false, None);
         let sections = cfg.values["sections"].as_object().unwrap();
         assert!(
             sections
@@ -329,7 +386,7 @@ mod tests {
                 .all(|s| cfg.enabled(s) && cfg.source(s) == "default")
         );
         assert_eq!(cfg.values.as_object().unwrap().len(), 4);
-        let codex = resolve(vec![], true);
+        let codex = resolve(vec![], true, None);
         assert_eq!(codex.values["sections"]["mcp"], true);
         assert_eq!(codex.values["sections"]["delegations"], true);
     }
@@ -351,7 +408,7 @@ mod tests {
             fs::write(&p, yaml).unwrap();
             paths.push((scope, p));
         }
-        let cfg = resolve(paths, false);
+        let cfg = resolve(paths, false, None);
         assert_eq!(cfg.option("layout"), "single");
         assert_eq!(cfg.source("layout"), "sibling");
         assert_eq!(cfg.option("path"), "project");
@@ -379,7 +436,7 @@ mod tests {
             &"x".repeat(65537),
         ] {
             fs::write(&path, input).unwrap();
-            let cfg = resolve(vec![("env", path.clone())], false);
+            let cfg = resolve(vec![("env", path.clone())], false, None);
             assert!(cfg.enabled("skills"));
             assert_eq!(cfg.layers[0]["exists"], true);
             assert_eq!(cfg.layers[0]["readable"], false);
@@ -387,7 +444,10 @@ mod tests {
             assert_eq!(fs::read_to_string(&path).unwrap(), input);
         }
         fs::write(&path, format!("path: cwd\n#{}", "a".repeat(65536 - 11))).unwrap();
-        assert_eq!(resolve(vec![("home", path)], false).option("path"), "cwd");
+        assert_eq!(
+            resolve(vec![("home", path)], false, None).option("path"),
+            "cwd"
+        );
     }
 
     #[test]
@@ -465,6 +525,47 @@ mod tests {
             fs::read_to_string(&path).unwrap(),
             input.replace("true}", "true, duration: false}")
         );
-        assert!(!resolve(vec![("home", path)], false).enabled("model"));
+        assert!(!resolve(vec![("home", path)], false, None).enabled("model"));
+    }
+
+    #[test]
+    fn a_batch_is_one_write_and_all_or_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("telltales.yaml");
+        std::fs::write(&path, "# mine\nsections:\n  kimi: true # keep\n").unwrap();
+        let changes = [
+            ("kimi", json!(false)),
+            ("codex", json!(false)),
+            ("layout", json!("single")),
+        ];
+        assert_eq!(set_all(&path, &changes, false), Ok(3));
+        let saved = std::fs::read_to_string(&path).unwrap();
+        assert!(saved.starts_with("# mine\n") && saved.contains("# keep"));
+        assert_eq!(set_all(&path, &changes, false), Ok(0));
+
+        let bad = [("kimi", json!(true)), ("layout", json!("wide"))];
+        assert!(set_all(&path, &bad, false).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), saved);
+
+        let new = tmp.path().join("new/telltales.yaml");
+        assert_eq!(set_all(&new, &changes, false), Ok(3));
+        assert!(!resolve(vec![("home", new)], false, None).enabled("codex"));
+    }
+
+    #[test]
+    fn a_draft_applies_to_its_layer_only() {
+        let tmp = tempfile::tempdir().unwrap();
+        let env = tmp.path().join("env.yaml");
+        std::fs::write(&env, "sections: {kimi: true}\n").unwrap();
+        let changes = [("kimi", json!(false)), ("path", json!("cwd"))];
+        let draft = Draft {
+            scope: "project",
+            changes: &changes,
+        };
+        let paths = vec![("project", tmp.path().join("missing")), ("env", env)];
+        let cfg = resolve(paths, false, Some(draft));
+        assert!(cfg.enabled("kimi"));
+        assert_eq!(cfg.source("kimi"), "env");
+        assert_eq!((cfg.option("path"), cfg.source("path")), ("cwd", "project"));
     }
 }

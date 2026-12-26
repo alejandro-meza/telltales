@@ -416,45 +416,47 @@ fn edit_config(
     Ok(())
 }
 
-pub fn registration(
-    backend: &str,
-    project: Option<&Path>,
-    install: bool,
-    force: bool,
-    write: bool,
-) -> Result<Vec<String>, String> {
+/// What a tool's settings say about us, read once and shared by the plan and the write.
+struct Inspection {
+    path: PathBuf,
+    json: Value,
+    toml: DocumentMut,
+    entry: Entry,
+    label: &'static str,
+    detail: String,
+    exe: String,
+    command: String,
+}
+
+fn inspect(backend: &str, project: Option<&Path>, install: bool) -> Result<Inspection, String> {
     let path = location(backend, project)?;
-    let location = path.display();
     let mcp = backend == "codex-mcp";
-    let forward_home = mcp && install;
     let exe = if backend == "codex-native" {
         String::new()
     } else {
         executable()?
     };
     let command = render_command(&exe);
-    let mut json_doc = Value::Null;
-    let mut toml_doc = DocumentMut::new();
+    let mut json = Value::Null;
+    let mut toml = DocumentMut::new();
     let (entry, label, detail) = if backend == "claude" {
-        json_doc = settings(&path)?;
+        json = settings(&path)?;
         (
-            claude_entry(&json_doc, &command),
+            claude_entry(&json, &command),
             "statusLine",
             format!("command: {command}"),
         )
     } else {
-        toml_doc = config(&path)?;
+        toml = config(&path)?;
         if mcp {
-            let mut entry = mcp_entry(&toml_doc, &exe);
-            if entry == Entry::Current
-                && forward_home
-                && mcp_server(&toml_doc).is_some_and(needs_codex_home)
+            let mut entry = mcp_entry(&toml, &exe);
+            if entry == Entry::Current && install && mcp_server(&toml).is_some_and(needs_codex_home)
             {
                 entry = Entry::Legacy;
             }
             (entry, "MCP server", format!("command: {exe} codex-mcp"))
         } else {
-            let items = native_items(&toml_doc).map_err(|e| format!("{location}: {e}"))?;
+            let items = native_items(&toml).map_err(|e| format!("{}: {e}", path.display()))?;
             let state = match items {
                 None => Entry::Absent,
                 Some(v) if v == NATIVE => Entry::Current,
@@ -473,6 +475,75 @@ pub fn registration(
             )
         }
     };
+    Ok(Inspection {
+        path,
+        json,
+        toml,
+        entry,
+        label,
+        detail,
+        exe,
+        command,
+    })
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Registered {
+    No,
+    Yes,
+    /// Ours, but an earlier version or another path wrote it.
+    Outdated,
+    /// It belongs to another tool. Holds what is there now.
+    Foreign(String),
+}
+
+/// What the menu shows before it changes anything.
+#[derive(Clone, Debug)]
+pub struct Plan {
+    pub path: PathBuf,
+    pub state: Registered,
+    /// What installing adds.
+    pub adds: String,
+}
+
+pub fn plan(backend: &str, project: Option<&Path>) -> Result<Plan, String> {
+    let found = inspect(backend, project, true)?;
+    Ok(Plan {
+        path: found.path,
+        state: match found.entry {
+            Entry::Absent => Registered::No,
+            Entry::Current => Registered::Yes,
+            Entry::Legacy => Registered::Outdated,
+            Entry::Foreign(current) => Registered::Foreign(current),
+        },
+        adds: match backend {
+            "claude" => found.command,
+            "codex-mcp" => format!("{} codex-mcp", found.exe),
+            _ => NATIVE.join(", "),
+        },
+    })
+}
+
+pub fn registration(
+    backend: &str,
+    project: Option<&Path>,
+    install: bool,
+    force: bool,
+    write: bool,
+) -> Result<Vec<String>, String> {
+    let Inspection {
+        path,
+        json: mut json_doc,
+        toml: mut toml_doc,
+        entry,
+        label,
+        detail,
+        exe,
+        command,
+    } = inspect(backend, project, install)?;
+    let location = path.display();
+    let mcp = backend == "codex-mcp";
+    let forward_home = mcp && install;
     let foreign = matches!(entry, Entry::Foreign(_));
     let mut lines = if install {
         let verb = match entry {
