@@ -15,6 +15,12 @@ El estado vive en el color, no en el ancho.
 
 ---
 
+<p align="center">
+  <img src="docs/img/menu.png" width="800" alt="El menú de tell: una vista previa a color de la línea y, debajo, las opciones para instalarla, personalizarla y configurarla">
+</p>
+
+El menú, `tell`, con la vista previa de la línea. En Claude Code se ve así:
+
 ```
 dev@laptop:~/work/api | Opus 5 | ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 165k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 18% 7d:╌╌╌╌╌╌╌╌╌╌╌╌ 1% | codex | kimi | handoff | skills:G0 L2 +6 | ⏱ 8m
 ```

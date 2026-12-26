@@ -20,6 +20,12 @@ State lives in the colour, not in the width.
 
 ---
 
+<p align="center">
+  <img src="docs/img/menu.png" width="800" alt="The tell menu: a colour preview of the status line above the options to install, customise and set it up">
+</p>
+
+The menu, `tell`, with a preview of the line. In Claude Code it reads:
+
 ```
 dev@laptop:~/work/api | Opus 5 | ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 165k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 18% 7d:╌╌╌╌╌╌╌╌╌╌╌╌ 1% | codex | kimi | handoff | skills:G0 L2 +6 | ⏱ 8m
 ```

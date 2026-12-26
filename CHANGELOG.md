@@ -14,6 +14,7 @@ None of these versions has been published on PyPI yet.
   you edit, changes several sections with one save, says which file wins and
   installs or uninstalls after showing the plan. The Rust one also has the
   Codex custom footer and its inventory settings.
+- The READMEs show the menu and the line in colour.
 - The menu speaks English and Spanish. Switch with `L`, with
   `tell language en|es` or with `TELLTALES_LANG`.
 
