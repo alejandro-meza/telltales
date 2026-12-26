@@ -23,7 +23,8 @@ None of these versions has been published on PyPI yet.
 - The READMEs install the Python package from a checkout. They pointed at
   PyPI, where Telltales has not been published yet.
 - The architecture map covers the Rust executable, its Codex provider and the
-  background inventory. Its `telltales.py` line references are current again.
+  background inventory. Its `telltales.py` line references are current again. It
+  is now in English.
 
 ## 0.5.0 · 2026-12-16
 

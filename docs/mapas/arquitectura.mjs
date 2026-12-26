@@ -1,99 +1,100 @@
-// Mapa de arquitectura de telltales.
+// Architecture map of telltales.
 //
 
 export default {
   out: "output/mapas/arquitectura-mapa.html",
-  navLabel: "Arquitectura",
+  lang: "en",
+  navLabel: "Architecture",
 
-  title: "Cómo telltales arma la línea",
-  eyebrow: "telltales · documentación de arquitectura",
-  lead: `telltales es un <b>lector del estado ajeno</b>. Claude Code lo invoca en cada turno con un
-    payload JSON por stdin y recibe la línea ya armada. Lo interesante no es el render: es de
-    dónde sale cada dato. Cuatro de las dieciséis secciones se responden con el payload, y las otras doce
-    salen a leer archivos que escribieron otras herramientas — la config de Claude Code, los jobs de
-    los plugins de delegación, el estado de sesión del handoff kit, las skills instaladas y el transcript de la
-    sesión. Del otro lado, Codex CLI no ejecuta comandos externos: el paquete le ofrece un preset
-    de sus ítems nativos y, en modo experimental, un proveedor MCP que dibuja las mismas barras en
-    su pie. Hay <b>dos implementaciones</b>: la de Python, que es la referencia, y un ejecutable
-    Rust que reúne la línea, el proveedor y la gestión. Este mapa muestra ese cableado.`,
+  title: "How telltales builds the line",
+  eyebrow: "telltales · architecture documentation",
+  lead: `telltales is a <b>reader of other tools' state</b>. Claude Code invokes it on every turn with a
+    JSON payload on stdin and gets the finished line back. The interesting part is not the rendering: it is
+    where each piece of data comes from. Four of the sixteen sections are answered from the payload, and the other twelve
+    go and read files written by other tools — Claude Code's config, the delegation plugins'
+    jobs, the handoff kit's session state, the installed skills and the session
+    transcript. On the other side, Codex CLI does not run external commands: the package offers it a preset
+    of its native items and, experimentally, an MCP provider that draws the same bars in
+    its footer. There are <b>two implementations</b>: the Python one, which is the reference, and a Rust
+    executable that combines the line, the provider and the management commands. This map shows that wiring.`,
   chips: [
-    "<b>16</b> secciones",
-    "<b>7</b> fuentes en disco",
-    "<b>2</b> anfitriones: Claude Code y Codex",
-    "<b>2</b> implementaciones: Python y Rust",
-    "<b>0</b> tracebacks tolerados",
+    "<b>16</b> sections",
+    "<b>7</b> sources on disk",
+    "<b>2</b> hosts: Claude Code and Codex",
+    "<b>2</b> implementations: Python and Rust",
+    "<b>0</b> tracebacks tolerated",
   ],
   svgLabel:
-    "Diagrama de flujo: Claude Code invoca la statusline, que resuelve su configuración en capas, " +
-    "recorre dieciséis renderers y lee siete fuentes distintas en disco; en paralelo, el CLI de gestión " +
-    "escribe el registro que hace que Claude Code la invoque. Abajo, Codex lee su config.toml y " +
-    "consulta por MCP al proveedor experimental, que reusa las barras y colores de la statusline " +
-    "importándolas de telltales.py. Al lado, el ejecutable Rust atiende a los dos anfitriones y " +
-    "mantiene en segundo plano un inventario de skills, servidores MCP y subagentes.",
+    "Flowchart: Claude Code invokes the statusline, which resolves its layered configuration, " +
+    "walks sixteen renderers and reads seven different sources on disk; in parallel, the management CLI " +
+    "writes the registration that makes Claude Code invoke it. Below, Codex reads its config.toml and " +
+    "queries the experimental provider over MCP, which reuses the statusline's bars and colours " +
+    "by importing them from telltales.py. Beside it, the Rust executable serves both hosts and " +
+    "maintains a background inventory of skills, MCP servers and subagents.",
   minWidth: 1000,
 
   legend: [
-    { cls: "client", name: "Anfitriones", desc: "Claude Code y Codex: invocan, entregan el estado y dibujan" },
-    { cls: "control", name: "Render", desc: "telltales.py, los proveedores MCP y el ejecutable Rust — dibujan" },
-    { cls: "policy", name: "CLI de gestión", desc: "telltales_cli y manage.rs — configuran, nunca dibujan" },
-    { cls: "data", name: "Fuentes", desc: "lo que se lee del disco" },
-    { cls: "proto", name: "Resiliencia", desc: "las redes que impiden que la línea se rompa" },
+    { cls: "client", name: "Hosts", desc: "Claude Code and Codex: they invoke, supply the state and draw" },
+    { cls: "control", name: "Render", desc: "telltales.py, the MCP providers and the Rust executable — they draw" },
+    { cls: "policy", name: "Management CLI", desc: "telltales_cli and manage.rs — they configure, never draw" },
+    { cls: "data", name: "Sources", desc: "what is read from disk" },
+    { cls: "proto", name: "Resilience", desc: "the safety nets that keep the line from breaking" },
   ],
-  hint: "Línea punteada = protegido por, no flujo de datos",
+  hint: "Dotted line = protected by, not data flow",
 
   origin:
-    "escrito a partir de <code>telltales.py</code>, <code>telltales_cli/</code> y " +
-    "<code>CHANGELOG.md</code> en 0.2.0; actualizado el 2026-12-26 a 0.5.0 con " +
+    "written from <code>telltales.py</code>, <code>telltales_cli/</code> and " +
+    "<code>CHANGELOG.md</code> at 0.2.0; updated on 2026-12-26 to 0.5.0 with " +
     "<code>rust/app/src/</code>.",
-  homeTitle: "Empezá por cualquier caja",
-  homeIntro: `<p>Cada componente tiene su ficha: qué es, qué rol cumple, dónde verificarlo en el
-    código y qué mirar con cuidado.</p>
-    <p>Si venís sin contexto, el recorrido <b>Un turno</b> cuenta la historia principal de punta a
-    punta. <b>El lazo del registro</b> explica la parte menos obvia: quién hace que Claude Code
-    invoque este script. <b>El pie de Codex</b> muestra el camino paralelo del otro anfitrión y <b>El ejecutable Rust</b>,
-    la implementación nativa.</p>`,
+  homeTitle: "Start with any box",
+  homeIntro: `<p>Each component has its own card: what it is, what role it plays, where to verify it in the
+    code and what to watch out for.</p>
+    <p>If you are new to the project, the <b>One turn</b> flow tells the main story from end to
+    end. <b>The registration loop</b> explains the least obvious part: what makes Claude Code
+    invoke this script. <b>The Codex footer</b> shows the other host's parallel path, and <b>The Rust executable</b>
+    the native implementation.</p>`,
 
   notes: [
     {
       cls: "control",
-      title: "Alcance de este mapa",
-      body: `Muestra el flujo de datos en tiempo de ejecución. Deliberadamente no muestra el detalle
-        del formateo (barras, colores, abreviación de rutas) ni la suite de tests: son ortogonales al
-        cableado y lo taparían.`,
+      title: "Scope of this map",
+      body: `It shows the data flow at run time. It deliberately leaves out the details
+        of formatting (bars, colours, path abbreviation) and the test suite: they are orthogonal to the
+        wiring and would obscure it.`,
     },
     {
       cls: "proto",
-      title: "La restricción que manda sobre todo el diseño",
-      body: `Esto corre en <b>cada turno</b> de Claude Code. Una statusline que tira traceback es peor
-        que una statusline en blanco, así que hay dos redes independientes y un job de CI que le tira
-        stdin hostil. Toda decisión rara del diseño sale de acá.`,
+      title: "The constraint that rules the whole design",
+      body: `This runs on <b>every turn</b> of Claude Code. A statusline that tracebacks is worse
+        than a blank one, so there are two independent safety nets and a CI job that throws
+        hostile stdin at it. Every odd decision in the design comes from here.`,
     },
     {
       cls: "data",
-      title: "Límite conocido, documentado",
-      body: `Los plugins de delegación resuelven su raíz de estado desde <code>CODEX_PLUGIN_DATA</code>
-        / <code>KIMI_PLUGIN_DATA</code>, exportadas por sus hooks <code>SessionStart</code>. Un job sin
-        esas variables cae en un fallback en temp que telltales no ve: la sección queda idle aunque el
-        job haya terminado.`,
+      title: "Known limit, documented",
+      body: `The delegation plugins resolve their state root from <code>CODEX_PLUGIN_DATA</code>
+        / <code>KIMI_PLUGIN_DATA</code>, exported by their <code>SessionStart</code> hooks. A job without
+        those variables lands in a temp-directory fallback that telltales cannot see: the section stays idle even though the
+        job finished.`,
     },
     {
       cls: "policy",
-      title: "En Python, dependencias asimétricas",
-      body: `<code>telltales.py</code> depende sólo de <code>rich</code> y se puede tirar en cualquier
-        carpeta. El CLI suma typer, questionary y ruamel — y el script <b>nunca</b> los importa. Es lo
-        que permite instalar el paquete con <code>uv tool</code> y que la statusline igual corra bajo
-        el intérprete que Claude Code tenga a mano. El proveedor MCP de Codex es un tercer punto de
-        entrada, <code>python -m telltales_cli.codex_statusline</code>: vive en el paquete y toma de
-        <code>telltales.py</code> las barras y los colores.`,
+      title: "In Python, asymmetric dependencies",
+      body: `<code>telltales.py</code> depends only on <code>rich</code> and can be dropped into any
+        folder. The CLI adds typer, questionary and ruamel — and the script <b>never</b> imports them. That is
+        what lets you install the package with <code>uv tool</code> and still have the statusline run under
+        whatever interpreter Claude Code has at hand. The Codex MCP provider is a third entry
+        point, <code>python -m telltales_cli.codex_statusline</code>: it lives in the package and takes
+        its bars and colours from <code>telltales.py</code>.`,
     },
     {
       cls: "control",
-      title: "Dos implementaciones, un contrato",
-      body: `El ejecutable Rust lee los mismos archivos y respeta los mismos colores que Python.
-        <code>rust/compare.py</code> ejecuta los dos y compara salida, código de salida y archivos.
-        El objetivo del hilo, los tokens y el inventario existen <b>sólo en Rust</b>. Para no tapar el
-        dibujo, las flechas de su <code>render</code> hacia cada fuente se omiten: son las mismas que
-        salen de los renderers de Python.`,
+      title: "Two implementations, one contract",
+      body: `The Rust executable reads the same files and follows the same colours as Python.
+        <code>rust/compare.py</code> runs both and compares output, exit code and files.
+        The thread goal, the tokens and the inventory exist <b>only in Rust</b>. To keep the
+        drawing readable, the arrows from its <code>render</code> to each source are omitted: they are the same ones
+        that leave the Python renderers.`,
     },
   ],
 
@@ -122,9 +123,9 @@ flowchart LR
     subgraph LINEA["Statusline"]
         MAIN["main()"]
         CFG["load_config()"]
-        BUILD["build_line()"]
-        EMIT["emit()"]
-        GUARD["Redes anti traceback"]
+        BUILD["build_lines()"]
+        EMIT["emit_lines()"]
+        GUARD["Traceback guards"]
     end
 
     subgraph RENDER["Renderers"]
@@ -135,17 +136,17 @@ flowchart LR
         RDUR["duration"]
     end
 
-    subgraph FUENTES["Fuentes en disco"]
-        PAYLOAD[("payload stdin")]
-        YAML[("telltales.yaml<br/>4 capas")]
+    subgraph FUENTES["Sources on disk"]
+        PAYLOAD[("stdin payload")]
+        YAML[("telltales.yaml<br/>4 layers")]
         SETTINGS[("settings.json")]
-        JOBS[("jobs y decisiones")]
+        JOBS[("jobs, decisions")]
         HANDOFF[(".handoff/claude-id.md")]
-        SKILLS[("skills instaladas")]
+        SKILLS[("installed skills")]
         TRANS[("transcript jsonl")]
     end
 
-    subgraph GESTION["CLI de gestión"]
+    subgraph GESTION["Management CLI"]
         TELL["tell"]
         CCFG["config.py"]
         CSET["settings.py"]
@@ -155,17 +156,17 @@ flowchart LR
     subgraph CODEXH["Codex"]
         CODEX(("Codex CLI"))
         CXTOML[("config.toml")]
-        CXMCP["codex_statusline<br/>proveedor MCP"]
-        CXDB[("bases locales<br/>de Codex")]
+        CXMCP["codex_statusline<br/>MCP provider"]
+        CXDB[("Codex local<br/>databases")]
     end
 
-    subgraph RUST["Ejecutable Rust"]
+    subgraph RUST["Rust executable"]
         RBIN["telltales<br/>main.rs"]
         RREN["render"]
         RPROV["codex-mcp"]
         RINV["inventory"]
-        RMAN["gestión y menú"]
-        RCACHE[("caché de inventario")]
+        RMAN["manage, menu"]
+        RCACHE[("inventory cache")]
     end
 
     CC -->|payload| MAIN
@@ -174,9 +175,9 @@ flowchart LR
     RBIN --> RPROV
     RBIN --> RINV
     RBIN --> RMAN
-    RPROV -->|árbol de UI| CODEX
+    RPROV -->|UI tree| CODEX
     CODEX -->|snapshot| RPROV
-    CXMCP -->|árbol de UI| CODEX
+    CXMCP -->|UI tree| CODEX
     MAIN --> CFG
     CFG --> YAML
     MAIN --> BUILD
@@ -193,22 +194,22 @@ flowchart LR
     RSKI --> SKILLS
     RDUR --> TRANS
     BUILD --> EMIT
-    EMIT -->|una línea| CC
+    EMIT -->|the line| CC
     TELL --> CCFG
     TELL --> CSET
     CCFG --> YAML
     CSET --> SETTINGS
-    SETTINGS -->|registra| CC
+    SETTINGS -->|registers| CC
     MAIN -.-> GUARD
     BUILD -.-> GUARD
     TELL --> CXSET
     CXSET -->|tui.status_line| CXTOML
-    CXTOML -->|preset y registro MCP| CODEX
+    CXTOML -->|preset, MCP entry| CODEX
     CODEX -->|snapshot| CXMCP
-    RREN -->|una línea| CC
-    RPROV -->|objetivo| CXDB
+    RREN -->|the line| CC
+    RPROV -->|goal| CXDB
     RPROV --> RCACHE
-    RPROV -->|refresco| RINV
+    RPROV -->|refresh| RINV
     RINV -->|app-server| CODEX
     RINV --> CXDB
     RINV --> RCACHE
@@ -230,75 +231,75 @@ flowchart LR
   nodes: {
     CC: {
       layer: "client",
-      kicker: "Anfitrión",
+      kicker: "Host",
       title: "Claude Code",
-      role: `Invoca la statusline <b>en cada turno</b>, como <code>python3 /ruta/telltales.py</code> o
-        <code>/ruta/telltales render</code> según cuál esté registrada,
-        le pasa un JSON por stdin y dibuja lo que salga por stdout. Está fuera del sistema: telltales
-        no lo controla, sólo responde.`,
-      status: "borde del sistema",
-      warn: `Que corra en cada turno es la restricción que explica el resto del diseño: latencia baja,
-        cero excepciones, y nunca escribir en el camino de render.`,
+      role: `Invokes the statusline <b>on every turn</b>, as <code>python3 /path/to/telltales.py</code> or
+        <code>/path/to/telltales render</code> depending on which one is registered,
+        passes it JSON on stdin and draws whatever comes out on stdout. It is outside the system: telltales
+        does not control it, only responds.`,
+      status: "system boundary",
+      warn: `Running on every turn is the constraint that explains the rest of the design: low latency,
+        zero exceptions, and never writing on the render path.`,
     },
     MAIN: {
       layer: "control",
       kicker: "Statusline",
       title: "main()",
-      role: `Punto de entrada. Parsea el JSON de stdin, resuelve las rutas de la sesión y delega.
-        Un payload que no es un objeto se trata como vacío en vez de fallar.`,
-      impl: "Python, sólo stdlib + rich",
-      status: "estable",
+      role: `Entry point. Parses the JSON from stdin, resolves the session paths and delegates.
+        A payload that is not an object is treated as empty instead of failing.`,
+      impl: "Python, only stdlib + rich",
+      status: "stable",
       refs: ["telltales.py:1271 main()", "telltales.py:353 session_paths()"],
-      change: `En 0.2.0 <code>session_paths</code> se movió acá desde el guard por sección, porque un
-        <code>workspace</code> malformado costaba la línea entera en vez de sólo los campos que lo
-        necesitan.`,
+      change: `In 0.2.0 <code>session_paths</code> moved here from the per-section guard, because a
+        malformed <code>workspace</code> cost the whole line instead of only the fields that
+        need it.`,
     },
     CFG: {
       layer: "control",
       kicker: "Statusline",
       title: "load_config()",
-      role: `Resuelve la configuración <b>en capas</b>, de menor a mayor prioridad. Cada capa pisa
-        sólo las claves que declara, así que un proyecto que apaga una sección conserva las
-        preferencias globales para las otras quince.`,
-      impl: "merge profundo sobre DEFAULTS",
-      status: "estable",
+      role: `Resolves the configuration <b>in layers</b>, from lowest to highest priority. Each layer overrides
+        only the keys it declares, so a project that turns one section off keeps the
+        global preferences for the other fifteen.`,
+      impl: "deep merge over DEFAULTS",
+      status: "stable",
       refs: [
         "telltales.py:191 load_config()",
         "telltales.py:145 _config_candidates()",
         "telltales.py:157 _deep_merge()",
       ],
-      change: `Antes de 0.2.0 ganaba el primer archivo legible y reemplazaba todo. Un proyecto que
-        apagaba una sección perdía las nueve preferencias globales.`,
-      warn: `Tope de 64 KB por capa: la capa del proyecto se lee de un árbol que no es confiable sólo
-        por estar abierto en el editor. Una capa ausente, malformada o más grande se saltea.`,
+      change: `Before 0.2.0 the first readable file won and replaced everything. A project that
+        turned one section off lost all nine global preferences.`,
+      warn: `64 KB cap per layer: the project layer is read from a tree that is not trustworthy just
+        because it is open in the editor. A layer that is missing, malformed or larger is skipped.`,
     },
     BUILD: {
       layer: "control",
       kicker: "Statusline",
-      title: "build_line()",
-      role: `Recorre las dieciséis secciones en orden fijo, saltea las apagadas, y une con
-        <code>" | "</code> las que devolvieron algo. Cada renderer va dentro de su propio
-        <code>try</code>.`,
-      impl: "bucle sobre SECTIONS",
-      status: "estable",
-      refs: ["telltales.py:1173 build_line()", "telltales.py:1049 SECTIONS"],
+      title: "build_lines()",
+      role: `Asks <code>render_sections()</code> for the sixteen sections in a fixed order, minus the
+        ones turned off or with nothing to say, joins them with <code>" | "</code> and splits them into
+        rows when the terminal is too narrow. Each renderer runs inside its own <code>try</code>.`,
+      impl: "loop over SECTIONS",
+      status: "stable",
+      refs: ["telltales.py:1255 build_lines()", "telltales.py:1145 render_sections()", "telltales.py:1049 SECTIONS"],
     },
     EMIT: {
       layer: "control",
       kicker: "Statusline",
-      title: "emit()",
-      role: "Escribe la línea armada por stdout. Es el único punto de salida del script.",
-      status: "estable",
-      refs: ["telltales.py:301 emit()", "telltales.py:305 emit_lines()"],
+      title: "emit_lines()",
+      role: "Writes the finished line to stdout, in one row or several.",
+      status: "stable",
+      refs: ["telltales.py:305 emit_lines()"],
     },
     RPAY: {
       layer: "control",
       kicker: "Renderers",
-      title: "Las cuatro del payload",
-      role: `<code>prompt</code>, <code>model</code>, <code>context</code> y
-        <code>rate_limits</code>. Se responden enteras con lo que vino por stdin: no tocan el disco y
-        no pueden quedar desactualizadas.`,
-      status: "estable",
+      title: "The four from the payload",
+      role: `<code>prompt</code>, <code>model</code>, <code>context</code> and
+        <code>rate_limits</code>. They are answered entirely from what came in on stdin: they do not touch the disk and
+        cannot go stale.`,
+      status: "stable",
       refs: [
         "telltales.py:374 render_prompt()",
         "telltales.py:392 render_model()",
@@ -310,13 +311,13 @@ flowchart LR
       layer: "control",
       kicker: "Renderers",
       title: "codex · kimi · kilo · api · cline · lumo · pi · agy · jev",
-      role: `Las secciones de los plugins de la flota. Miran dos cosas distintas: si el plugin está
-        habilitado para este proyecto, y qué dejó en este workspace. Para codex, kimi, kilo, api, cline, lumo, pi y agy es el
-        estado del último job; si el plugin no está habilitado, la sección no se dibuja (o se dibuja gris con <code>disabled: grey</code>); para jev, si su credencial está en el entorno y si la última decisión
-        tiene el desenlace registrado. El color es todo el vocabulario — el tipo de job (rescue,
-        review) se omite a propósito.`,
-      impl: "reimplementa resolveStateDir de los plugins",
-      status: "estable, con un límite conocido",
+      role: `The sections for the plugin fleet. They look at two different things: whether the plugin is
+        enabled for this project, and what it left in this workspace. For codex, kimi, kilo, api, cline, lumo, pi and agy that is the
+        state of the last job; if the plugin is not enabled, the section is not drawn (or is drawn grey with <code>disabled: grey</code>); for jev, whether its credential is in the environment and whether the last decision
+        has its outcome recorded. The colour is the entire vocabulary — the job type (rescue,
+        review) is omitted on purpose.`,
+      impl: "reimplements the plugins' resolveStateDir",
+      status: "stable, with one known limit",
       refs: [
         "telltales.py:656 render_codex() / :660 render_kimi() / :664 render_kilo() / :668 render_api() / :672 render_cline() / :676 render_lumo() / :680 render_pi() / :684 render_agy()",
         "telltales.py:786 render_jev()",
@@ -324,20 +325,20 @@ flowchart LR
         "telltales.py:617 latest_job_status()",
         "telltales.py:755 jev_decision_state()",
       ],
-      doc: ["integrations/delegation-plugins.md", "Integraciones · Plugins de delegación"],
-      warn: `Como en toda la flota, el slug del directorio de estado sale del path <b>tal como llega</b>
-        y solo el hash del canónico. Canonicalizar las dos mitades buscaría bajo el nombre del destino
-        mientras el plugin escribe bajo el del symlink.`,
+      doc: ["integrations/delegation-plugins.md", "Integrations · Delegation plugins"],
+      warn: `As across the whole fleet, the state directory's slug comes from the path <b>exactly as received</b>
+        and only the hash from the canonical one. Canonicalizing both halves would look under the target's name
+        while the plugin writes under the symlink's.`,
     },
     RHAN: {
       layer: "control",
       kicker: "Renderers",
       title: "handoff",
-      role: `Informa la frescura del estado de <em>esta</em> sesión,
-        <code>.handoff/claude-&lt;session_id&gt;.md</code>. Cruza la marca declarada en el cuerpo
-        (nunca el mtime), el umbral de <code>.claude/handoff.json</code> y si los hooks del kit
-        están efectivamente registrados en la cadena de <code>settings.json</code>.`,
-      status: "estable",
+      role: `Reports how fresh <em>this</em> session's state is,
+        <code>.handoff/claude-&lt;session_id&gt;.md</code>. It combines the mark declared in the body
+        (never the mtime), the threshold in <code>.claude/handoff.json</code> and whether the kit's hooks
+        are actually registered in the <code>settings.json</code> chain.`,
+      status: "stable",
       refs: [
         "telltales.py:950 render_handoff()",
         "telltales.py:905 handoff_state()",
@@ -349,11 +350,11 @@ flowchart LR
       layer: "control",
       kicker: "Renderers",
       title: "skills",
-      role: `Cuenta las skills realmente cargadas en esta sesión, no las instaladas.
-        <code>~/.claude/plugins/cache/</code> retiene todas las versiones instaladas alguna vez y no
-        todo plugin instalado está habilitado: sólo cuenta el <code>installPath</code> de la versión
-        activa de un plugin habilitado.`,
-      status: "estable",
+      role: `Counts the skills actually loaded in this session, not the installed ones.
+        <code>~/.claude/plugins/cache/</code> keeps every version ever installed, and not
+        every installed plugin is enabled: only the <code>installPath</code> of the active version
+        of an enabled plugin counts.`,
+      status: "stable",
       refs: [
         "telltales.py:991 render_skills()",
         "telltales.py:959 plugin_skill_dirs()",
@@ -364,173 +365,173 @@ flowchart LR
       layer: "control",
       kicker: "Renderers",
       title: "duration",
-      role: `Cuánto lleva abierta la sesión. Sale del primer timestamp del transcript, no de un
-        reloj propio: telltales no guarda estado entre invocaciones.`,
-      status: "estable",
+      role: `How long the session has been open. It comes from the first timestamp in the transcript, not from a
+        clock of its own: telltales keeps no state between invocations.`,
+      status: "stable",
       refs: ["telltales.py:1031 render_duration()", "telltales.py:1014 session_start()"],
     },
     PAYLOAD: {
       layer: "data",
-      kicker: "Fuente",
-      title: "El payload de stdin",
-      role: `JSON que entrega Claude Code: cwd, modelo, ventana de contexto, límites de uso, rutas
-        del workspace y del transcript. Es la única fuente que llega empujada; el resto se sale a
-        buscar.`,
-      status: "contrato externo, puede cambiar",
+      kicker: "Source",
+      title: "The stdin payload",
+      role: `JSON supplied by Claude Code: cwd, model, context window, rate limits, workspace
+        and transcript paths. It is the only source that is pushed in; telltales has to go and
+        fetch the rest.`,
+      status: "external contract, may change",
       refs: ["examples/payloads/full.json", "examples/payloads/minimal.json"],
-      warn: `Es entrada no confiable. El job <code>never-tracebacks</code> de CI le tira vacío,
-        <code>not json</code>, <code>[]</code>, <code>null</code>, JSON truncado y un
-        <code>workspace</code> que no es objeto: todo tiene que salir con exit 0 y sin stack trace.`,
+      warn: `It is untrusted input. The <code>never-tracebacks</code> CI job throws at it empty input,
+        <code>not json</code>, <code>[]</code>, <code>null</code>, truncated JSON and a
+        <code>workspace</code> that is not an object: everything has to finish with exit 0 and no stack trace.`,
     },
     YAML: {
       layer: "data",
-      kicker: "Fuente",
-      title: "telltales.yaml · 4 capas",
-      role: `La configuración propia, de menor a mayor prioridad: el archivo hermano del script,
-        <code>~/.claude/telltales.yaml</code>, <code>&lt;proyecto&gt;/.claude/telltales.yaml</code> y
-        <code>$TELLTALES_CONFIG</code>. Un booleano por sección y las opciones <code>layout</code>,
-        <code>path</code> y <code>disabled</code>.`,
-      impl: "YAML; sin pyyaml quedan los defaults",
-      status: "estable",
+      kicker: "Source",
+      title: "telltales.yaml · 4 layers",
+      role: `Its own configuration, from lowest to highest priority: the file next to the script,
+        <code>~/.claude/telltales.yaml</code>, <code>&lt;project&gt;/.claude/telltales.yaml</code> and
+        <code>$TELLTALES_CONFIG</code>. One boolean per section and the options <code>layout</code>,
+        <code>path</code> and <code>disabled</code>.`,
+      impl: "YAML; without pyyaml the defaults apply",
+      status: "stable",
       refs: ["telltales.yaml", "telltales.py:46 DEFAULTS"],
-      change: `La capa del proyecto llegó en 0.2.0. Keya contra <code>project_dir</code>, igual que
-        toda sección con alcance de proyecto: bajar a un subdirectorio no cambia qué archivo aplica.`,
+      change: `The project layer arrived in 0.2.0. It keys off <code>project_dir</code>, like
+        every project-scoped section: descending into a subdirectory does not change which file applies.`,
     },
     SETTINGS: {
       layer: "data",
-      kicker: "Fuente",
-      title: "settings.json de Claude Code",
-      role: `La cadena de settings del anfitrión. telltales la lee para dos cosas: qué plugins están
-        habilitados y si los hooks del handoff están registrados. Y es donde el CLI escribe el
-        registro de la statusline — por eso este nodo cierra el lazo con el anfitrión.`,
-      impl: "merge por capas, igual forma que la config propia",
-      status: "estable",
+      kicker: "Source",
+      title: "Claude Code's settings.json",
+      role: `The host's settings chain. telltales reads it for two things: which plugins are
+        enabled and whether the handoff hooks are registered. It is also where the CLI writes the
+        statusline registration — which is why this node closes the loop with the host.`,
+      impl: "layered merge, same shape as its own config",
+      status: "stable",
       refs: ["telltales.py:475 SETTINGS_CHAIN", "telltales.py:496 enabled_plugins()"],
     },
     JOBS: {
       layer: "data",
-      kicker: "Fuente",
-      title: "Jobs y decisiones",
-      role: `Lo que dejan los plugins en su directorio de datos, por workspace: codex, kimi, kilo, api, cline, lumo, pi y agy un
-        <code>state.json</code> con sus jobs, del que telltales toma el más reciente; jev un
-        <code>decisions.jsonl</code> append-only, que se lee desde el final hasta la última decisión.`,
-      status: "escrito por otro proyecto",
+      kicker: "Source",
+      title: "Jobs and decisions",
+      role: `What the plugins leave in their data directory, per workspace: for codex, kimi, kilo, api, cline, lumo, pi and agy, a
+        <code>state.json</code> with their jobs, from which telltales takes the most recent; for jev, an
+        append-only <code>decisions.jsonl</code>, read backwards from the end to the last decision.`,
+      status: "written by another project",
       refs: [
         "telltales.py:597 DELEGATION_PLUGINS",
         "telltales.py:609 _job_sort_key()",
         "telltales.py:698 JEV_LOG_NAME",
       ],
-      warn: `Si el hook <code>SessionStart</code> del plugin no exportó su variable de entorno, el job
-        aterriza en un fallback en temp que telltales no puede ver y la sección queda idle.`,
+      warn: `If the plugin's <code>SessionStart</code> hook did not export its environment variable, the job
+        lands in a temp-directory fallback that telltales cannot see and the section stays idle.`,
     },
     HANDOFF: {
       layer: "data",
-      kicker: "Fuente",
+      kicker: "Source",
       title: ".handoff/claude-{id}.md",
-      role: `El estado de sesión que mantiene el handoff kit, uno por sesión desde su v0.33.0.
-        telltales sólo mira su frescura; no lo escribe. Ni el estado de otra sesión ni
-        <code>.handoff/legacy.md</code> cuentan.`,
-      status: "escrito por otro proyecto",
+      role: `The session state maintained by the handoff kit, one per session since its v0.33.0.
+        telltales only checks its freshness; it does not write it. Neither another session's state nor
+        <code>.handoff/legacy.md</code> counts.`,
+      status: "written by another project",
       refs: [".handoff/", ".claude/handoff.json"],
-      warn: `Está en <code>.gitignore</code>: es material de trabajo, no del proyecto. La statusline
-        tolera que no exista.`,
+      warn: `It is in <code>.gitignore</code>: it is working material, not part of the project. The statusline
+        tolerates its absence.`,
     },
     SKILLS: {
       layer: "data",
-      kicker: "Fuente",
-      title: "Skills instaladas",
-      role: `<code>~/.claude/plugins/installed_plugins.json</code> más los directorios
-        <code>skills/</code> de cada plugin activo. Se cuenta un <code>SKILL.md</code> por skill.`,
-      status: "escrito por Claude Code",
+      kicker: "Source",
+      title: "Installed skills",
+      role: `<code>~/.claude/plugins/installed_plugins.json</code> plus the
+        <code>skills/</code> directories of each active plugin. One <code>SKILL.md</code> is counted per skill.`,
+      status: "written by Claude Code",
       refs: ["telltales.py:959 plugin_skill_dirs()"],
     },
     TRANS: {
       layer: "data",
-      kicker: "Fuente",
-      title: "Transcript de la sesión",
-      role: `El <code>.jsonl</code> de la conversación. Sólo se lee su primer registro, para saber
-        cuándo arrancó la sesión.`,
-      status: "escrito por Claude Code",
+      kicker: "Source",
+      title: "Session transcript",
+      role: `The conversation's <code>.jsonl</code>. It is read only up to the first entry with a
+        timestamp, to find out when the session started.`,
+      status: "written by Claude Code",
       refs: ["telltales.py:1014 session_start()"],
     },
     TELL: {
       layer: "policy",
-      kicker: "CLI de gestión",
-      title: "El comando tell",
-      role: `La otra mitad del paquete. <code>status</code> (que nombra <b>qué capa decidió</b> cada
-        sección), <code>enable</code>/<code>disable</code>, <code>config</code>,
-        <code>install</code>/<code>uninstall</code>, y un menú interactivo sin subcomando.
-        <code>--plain</code> saca color e interactividad para agentes.`,
+      kicker: "Management CLI",
+      title: "The tell command",
+      role: `The other half of the package. <code>status</code> (which names <b>which layer decided</b> each
+        section), <code>enable</code>/<code>disable</code>, <code>config</code>,
+        <code>install</code>/<code>uninstall</code>, and an interactive menu when run with no subcommand.
+        <code>--plain</code> drops colour and interactivity for agents.`,
       impl: "Typer + Rich + questionary",
-      status: "estable desde 0.2.0",
+      status: "stable since 0.2.0",
       refs: ["telltales_cli/cli.py", "telltales_cli/interactive.py"],
-      change: `<b>Breaking en 0.2.0.</b> El entry point <code>telltales</code> pasó a ser este CLI, no
-        la statusline. Claude Code invoca el script por ruta, que es lo que el README siempre
-        documentó.`,
-      warn: `El menú interactivo a propósito <b>no</b> escribe <code>settings.json</code>: imprime el
-        comando y nada más. No es un descuido.`,
+      change: `<b>Breaking in 0.2.0.</b> The <code>telltales</code> entry point became this CLI, not
+        the statusline. Claude Code invokes the script by path, which is what the README always
+        documented.`,
+      warn: `The interactive menu deliberately does <b>not</b> write <code>settings.json</code>: it prints the
+        command and nothing more. This is not an oversight.`,
     },
     CCFG: {
       layer: "policy",
-      kicker: "CLI de gestión",
+      kicker: "Management CLI",
       title: "config.py",
-      role: `Lee las mismas cuatro capas que la statusline, pero además informa <b>la procedencia</b>:
-        qué capa decidió cada sección. Es la única pregunta que la línea renderizada no puede
-        responder.`,
-      impl: "ruamel.yaml en modo round-trip",
-      status: "estable",
+      role: `Reads the same four layers as the statusline, but also reports <b>provenance</b>:
+        which layer decided each section. It is the one question the rendered line cannot
+        answer.`,
+      impl: "ruamel.yaml in round-trip mode",
+      status: "stable",
       refs: ["telltales_cli/config.py:104 provenance()", "telltales_cli/config.py:149 set_section()"],
-      warn: `ruamel y no PyYAML: cada sección del archivo lleva un comentario que la documenta, y un
-        ciclo <code>safe_load</code>/<code>dump</code> los borra todos.`,
+      warn: `ruamel and not PyYAML: every section in the file carries a comment documenting it, and a
+        <code>safe_load</code>/<code>dump</code> cycle deletes them all.`,
     },
     CSET: {
       layer: "policy",
-      kicker: "CLI de gestión",
+      kicker: "Management CLI",
       title: "settings.py",
-      role: `Lo único que el CLI escribe fuera de su propia config. Toca la clave
-        <code>statusLine</code> y nada más, escribe atómico (temp, <code>fsync</code>,
-        <code>os.replace</code>), preserva el modo del archivo y es idempotente.`,
-      status: "estable",
+      role: `The only thing the CLI writes outside its own config. It touches the
+        <code>statusLine</code> key and nothing else, writes atomically (temp, <code>fsync</code>,
+        <code>os.replace</code>), preserves the file's mode and is idempotent.`,
+      status: "stable",
       refs: ["telltales_cli/settings.py:103 write_atomic()", "telltales_cli/settings.py:138 plan_install()"],
-      warn: `Se niega a pisar un <code>statusLine</code> ajeno sin <code>--force</code>, y
-        <code>uninstall</code> deja en paz uno que no es nuestro. Ambos son dry-run salvo
+      warn: `It refuses to overwrite a foreign <code>statusLine</code> without <code>--force</code>, and
+        <code>uninstall</code> leaves one that is not ours alone. Both are dry runs unless given
         <code>--write</code>.`,
     },
     CODEX: {
       layer: "client",
-      kicker: "Anfitrión",
+      kicker: "Host",
       title: "Codex CLI",
-      role: `El segundo anfitrión. A diferencia de Claude Code, <b>no ejecuta un comando externo</b>
-        para su pie: lee de <code>tui.status_line</code> una lista de ítems que dibuja él mismo. Desde
-        0.172.0 ofrece además, como experimento, un pie custom servido por un servidor MCP.`,
-      status: "borde del sistema",
-      doc: ["integrations/codex-native.md", "Integraciones · Codex"],
-      warn: `El pie custom exige activar <b>Custom status line</b> en <code>/experimental</code>,
-        reiniciar la TUI y elegir <b>Telltales</b> en <code>/statusline</code>. Son decisiones del
-        usuario: telltales no las toma por él.`,
+      role: `The second host. Unlike Claude Code, it <b>does not run an external command</b>
+        for its footer: it reads from <code>tui.status_line</code> a list of items that it draws itself. Since
+        0.172.0 it also offers, as an experiment, a custom footer served by an MCP server.`,
+      status: "system boundary",
+      doc: ["integrations/codex-native.md", "Integrations · Codex"],
+      warn: `The custom footer requires turning on <b>Custom status line</b> in <code>/experimental</code>,
+        restarting the TUI and choosing <b>Telltales</b> in <code>/statusline</code>. Those are the user's
+        decisions: telltales does not make them on their behalf.`,
     },
     CXTOML: {
       layer: "data",
-      kicker: "Fuente",
-      title: "config.toml de Codex",
-      role: `<code>~/.codex/config.toml</code>, o el <code>.codex/config.toml</code> de un proyecto
-        confiable. Guarda el preset nativo en <code>tui.status_line</code>, el registro del servidor
-        MCP y el proveedor elegido en <code>tui.status_line_provider</code>.`,
-      status: "escrito por Codex y por el usuario",
+      kicker: "Source",
+      title: "Codex's config.toml",
+      role: `<code>~/.codex/config.toml</code>, or the <code>.codex/config.toml</code> of a trusted
+        project. It holds the native preset in <code>tui.status_line</code>, the MCP server
+        registration and the chosen provider in <code>tui.status_line_provider</code>.`,
+      status: "written by Codex and by the user",
       refs: ["telltales_cli/codex_settings.py:25 PROJECT_CONFIG_REL"],
-      warn: `El CLI de Python sólo escribe <code>tui.status_line</code>. El de Rust también registra
-        el servidor con <code>install --backend codex-mcp --write</code>. Elegir el proveedor queda
-        siempre en manos del usuario.`,
+      warn: `The Python CLI only writes <code>tui.status_line</code>. The Rust one also registers
+        the server with <code>install --backend codex-mcp --write</code>. Choosing the provider is
+        always left to the user.`,
     },
     CXSET: {
       layer: "policy",
-      kicker: "CLI de gestión",
+      kicker: "Management CLI",
       title: "codex_settings.py",
-      role: `El backend <code>codex-native</code> de <code>install</code>, <code>uninstall</code> y
-        <code>status</code>. Escribe el preset de ítems nativos más parecido a la línea de Claude:
-        host, directorio, modelo y razonamiento, contexto y las dos ventanas de cuota.`,
-      impl: "tomlkit en modo round-trip",
-      status: "estable desde 0.4.0",
+      role: `The <code>codex-native</code> backend of <code>install</code>, <code>uninstall</code> and
+        <code>status</code>. It writes the preset of native items closest to the Claude line:
+        host, directory, model and reasoning, context and the two quota windows.`,
+      impl: "tomlkit in round-trip mode",
+      status: "stable since 0.4.0",
       refs: [
         "telltales_cli/codex_settings.py:33 NATIVE_ITEMS",
         "telltales_cli/codex_settings.py:44 MANAGED_PRESETS",
@@ -538,21 +539,21 @@ flowchart LR
         "telltales_cli/codex_settings.py:130 write_atomic()",
         "telltales_cli/cli.py:39 _backend()",
       ],
-      doc: ["integrations/codex-native.md", "Integraciones · Codex"],
-      warn: `Mismas reglas que <code>settings.py</code>: nada sin <code>--write</code>, una lista
-        ajena no se pisa sin <code>--force</code> y nunca se borra. <code>MANAGED_PRESETS</code>
-        reconoce los presets propios de versiones anteriores para poder actualizarlos.`,
+      doc: ["integrations/codex-native.md", "Integrations · Codex"],
+      warn: `Same rules as <code>settings.py</code>: nothing without <code>--write</code>, a foreign
+        list is not overwritten without <code>--force</code> and is never removed. <code>MANAGED_PRESETS</code>
+        lists the presets recognised as ours; today it holds only the current one.`,
     },
     CXMCP: {
       layer: "control",
       kicker: "Render · experimental",
       title: "codex_statusline",
-      role: `Servidor MCP por stdio que Codex consulta una vez por segundo. Cada
-        <code>resources/read</code> trae el snapshot del chat en su <code>_meta</code> y la respuesta
-        es un árbol de UI en JSON: usuario, host y ruta, modelo y esfuerzo, barras de contexto y de
-        las ventanas de 5 h y 7 días, frescura del HANDOFF y edad del hilo.`,
-      impl: "Python stdlib, JSON-RPC línea por línea",
-      status: "experimental; el proveedor Rust agrega objetivo, tokens e inventario",
+      role: `MCP server over stdio that Codex queries once per second. Each
+        <code>resources/read</code> carries the chat snapshot in its <code>_meta</code>, and the response
+        is a UI tree in JSON: user, host and path, model and effort, bars for context and for
+        the 5-hour and 7-day windows, HANDOFF freshness and thread age.`,
+      impl: "Python stdlib, line-by-line JSON-RPC",
+      status: "experimental; the Rust provider adds goal, tokens and inventory",
       refs: [
         "telltales_cli/codex_statusline.py:209 render()",
         "telltales_cli/codex_statusline.py:251 _respond()",
@@ -560,244 +561,244 @@ flowchart LR
         "telltales.py:247 bar_glyphs()",
         "tests/test_codex_statusline.py",
       ],
-      doc: ["integrations/codex-native.md", "Integraciones · Codex"],
-      change: `Llegó en 0.5.0. Los glifos de barra se movieron a
-        <code>bar_glyphs()</code> para que las dos líneas dibujen exactamente la misma barra.`,
-      warn: `Renderiza sólo el snapshot de la petición en curso: no guarda estado entre lecturas, así
-        que cambiar de chat no mezcla datos. Un error o un timeout detiene el sondeo de Codex hasta
-        que el usuario vuelva a elegir el proveedor.`,
+      doc: ["integrations/codex-native.md", "Integrations · Codex"],
+      change: `Arrived in 0.5.0. The bar glyphs moved to
+        <code>bar_glyphs()</code> so that both lines draw exactly the same bar.`,
+      warn: `It renders only the snapshot in the current request: it keeps no state between reads, so
+        switching chats does not mix data. An error or a timeout stops Codex's polling until
+        the user chooses the provider again.`,
     },
     CXDB: {
       layer: "data",
-      kicker: "Fuente",
-      title: "Bases locales de Codex",
-      role: `SQLite bajo <code>$CODEX_HOME</code>. De <code>goals_1.sqlite</code> salen el estado y
-        los contadores del objetivo del hilo; de <code>state_5.sqlite</code> y
-        <code>thread_history_1.sqlite</code>, los subagentes directos y su último turno.`,
-      status: "escrito por Codex, esquema no contractual",
+      kicker: "Source",
+      title: "Codex local databases",
+      role: `SQLite under <code>$CODEX_HOME</code>. <code>goals_1.sqlite</code> supplies the status and
+        counters of the thread goal; <code>state_5.sqlite</code> and
+        <code>thread_history_1.sqlite</code>, the direct subagents and their latest turn.`,
+      status: "written by Codex, schema not a contract",
       refs: [
         "rust/app/src/provider/goal.rs:13 section()",
         "rust/app/src/storage.rs:24 read_codex_db()",
       ],
-      doc: ["integrations/codex-native.md", "Integraciones · Codex"],
-      warn: `Los esquemas pueden cambiar. Si no son compatibles, el objetivo se omite y los subagentes
-        se consultan por el app-server. Nunca se lee el texto del objetivo ni los mensajes.`,
+      doc: ["integrations/codex-native.md", "Integrations · Codex"],
+      warn: `The schemas can change. If they are not compatible, the goal is omitted and the subagents
+        are queried through the app-server. The goal text and the messages are never read.`,
     },
     RBIN: {
       layer: "control",
-      kicker: "Ejecutable Rust",
+      kicker: "Rust executable",
       title: "telltales · main.rs",
-      role: `Un solo archivo sin Python. Según el primer argumento reparte entre
-        <code>render</code>, <code>codex-mcp</code>, <code>inventory</code> y la gestión.`,
-      impl: "Rust 1.97 o posterior, SQLite incluida",
-      status: "en uso desde 0.5.0; cierre formal del port pendiente",
+      role: `A single file with no Python. Based on the first argument it dispatches to
+        <code>render</code>, <code>codex-mcp</code>, <code>inventory</code> or the management commands.`,
+      impl: "Rust 1.97 or newer, SQLite bundled",
+      status: "in use since 0.5.0; formal close of the port pending",
       refs: ["rust/app/src/main.rs:52 native()", "rust/compare.py"],
-      doc: ["../rust/README.md", "Rust · verificación y límites"],
-      warn: `Comparte el nombre de comando con el CLI de Python: gana el que aparezca primero en
-        <code>PATH</code>.`,
+      doc: ["../rust/README.md", "Rust · verification and limitations"],
+      warn: `It shares its command name with the Python CLI: whichever comes first on
+        <code>PATH</code> wins.`,
     },
     RREN: {
       layer: "control",
-      kicker: "Ejecutable Rust",
+      kicker: "Rust executable",
       title: "render",
-      role: `La statusline de Claude Code en Rust. Lee el payload de stdin y las mismas fuentes que
-        los renderers de Python, y devuelve las mismas secciones y colores.`,
-      status: "comparado con Python en CI",
+      role: `The Claude Code statusline in Rust. It reads the payload from stdin and the same sources as
+        the Python renderers, and returns the same sections and colours.`,
+      status: "compared with Python in CI",
       refs: ["rust/app/src/claude.rs:525 render()", "rust/app/src/claude/rig.rs"],
     },
     RPROV: {
       layer: "control",
-      kicker: "Ejecutable Rust · experimental",
+      kicker: "Rust executable · experimental",
       title: "codex-mcp",
-      role: `El proveedor MCP nativo. Además de lo que muestra el de Python, dibuja el objetivo del
-        hilo, los tokens acumulados (apagados por defecto) y el inventario. Con
-        <code>layout: auto</code> empieza por <code>usuario@host:ruta</code> y el modelo.`,
-      impl: "JSON-RPC por stdio",
+      role: `The native MCP provider. Besides what the Python one shows, it draws the thread
+        goal, the cumulative tokens (off by default) and the inventory. With
+        <code>layout: auto</code> it starts with <code>user@host:path</code> and the model.`,
+      impl: "JSON-RPC over stdio",
       status: "experimental",
       refs: [
         "rust/app/src/provider.rs:541 run()",
         "rust/app/src/provider/layout.rs:14 render()",
         "rust/app/src/provider/reload.rs",
       ],
-      doc: ["integrations/codex-native.md", "Integraciones · Codex"],
-      change: `En Linux detecta el reemplazo atómico del ejecutable en la misma ruta y se recarga sin
-        cortar la conexión con Codex.`,
-      warn: `Dibuja siempre desde la caché: nunca espera al app-server.`,
+      doc: ["integrations/codex-native.md", "Integrations · Codex"],
+      change: `On Linux it detects an atomic replacement of the executable at the same path and reloads without
+        dropping the connection to Codex.`,
+      warn: `It always draws from the cache: it never waits for the app-server.`,
     },
     RINV: {
       layer: "control",
-      kicker: "Ejecutable Rust",
+      kicker: "Rust executable",
       title: "inventory",
-      role: `Reúne las skills habilitadas, los servidores MCP y los subagentes. Se puede pedir a mano
-        o dejar que lo refresque un proceso de fondo cuando Codex consulta el pie.`,
-      impl: "app-server efímero por stdio y lecturas SQLite",
-      status: "refresco automático apagado por defecto",
+      role: `Gathers the enabled skills, the MCP servers and the subagents. You can request it by hand
+        or let a background process refresh it when Codex reads the footer.`,
+      impl: "ephemeral app-server over stdio and SQLite reads",
+      status: "automatic refresh off by default",
       refs: [
         "rust/app/src/inventory.rs:94 run()",
         "rust/app/src/inventory/auto.rs:121 schedule()",
         "rust/app/src/inventory/delegations.rs",
       ],
-      doc: ["integrations/codex-native.md", "Integraciones · Codex"],
-      warn: `La consulta puede arrancar los servidores MCP configurados. El ajuste global sólo vale en
-        proyectos marcados como confiables.`,
+      doc: ["integrations/codex-native.md", "Integrations · Codex"],
+      warn: `The query can start the configured MCP servers. The global setting only applies in
+        projects marked as trusted.`,
     },
     RCACHE: {
       layer: "data",
-      kicker: "Fuente",
-      title: "Caché de inventario",
-      role: `Conteos, nombres de servidores y estados, sin mensajes. Vive en
-        <code>$CODEX_HOME/telltales-inventory-auto/</code> o, si el proyecto se activó por su cuenta,
-        en <code>.codex/telltales-inventory.json</code>.`,
-      status: "la única fuente que escribe telltales; vence a los 5 minutos",
+      kicker: "Source",
+      title: "Inventory cache",
+      role: `Counts, server names and statuses, with no messages. It lives in
+        <code>$CODEX_HOME/telltales-inventory-auto/</code> or, if the project was enabled on its own,
+        in <code>.codex/telltales-inventory.json</code>.`,
+      status: "written by telltales itself; expires after 5 minutes",
       refs: ["rust/app/src/inventory.rs:23 FRESH_SECS", "rust/app/src/inventory.rs:363 cached()"],
     },
     RMAN: {
       layer: "policy",
-      kicker: "Ejecutable Rust",
-      title: "Gestión y menú",
-      role: `Los comandos del CLI de Python en versión nativa, más el backend
-        <code>codex-mcp</code>: registra el proveedor y configura sus secciones.`,
-      status: "comparado con Python en CI",
+      kicker: "Rust executable",
+      title: "Management and menu",
+      role: `The Python CLI's commands in a native version, plus the
+        <code>codex-mcp</code> backend: it registers the provider and configures its sections.`,
+      status: "compared with Python in CI",
       refs: [
         "rust/app/src/manage.rs:109 run()",
         "rust/app/src/storage.rs:417 registration()",
         "rust/app/src/menu.rs",
       ],
-      warn: `Mismas reglas: sin <code>--write</code> sólo muestra el plan, y una entrada ajena no se
-        pisa sin <code>--force</code>.`,
+      warn: `Same rules: without <code>--write</code> it only shows the plan, and a foreign entry is not
+        overwritten without <code>--force</code>.`,
     },
     GUARD: {
       layer: "proto",
-      kicker: "Resiliencia",
-      title: "Las dos redes",
-      role: `Dos <code>try</code> independientes con responsabilidades distintas. El de
-        <code>render_sections</code> aísla cada sección: una que falle cuesta su propio texto, no la línea.
-        El de <code>main</code> es la red externa: pase lo que pase, exit 0 y sin stack trace.`,
-      status: "verificado en CI",
-      refs: ["telltales.py:1154 guard por sección", "telltales.py:1288 red externa"],
-      doc: ["../.github/workflows/ci.yml", "CI · el job never-tracebacks"],
-      change: `En 0.2.0 se descubrió que los errores de parseo de YAML no son <code>ValueError</code>,
-        así que se escapaban del guard por archivo y sólo los agarraba la red externa — que blanqueaba
-        la línea entera en vez de saltear una capa.`,
-      warn: `Tragar todo tiene su precio: un bug real en una sección se ve como una sección ausente,
-        sin ningún aviso. Es un intercambio deliberado.`,
+      kicker: "Resilience",
+      title: "The two safety nets",
+      role: `Two independent <code>try</code> blocks with different responsibilities. The one in
+        <code>render_sections</code> isolates each section: one that fails costs its own text, not the line.
+        The one in <code>main</code> is the outer net: whatever happens, exit 0 and no stack trace.`,
+      status: "verified in CI",
+      refs: ["telltales.py:1154 per-section guard", "telltales.py:1288 outer net"],
+      doc: ["../.github/workflows/ci.yml", "CI · the never-tracebacks job"],
+      change: `In 0.2.0 it turned out that YAML parse errors are not <code>ValueError</code>,
+        so they escaped the per-file guard and only the outer net caught them — which blanked
+        the whole line instead of skipping one layer.`,
+      warn: `Swallowing everything has a price: a real bug in a section looks like a missing section,
+        with no warning at all. It is a deliberate trade-off.`,
     },
   },
 
   flows: {
     turno: {
-      label: "Un turno",
-      desc: "La historia principal, de punta a punta: del payload a la línea dibujada.",
+      label: "One turn",
+      desc: "The main story, end to end: from the payload to the drawn line.",
       steps: [
         {
           edge: ["CC", "MAIN"],
-          text: "Claude Code invoca el script y le entrega el payload JSON por stdin.",
+          text: "Claude Code invokes the script and hands it the JSON payload on stdin.",
         },
-        { edge: ["MAIN", "CFG"], text: "Antes de nada, hay que saber qué secciones están prendidas." },
+        { edge: ["MAIN", "CFG"], text: "First of all, it needs to know which sections are on." },
         {
           edge: ["CFG", "YAML"],
-          text: "Se leen las cuatro capas y se mezclan: cada una pisa sólo lo que declara.",
+          text: "The four layers are read and merged: each one overrides only what it declares.",
         },
-        { edge: ["MAIN", "BUILD"], text: "Con la config resuelta, arranca el recorrido de secciones." },
-        { edge: ["BUILD", "RPAY"], text: "Las cuatro baratas primero: se responden con el payload." },
-        { edge: ["RPAY", "PAYLOAD"], text: "Sin tocar el disco. Nada acá puede quedar desactualizado." },
-        { edge: ["BUILD", "EMIT"], text: "Las secciones que devolvieron algo se unen con separadores." },
-        { edge: ["EMIT", "CC"], text: "Una sola línea por stdout. El proceso termina y no deja estado." },
+        { edge: ["MAIN", "BUILD"], text: "With the config resolved, the walk through the sections begins." },
+        { edge: ["BUILD", "RPAY"], text: "The four cheap ones first: they are answered from the payload." },
+        { edge: ["RPAY", "PAYLOAD"], text: "Without touching the disk. Nothing here can go stale." },
+        { edge: ["BUILD", "EMIT"], text: "The sections that returned something are joined with separators." },
+        { edge: ["EMIT", "CC"], text: "A single line on stdout. The process ends and leaves no state behind." },
       ],
     },
     registro: {
-      label: "El lazo del registro",
-      desc: "Quién hace que Claude Code invoque este script. Es la parte menos obvia del diseño.",
+      label: "The registration loop",
+      desc: "What makes Claude Code invoke this script. It is the least obvious part of the design.",
       steps: [
-        { edge: ["TELL", "CSET"], text: "La persona corre `tell install --write`." },
+        { edge: ["TELL", "CSET"], text: "The user runs `tell install --write`." },
         {
           edge: ["CSET", "SETTINGS"],
-          text: "Se escribe sólo la clave statusLine, atómico, sin tocar el resto del documento.",
+          text: "Only the statusLine key is written, atomically, without touching the rest of the document.",
         },
         {
           edge: ["SETTINGS", "CC"],
-          text: "Claude Code lee ese settings.json al arrancar y ya sabe qué comando correr.",
+          text: "Claude Code reads that settings.json at startup and now knows which command to run.",
         },
         {
           edge: ["CC", "MAIN"],
-          text: "Desde el turno siguiente, invoca la statusline. El lazo queda cerrado.",
+          text: "From the next turn on, it invokes the statusline. The loop is closed.",
         },
       ],
     },
     delegacion: {
-      label: "Un job de delegación",
-      desc: "Cómo se resuelve el estado de codex, kimi, kilo, api, cline, lumo, pi y agy, y dónde está el límite conocido.",
+      label: "A delegation job",
+      desc: "How the state of codex, kimi, kilo, api, cline, lumo, pi and agy is resolved, and where the known limit is.",
       steps: [
-        { edge: ["BUILD", "RDEL"], text: "Le toca el turno a las secciones de delegación." },
+        { edge: ["BUILD", "RDEL"], text: "It is the delegation sections' turn." },
         {
           edge: ["RDEL", "SETTINGS"],
-          text: "Primero: ¿está el plugin habilitado para este proyecto? Si no, la sección se oculta, o sale gris con disabled: grey.",
+          text: "First: is the plugin enabled for this project? If not, the section is hidden, or comes out grey with disabled: grey.",
         },
         {
           edge: ["RDEL", "JOBS"],
-          text: "Después se busca el job más reciente del workspace y se muestra sólo su estado. Si el hook del plugin no exportó su variable de entorno, este directorio no existe y la sección queda idle.",
+          text: "Then it looks for the workspace's most recent job and shows only its status. If the plugin's hook did not export its environment variable, this directory does not exist and the section stays idle.",
         },
       ],
     },
     codex: {
-      label: "El pie de Codex",
-      desc: "El otro anfitrión: un preset nativo estable y un proveedor MCP experimental.",
+      label: "The Codex footer",
+      desc: "The other host: a stable native preset and an experimental MCP provider.",
       steps: [
         {
           edge: ["TELL", "CXSET"],
-          text: "`tell install --backend codex-native --write` elige el backend de Codex.",
+          text: "`tell install --backend codex-native --write` selects the Codex backend.",
         },
         {
           edge: ["CXSET", "CXTOML"],
-          text: "Se escribe sólo tui.status_line, atómico y sin tocar comentarios ni ajustes ajenos.",
+          text: "Only tui.status_line is written, atomically and without touching comments or anyone else's settings.",
         },
         {
           edge: ["CXTOML", "CODEX"],
-          text: "Codex lee el preset y dibuja sus propios ítems. Si está registrado el servidor MCP y eligió Telltales en /statusline, usa el proveedor.",
+          text: "Codex reads the preset and draws its own items. If the MCP server is registered and the user chose Telltales in /statusline, it uses the provider.",
         },
         {
           edge: ["CODEX", "CXMCP"],
-          text: "Cada segundo, Codex pide el recurso del pie y adjunta el snapshot del chat actual.",
+          text: "Every second, Codex requests the footer resource and attaches the current chat's snapshot.",
         },
         {
           edge: ["CXMCP", "CODEX"],
-          text: "Devuelve un árbol de UI en JSON, con las barras de bar_glyphs() y los umbrales de level_color() importados de telltales.py. Codex lo dibuja y lo ajusta al ancho disponible.",
+          text: "It returns a UI tree in JSON, with the bars from bar_glyphs() and the thresholds from level_color() imported from telltales.py. Codex draws it and fits it to the available width.",
         },
       ],
     },
     rust: {
-      label: "El ejecutable Rust",
-      desc: "La implementación nativa: un archivo para los dos anfitriones.",
+      label: "The Rust executable",
+      desc: "The native implementation: one file for both hosts.",
       steps: [
-        { edge: ["RBIN", "RMAN"], text: "La persona corre `tell install` con el backend que quiera." },
-        { edge: ["RMAN", "SETTINGS"], text: "Para Claude Code registra `telltales render` en settings.json." },
-        { edge: ["RMAN", "CXTOML"], text: "Para Codex registra el servidor MCP en config.toml." },
-        { edge: ["CC", "RBIN"], text: "En cada turno, Claude Code ejecuta el binario con el payload." },
-        { edge: ["RREN", "CC"], text: "render devuelve la línea y el proceso termina." },
-        { edge: ["CODEX", "RPROV"], text: "Codex, en cambio, mantiene vivo el proveedor y le manda el snapshot del hilo." },
-        { edge: ["RPROV", "CXDB"], text: "El objetivo del hilo sale de la base local: sólo estado y contadores." },
-        { edge: ["RPROV", "RCACHE"], text: "Skills, servidores y subagentes salen de la caché, sin esperar." },
-        { edge: ["RPROV", "RINV"], text: "Si a alguna sección le toca refrescarse y el modo automático está activado, lanza un proceso de fondo." },
-        { edge: ["RINV", "CODEX"], text: "Ese proceso consulta un app-server efímero." },
-        { edge: ["RINV", "RCACHE"], text: "Guarda el resultado para la próxima lectura del pie." },
-        { edge: ["RPROV", "CODEX"], text: "El proveedor devuelve el árbol de UI y Codex lo dibuja." },
+        { edge: ["RBIN", "RMAN"], text: "The user runs `tell install` with the backend of their choice." },
+        { edge: ["RMAN", "SETTINGS"], text: "For Claude Code it registers `telltales render` in settings.json." },
+        { edge: ["RMAN", "CXTOML"], text: "For Codex it registers the MCP server in config.toml." },
+        { edge: ["CC", "RBIN"], text: "On every turn, Claude Code runs the binary with the payload." },
+        { edge: ["RREN", "CC"], text: "render returns the line and the process ends." },
+        { edge: ["CODEX", "RPROV"], text: "Codex, by contrast, keeps the provider alive and sends it the thread snapshot." },
+        { edge: ["RPROV", "CXDB"], text: "The thread goal comes from the local database: only status and counters." },
+        { edge: ["RPROV", "RCACHE"], text: "Skills, servers and subagents come from the cache, without waiting." },
+        { edge: ["RPROV", "RINV"], text: "If a section is due for a refresh and automatic mode is on, it launches a background process." },
+        { edge: ["RINV", "CODEX"], text: "That process queries an ephemeral app-server." },
+        { edge: ["RINV", "RCACHE"], text: "It saves the result for the next footer read." },
+        { edge: ["RPROV", "CODEX"], text: "The provider returns the UI tree and Codex draws it." },
       ],
     },
     resiliencia: {
-      label: "Cuando algo falla",
-      desc: "Las dos redes, y por qué son dos y no una.",
+      label: "When something fails",
+      desc: "The two safety nets, and why there are two and not one.",
       steps: [
         {
           edge: ["CC", "MAIN"],
-          text: "Llega un payload hostil: vacío, truncado, o con un workspace que no es objeto.",
+          text: "A hostile payload arrives: empty, truncated, or with a workspace that is not an object.",
         },
         {
           edge: ["MAIN", "GUARD"],
-          text: "La red externa garantiza exit 0 y cero stack traces, pase lo que pase.",
+          text: "The outer net guarantees exit 0 and zero stack traces, whatever happens.",
         },
         {
           edge: ["BUILD", "GUARD"],
-          text: "El guard por sección es más fino: aísla cada renderer, así una sección rota cuesta su propio texto y no las otras quince.",
+          text: "The per-section guard is finer: it isolates each renderer, so a broken section costs its own text and not the other fifteen.",
         },
       ],
     },
