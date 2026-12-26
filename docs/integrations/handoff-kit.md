@@ -1,5 +1,8 @@
 # Integration: the HANDOFF kit
 
+The kit is not publicly available. This page records the state `telltales`
+reads from it.
+
 The kit persists session context into one state file **per session** —
 `.handoff/claude-<session id>.md` — and reinjects it through a `SessionStart`
 hook. The `handoff` telltale answers one question: **is this session's state

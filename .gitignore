@@ -10,24 +10,21 @@ build/
 .venv/
 venv/
 .DS_Store
-
-# Scaffold tarball, not part of the source tree
 *.tar.gz
 
 # Local tool configuration
 .agents/
 .claude/
 .codex/
+CLAUDE.md
+AGENTS.md
 
 # Local working files
 .local/
-
-CLAUDE.md
+.handoff/
 HANDOFF.md
 /PITFALLS.md
-/.handoff/
-
 docs/private/
 
-# Temporal del builder del manual PDF; el entregable vive en docs/output/manual/.
+# Temporary files of the PDF manual build
 docs/output/.build/

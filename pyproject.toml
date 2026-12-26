@@ -32,7 +32,7 @@ dependencies = [
     "rich>=13.0",
     # The management CLI. `telltales.py` never imports these — it is dropped
     # anywhere and needs only rich — but the installed `tell` command does.
-    "typer>=0.9",
+    "typer>=0.13",
     "questionary>=2.0",
     # Codex keeps its native status-line selection in config.toml.  tomlkit
     # lets the management CLI touch that one value without erasing comments or

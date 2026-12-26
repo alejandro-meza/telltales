@@ -1,7 +1,7 @@
 ---
 title: telltales
 subtitle: Technical documentation
-author: Documentación técnica
+author: Alejandro Meza
 date: December 2026
 lang: en-US
 ---
@@ -13,7 +13,7 @@ A Claude Code statusline and Codex-native status preset for your project's rig: 
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# Contenido
+# Contents
 
 1. Design notes: why it reads other tools' state
 
@@ -419,6 +419,10 @@ To sweep every state without depending on what is on disk, see
 
 # Integration: delegation plugins (`codex`, `kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`)
 
+Only [codex-plugin-cc](https://github.com/openai/codex-plugin-cc) is public. The
+other plugins are not publicly available; this page records what `telltales`
+expects from them.
+
 ## What is read
 
 ```
@@ -524,7 +528,7 @@ with them:
 ## lumo, pi and agy
 
 Added 2026-12-16. Checked against lumo 0.1.0 and agy 0.8.5 as installed, and
-pi-plugin-cc 0.1.0 from its source (pi is not installed on this machine, so its
+pi-plugin-cc 0.1.0 from its source (pi was not installed when this was written, so its
 `enabledPlugins` key and data directory were read from `plugin.json` and
 `state.mjs`, not observed).
 
@@ -545,6 +549,9 @@ pi-plugin-cc 0.1.0 from its source (pi is not installed on this machine, so its
 ```
 
 # Integration: the jev judgment plugin
+
+The plugin is not publicly available. This page records the state `telltales`
+reads from it.
 
 `jev-plugin-cc` asks Jev (TypeSafe) a typed question about a state —
 `noul`, `choice` or `score` — logs the decision, and expects the outcome to be
@@ -624,6 +631,9 @@ decision's state in five real workspace logs against the plugin's own
 ```
 
 # Integration: the HANDOFF kit
+
+The kit is not publicly available. This page records the state `telltales`
+reads from it.
 
 The kit persists session context into one state file **per session** —
 `.handoff/claude-<session id>.md` — and reinjects it through a `SessionStart`

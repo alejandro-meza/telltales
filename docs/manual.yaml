@@ -1,16 +1,9 @@
-# Manifiesto del manual técnico de telltales.
-#
-# Todas las rutas son relativas a la ubicación de ESTE archivo (docs/).
+# Manifest of the telltales technical manual. Paths are relative to this file.
 
 slug: telltales-manual
 
-# Los capítulos, en orden de lectura. Quedan deliberadamente afuera:
-#   CONTRIBUTING.md  guía de método, no capítulo
-#   CHANGELOG.md     bitácora, no capítulo
-#   README.es.md     el mismo contenido que README.md en otro idioma
-#   README.md        portada de GitHub: divs centrados, badges remotos y
-#                    selector de idioma. Es un instrumento de la web, no un
-#                    capítulo, y los badges no resuelven fuera del navegador.
+# Chapters in reading order. The READMEs, the changelog and the contributing
+# guide are left out on purpose: they are not chapters.
 sources:
   - design.md
   - colors.md
@@ -30,7 +23,7 @@ contenido:
 portada:
   titulo: telltales
   subtitulo: Technical documentation
-  autor: Documentación técnica
+  autor: Alejandro Meza
   lang: en-US
   fecha: December 2026
   resumen: >

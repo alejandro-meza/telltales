@@ -4,7 +4,9 @@ All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+None of these versions has been published on PyPI yet.
+
+## Unreleased
 
 ### Changed
 
@@ -13,6 +15,8 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 - The automatic Rust footer for Codex starts with `user@host:path`, model
   and reasoning level, followed by the context and quota bars.
 - CI also runs the Python tests on 3.14.
+- The Python package requires Typer 0.13 or newer. With older versions every
+  command printed the version and exited.
 
 ### Fixed
 
@@ -89,7 +93,7 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 - The mark is read as the kit reads it: only `_Última actualización: …_`, in
   the first 10 lines, skipping a date that cannot exist.
 
-## [0.4.0] — 2026-09-24
+## 0.4.0 · 2026-09-24
 
 ### Added
 
@@ -123,7 +127,7 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
   `PermissionError` on Windows, which cannot open a directory to fsync it.
 - CI runs the test suite on Windows too.
 
-## [0.3.0] — 2026-09-09
+## 0.3.0 · 2026-09-09
 
 ### Added
 
@@ -199,7 +203,7 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
   setting adds more on top and cannot be read from here, so setting it yields a
   narrower row than the budget, never a wider one.
 
-## [0.2.2] — 2026-09-06
+## 0.2.2 · 2026-09-06
 
 ### Fixed
 
@@ -250,7 +254,7 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
   `no-yaml` job proved the rendered line survived; nothing covered the CLI,
   which is where the crash lived.
 
-## [0.2.1] — 2026-09-05
+## 0.2.1 · 2026-09-05
 
 Nothing in the wheel changed: `telltales.py` and `telltales_cli/` are identical
 to 0.2.0. This release exists to give the new publishing pipeline a tag to
@@ -276,7 +280,7 @@ build from.
 
 - `.gitignore` now covers local working files.
 
-## [0.2.0] — 2026-09-03
+## 0.2.0 · 2026-09-03
 
 ### Added
 
@@ -327,7 +331,7 @@ build from.
   not the whole line. Resolving the config moved `session_paths` into `main()`,
   outside the per-section guard, so it now tolerates the malformed shape.
 
-## [0.1.0] — 2026-08-30
+## 0.1.0 · 2026-08-30
 
 First public release. Renamed from an internal `statusline.py`; the sections and
 the colour vocabulary are carried over, everything below is new or fixed.
@@ -381,11 +385,3 @@ the colour vocabulary are carried over, everything below is new or fixed.
   `Claude Opus 5` as `Claude`) and covered four of nine sections. The
   dependency-free variant is a goal for the Python script itself, tracked
   against the Rich removal.
-
-[Unreleased]: https://github.com/alejandro-meza/telltales/compare/v0.4.0...HEAD
-[0.4.0]: https://github.com/alejandro-meza/telltales/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/alejandro-meza/telltales/compare/v0.2.2...v0.3.0
-[0.2.2]: https://github.com/alejandro-meza/telltales/compare/v0.2.1...v0.2.2
-[0.2.1]: https://github.com/alejandro-meza/telltales/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/alejandro-meza/telltales/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/alejandro-meza/telltales/releases/tag/v0.1.0

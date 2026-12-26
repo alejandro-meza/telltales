@@ -1,5 +1,8 @@
 # Integration: the jev judgment plugin
 
+The plugin is not publicly available. This page records the state `telltales`
+reads from it.
+
 `jev-plugin-cc` asks Jev (TypeSafe) a typed question about a state —
 `noul`, `choice` or `score` — logs the decision, and expects the outcome to be
 logged once it has been acted on (`/jev:log --outcome <id> --accepted` or

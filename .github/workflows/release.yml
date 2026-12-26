@@ -3,17 +3,17 @@ name: Release
 # Two ways in:
 #   - pushing a `v*` tag publishes to PyPI;
 #   - running it by hand publishes to TestPyPI, so the pipeline can be
-#     rehearsed without burning a version number on the real index.
+#     rehearsed without burning a version number on the real index. It never
+#     reaches PyPI.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
-      target:
-        description: "Where to publish"
-        type: choice
-        options: [testpypi, pypi]
-        default: testpypi
+      version:
+        description: "Version to rehearse, for example 0.5.0"
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
           python-version: "3.12"
 
       # The version lives in three places and nothing keeps them in step:
-      # `pyproject.toml`, `telltales.py:39`, and the tag being pushed. A
+      # `pyproject.toml`, `telltales.py`, and the tag being pushed. A
       # mismatch is only visible once the artefact is on PyPI and immutable.
       - name: pyproject, telltales.py and the tag must all agree
         run: |
@@ -69,8 +69,23 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install build
+      # TestPyPI never accepts the same version twice, so each rehearsal gets
+      # its own `X.Y.Z.devN`. Both places that declare the version change.
+      - name: choose the rehearsal version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          set -eu
+          if [[ ! "$REQUESTED" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::expected a version like 0.5.0, got '$REQUESTED'"; exit 1
+          fi
+          version="${REQUESTED}.dev${GITHUB_RUN_NUMBER}"
+          sed -i -E "s/^version = \"[^\"]+\"/version = \"$version\"/" pyproject.toml
+          sed -i -E "s/^__version__ = \"[^\"]+\"/__version__ = \"$version\"/" telltales.py
+      - run: pip install build twine
       - run: python -m build
+      - run: twine check --strict dist/*
 
       # `only-include` in pyproject decides what lands in the wheel. Dropping
       # either half is silent: the wheel builds, installs, and is useless.
@@ -111,6 +126,11 @@ jobs:
             *"Opus 5"*) ;;
             *) echo "::error::the installed statusline did not render"; exit 1;;
           esac
+          wheel=$(ls dist/*.whl | sed -E 's#.*/telltales-([^-]+)-.*#\1#')
+          reported=$(cd /tmp && /tmp/installed/bin/tell --version)
+          [ "$reported" = "telltales $wheel" ] || {
+            echo "::error::the wheel is $wheel, tell reports '$reported'"; exit 1;
+          }
 
       - uses: actions/upload-artifact@v7
         with:
@@ -137,9 +157,6 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@v1.14.2
         with:
           repository-url: >-
-            ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi')
+            ${{ github.event_name == 'workflow_dispatch'
                 && 'https://test.pypi.org/legacy/'
                 || 'https://upload.pypi.org/legacy/' }}
-          # A rehearsal re-runs the same version constantly; a real release
-          # must never quietly succeed against an existing file.
-          skip-existing: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi' }}

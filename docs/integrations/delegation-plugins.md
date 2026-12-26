@@ -1,5 +1,9 @@
 # Integration: delegation plugins (`codex`, `kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`)
 
+Only [codex-plugin-cc](https://github.com/openai/codex-plugin-cc) is public. The
+other plugins are not publicly available; this page records what `telltales`
+expects from them.
+
 ## What is read
 
 ```
@@ -105,7 +109,7 @@ with them:
 ## lumo, pi and agy
 
 Added 2026-12-16. Checked against lumo 0.1.0 and agy 0.8.5 as installed, and
-pi-plugin-cc 0.1.0 from its source (pi is not installed on this machine, so its
+pi-plugin-cc 0.1.0 from its source (pi was not installed when this was written, so its
 `enabledPlugins` key and data directory were read from `plugin.json` and
 `state.mjs`, not observed).
 

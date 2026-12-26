@@ -56,10 +56,49 @@ characters and carries six states.
 
 ## Install
 
+### Install the Python package
+
+The quickest way in. The package is not on PyPI yet, so this installs it from
+GitHub. It covers the Claude Code status line, the native Codex preset and the
+`tell` command.
+
+```bash
+uv tool install git+https://github.com/alejandro-meza/telltales
+tell install --write     # register the statusline in Claude Code
+tell install --backend codex-native --write  # configure Codex CLI
+```
+
+`tell install` writes the `statusLine` entry into
+`~/.claude/settings.json` for you, pointing at the `telltales.py` that came
+with the wheel and at the Python that installed it, which already has `rich`
+and `pyyaml`. Without `--write` it prints the plan and touches nothing. Pass
+`--project-path <dir>` to register it in one project instead of globally, or
+`--force` to replace a `statusLine` that belongs to something else.
+
+The Codex backend writes a native preset to `~/.codex/config.toml`:
+
+```toml
+[tui]
+status_line = ["hostname", "current-dir", "model-with-reasoning", "context-used", "five-hour-limit", "weekly-limit"]
+```
+
+The `codex-native` backend configures Codex's built-in footer items. Add
+`--project-path /path/to/project` to write `.codex/config.toml` in that trusted
+project. An existing native list is left untouched unless you pass
+`--force`. The complete implementation contract is in
+[docs/integrations/codex-native.md](docs/integrations/codex-native.md).
+
+From a checkout, use `uv tool install .` or `pipx install .`.
+`pip install .` also works, but PEP 668 makes it fail against a system
+Python. `uv tool` and `pipx` give the tool an environment of its own and
+sidestep that.
+
 ### Build the Rust executable from source
 
-Use Rust 1.97 or newer to build one executable for Claude Code, Codex and
-the management menu. Try it alongside Python without changing registrations.
+The complete option. It adds the Codex footer with bars, goals and agent
+activity, and the inventory of skills and MCP servers. Use Rust 1.97 or newer
+to build one executable for Claude Code, Codex and the management menu. Try
+it alongside Python without changing registrations.
 
 ```bash
 cargo build --release --locked --manifest-path rust/app/Cargo.toml
@@ -113,41 +152,6 @@ Run `"$T" --backend codex-mcp` for the settings menu.
 See [verification and limitations](rust/README.md) and the
 [Codex provider setup](docs/integrations/codex-native.md#rust-provider).
 
-### Install the Python package from the checkout
-
-The package is not on PyPI yet. Run the first command from the root of a
-checkout of this repository.
-
-```bash
-uv tool install .             # or: pipx install .
-tell install --write     # register the statusline in Claude Code
-tell install --backend codex-native --write  # configure Codex CLI
-```
-
-`tell install` writes the `statusLine` entry into
-`~/.claude/settings.json` for you, pointing at the `telltales.py` that came
-with the wheel and at the Python that installed it, which already has `rich`
-and `pyyaml`. Without `--write` it prints the plan and touches nothing. Pass
-`--project-path <dir>` to register it in one project instead of globally, or
-`--force` to replace a `statusLine` that belongs to something else.
-
-The Codex backend writes a native preset to `~/.codex/config.toml`:
-
-```toml
-[tui]
-status_line = ["hostname", "current-dir", "model-with-reasoning", "context-used", "five-hour-limit", "weekly-limit"]
-```
-
-The `codex-native` backend configures Codex's built-in footer items. Add
-`--project-path /path/to/project` to write `.codex/config.toml` in that trusted
-project. An existing native list is left untouched unless you pass
-`--force`. The complete implementation contract is in
-[docs/integrations/codex-native.md](docs/integrations/codex-native.md).
-
-`pip install .` also works, but PEP 668 makes it fail against a system
-Python. `uv tool` and `pipx` give the tool an environment of its own and
-sidestep that.
-
 ### Codex CLI custom status line
 
 The MCP provider displays user, host, path, model, reasoning effort, context
@@ -199,13 +203,13 @@ Drop the file anywhere and point Claude Code at it in
 ```
 
 On this rail `pyyaml` is optional: without it every configuration layer is
-skipped and all nine sections render. The wheel ships it as a hard dependency
+skipped and every section renders. The wheel ships it as a hard dependency
 instead — a statusline that cannot import `yaml` ignores your configuration
 entirely.
 
 Configuration is read in layers, lowest priority first. Each layer overrides
 only the keys it declares, so a project that turns one section off keeps your
-global preferences for the other eight:
+global preferences for the rest:
 
 1. `telltales.yaml` next to the script
 2. `~/.claude/telltales.yaml` — your global preferences
@@ -239,6 +243,10 @@ fatal.
 | `⏱ 8m` | Session duration, from the first transcript timestamp |
 
 A disabled section, or one with nothing to say, leaves no dangling separator.
+
+`codex` reads the public [codex-plugin-cc](https://github.com/openai/codex-plugin-cc).
+The other delegation plugins, `jev` and the HANDOFF kit behind `handoff` are
+not publicly available. Their sections stay hidden when they are not installed.
 
 Colours are documented in full in **[docs/colors.md](docs/colors.md)** — that
 file is the contract, and it is what the tests assert against.
@@ -311,7 +319,7 @@ codex | kimi | handoff | skills:G0 L0 +40
 
 Packing is greedy: every row takes as many blocks as still fit. A block never
 splits, so one wider than the terminal keeps its row and wraps — a break
-through the middle of the three rig tell-tales costs more than the row it would
+through the middle of the rig tell-tales costs more than the row it would
 save. Set `layout: single` to keep everything on one row at any width.
 
 When a block still does not fit after that, the bars give up the difference.

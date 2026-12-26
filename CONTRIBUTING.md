@@ -74,8 +74,8 @@ Handoff, in particular, has six.
 ## Commits and releases
 
 Conventional-ish subject lines (`fix:`, `feat:`, `docs:`, `test:`, `refactor:`).
-Anything user-visible gets a `CHANGELOG.md` entry under `[Unreleased]` in the
-same commit.
+Anything user-visible gets a `CHANGELOG.md` entry under `Unreleased` in the
+same commit. `README.md` and `README.es.md` say the same thing and change together.
 
-Releases: move the `[Unreleased]` block under a version heading, bump
+Releases: move the `Unreleased` block under a version heading, bump
 `__version__` in `telltales.py` and `version` in `pyproject.toml`, tag `vX.Y.Z`.

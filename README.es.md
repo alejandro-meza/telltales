@@ -52,7 +52,47 @@ seis caracteres y transporta seis estados.
 
 ## Instalación
 
+### Paquete de Python
+
+Es la forma más rápida de empezar. El paquete todavía no está en PyPI, así que
+esto lo instala desde GitHub. Incluye la statusline de Claude Code, el preset
+nativo de Codex y el comando `tell`.
+
+```bash
+uv tool install git+https://github.com/alejandro-meza/telltales
+tell install --write     # registra la statusline en Claude Code
+tell install --backend codex-native --write  # configura Codex CLI
+```
+
+`tell install` escribe por vos la entrada `statusLine` en
+`~/.claude/settings.json`, apuntando al `telltales.py` que vino en el wheel y al Python que lo
+instaló, que ya tiene `rich` y `pyyaml`. Sin `--write` imprime el plan y no toca nada. Pasale `--project-path <dir>`
+para registrarla en un proyecto en lugar de globalmente, o `--force` para
+reemplazar una `statusLine` que es de otra herramienta.
+
+El backend de Codex escribe un preset nativo en `~/.codex/config.toml`:
+
+```toml
+[tui]
+status_line = ["hostname", "current-dir", "model-with-reasoning", "context-used", "five-hour-limit", "weekly-limit"]
+```
+
+El backend `codex-native` configura los ítems incorporados del pie de Codex.
+Agregá `--project-path /ruta/al/proyecto` para escribir `.codex/config.toml`
+dentro de ese proyecto confiable. Una lista nativa existente queda intacta salvo
+que pases `--force`.
+El contrato completo de implementación está en
+[docs/integrations/codex-native.md](docs/integrations/codex-native.md).
+
+Desde una copia local, usá `uv tool install .` o `pipx install .`.
+`pip install .` también funciona, pero PEP 668 hace que falle contra el
+Python del sistema. `uv tool` y `pipx` le dan a la herramienta un entorno
+propio y esquivan el problema.
+
 ### Binario Rust desde el repositorio
+
+Es la opción completa. Suma el pie de Codex con barras, objetivos y actividad
+de los agentes, y el inventario de skills y servidores MCP.
 
 Con Rust 1.97 o posterior, compilá un solo ejecutable para Claude Code,
 Codex y el menú de gestión. Podés probarlo junto a la versión de Python
@@ -113,41 +153,6 @@ El [estado del port](rust/README.md) detalla las verificaciones y los
 límites actuales. La [guía de Codex](docs/integrations/codex-native.md#rust-provider)
 explica cómo registrar el binario y elegir el proveedor.
 
-### Paquete de Python desde el repositorio
-
-El paquete todavía no está en PyPI. Ejecutá el primer comando desde la raíz
-de una copia local de este repositorio.
-
-```bash
-uv tool install .             # o: pipx install .
-tell install --write     # registra la statusline en Claude Code
-tell install --backend codex-native --write  # configura Codex CLI
-```
-
-`tell install` escribe por vos la entrada `statusLine` en
-`~/.claude/settings.json`, apuntando al `telltales.py` que vino en el wheel y al Python que lo
-instaló, que ya tiene `rich` y `pyyaml`. Sin `--write` imprime el plan y no toca nada. Pasale `--project-path <dir>`
-para registrarla en un proyecto en lugar de globalmente, o `--force` para
-reemplazar una `statusLine` que es de otra herramienta.
-
-El backend de Codex escribe un preset nativo en `~/.codex/config.toml`:
-
-```toml
-[tui]
-status_line = ["hostname", "current-dir", "model-with-reasoning", "context-used", "five-hour-limit", "weekly-limit"]
-```
-
-El backend `codex-native` configura los ítems incorporados del pie de Codex.
-Agregá `--project-path /ruta/al/proyecto` para escribir `.codex/config.toml`
-dentro de ese proyecto confiable. Una lista nativa existente queda intacta salvo
-que pases `--force`.
-El contrato completo de implementación está en
-[docs/integrations/codex-native.md](docs/integrations/codex-native.md).
-
-`pip install .` también funciona, pero PEP 668 hace que falle contra el
-Python del sistema. `uv tool` y `pipx` le dan a la herramienta un entorno
-propio y esquivan el problema.
-
 ### Pie personalizado para Codex CLI
 
 El proveedor MCP muestra usuario, host, ruta, modelo, esfuerzo de razonamiento,
@@ -199,13 +204,13 @@ Poné el archivo donde quieras y apuntá Claude Code al script en
 ```
 
 En este carril `pyyaml` es opcional: sin él se omite toda capa de configuración
-y se renderizan las nueve secciones. El wheel, en cambio, lo trae como
+y se renderizan todas las secciones. El wheel, en cambio, lo trae como
 dependencia dura — una statusline que no puede importar `yaml` ignora tu
 configuración por completo.
 
 La configuración se lee en capas, de menor a mayor prioridad. Cada capa pisa
 solo las claves que declara, así un proyecto que apaga una sección conserva tus
-preferencias globales para las otras ocho:
+preferencias globales para las demás:
 
 1. `telltales.yaml` al lado del script
 2. `~/.claude/telltales.yaml` — tus preferencias globales
@@ -239,6 +244,11 @@ ausente, malformada o de más de 64 KB se omite en lugar de ser fatal.
 
 Una sección desactivada, o que no tenga nada que decir, no deja separadores
 sobrantes.
+
+`codex` lee el plugin público [codex-plugin-cc](https://github.com/openai/codex-plugin-cc).
+Los demás plugins de delegación, `jev` y el kit HANDOFF que está detrás de
+`handoff` no están disponibles públicamente. Sus secciones quedan ocultas si no
+están instalados.
 
 Los colores están documentados completos en **[docs/colors.md](docs/colors.md)**
 — ese archivo es el contrato, y es contra lo que asertan los tests.
@@ -311,7 +321,7 @@ codex | kimi | handoff | skills:G0 L0 +40
 
 El acomodado es greedy: cada fila se lleva todos los bloques que todavía
 entren. Un bloque nunca se parte, así que uno más ancho que la terminal se
-queda con su fila y la envuelve — cortar por el medio de los tres tell-tales
+queda con su fila y la envuelve — cortar por el medio de los tell-tales
 del andamiaje cuesta más que la fila que ahorraría. Con `layout: single` todo
 vuelve a una sola fila, sea cual sea el ancho.
 
