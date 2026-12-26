@@ -11,6 +11,13 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 - The automatic Rust footer for Codex starts with `user@host:path`, model
   and reasoning level, followed by the context and quota bars.
 
+### Fixed
+
+- The READMEs install the Python package from a checkout. They pointed at
+  PyPI, where Telltales has not been published yet.
+- The architecture map covers the Rust executable, its Codex provider and the
+  background inventory. Its `telltales.py` line references are current again.
+
 ## 0.5.0 · 2026-12-16
 
 ### Added

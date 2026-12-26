@@ -104,10 +104,13 @@ El [estado del port](rust/README.md) detalla las verificaciones y los
 límites actuales. La [guía de Codex](docs/integrations/codex-native.md#rust-provider)
 explica cómo registrar el binario y elegir el proveedor.
 
-### Recomendado: instalar el paquete
+### Paquete de Python desde el repositorio
+
+El paquete todavía no está en PyPI. Ejecutá el primer comando desde la raíz
+de una copia local de este repositorio.
 
 ```bash
-uv tool install telltales     # o: pipx install telltales
+uv tool install .             # o: pipx install .
 telltales install --write     # registra la statusline en Claude Code
 telltales install --backend codex-native --write  # configura Codex CLI
 ```
@@ -132,7 +135,7 @@ que pases `--force`.
 El contrato completo de implementación está en
 [docs/integrations/codex-native.md](docs/integrations/codex-native.md).
 
-`pip install telltales` también funciona, pero PEP 668 hace que falle contra el
+`pip install .` también funciona, pero PEP 668 hace que falle contra el
 Python del sistema. `uv tool` y `pipx` le dan a la herramienta un entorno
 propio y esquivan el problema.
 

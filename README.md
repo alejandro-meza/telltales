@@ -104,10 +104,13 @@ Run `"$T" --backend codex-mcp` for the settings menu.
 See [verification and limitations](rust/README.md) and the
 [Codex provider setup](docs/integrations/codex-native.md#rust-provider).
 
-### Recommended: install the package
+### Install the Python package from the checkout
+
+The package is not on PyPI yet. Run the first command from the root of a
+checkout of this repository.
 
 ```bash
-uv tool install telltales     # or: pipx install telltales
+uv tool install .             # or: pipx install .
 telltales install --write     # register the statusline in Claude Code
 telltales install --backend codex-native --write  # configure Codex CLI
 ```
@@ -132,7 +135,7 @@ project. An existing native list is left untouched unless you pass
 `--force`. The complete implementation contract is in
 [docs/integrations/codex-native.md](docs/integrations/codex-native.md).
 
-`pip install telltales` also works, but PEP 668 makes it fail against a system
+`pip install .` also works, but PEP 668 makes it fail against a system
 Python. `uv tool` and `pipx` give the tool an environment of its own and
 sidestep that.
 
