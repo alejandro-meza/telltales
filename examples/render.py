@@ -38,7 +38,8 @@ def sweep(tt) -> None:
 
     console.print("\n[bold]codex / kimi[/bold]", markup=True)
     tt.is_plugin_enabled = lambda *a, **k: False
-    console.print(tt.render_delegation("codex", data).append("   disabled", style="dim"))
+    grey = {"disabled": "grey"}  # the default hides a disabled plugin
+    console.print(tt.render_delegation("codex", data, grey).append("   disabled", style="dim"))
 
     tt.is_plugin_enabled = lambda *a, **k: True
     for status in ["queued", "running", "completed", "failed", "cancelled", "timed_out", None]:

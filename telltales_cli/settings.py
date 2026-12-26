@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import sys
 import tempfile
@@ -93,11 +94,14 @@ def read_settings(path: Path) -> dict:
 
 
 def is_ours(entry: object) -> bool:
-    """A `statusLine` that runs the telltales script — under any path."""
+    """A `statusLine` that runs the telltales script — under any path.
+
+    The file name must match whole: `other-telltales.py` is someone else's.
+    """
     if not isinstance(entry, dict):
         return False
     command = entry.get("command")
-    return isinstance(command, str) and "telltales.py" in command
+    return isinstance(command, str) and "telltales.py" in re.split(r"[\s/\\\"']+", command)
 
 
 def write_atomic(path: Path, doc: dict) -> None:

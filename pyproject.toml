@@ -92,6 +92,3 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
-# The logo is padded to equal line width so the gradient stays aligned;
-# stripping the trailing spaces would break the art.
-"telltales_cli/logo.py" = ["W291", "W293"]

@@ -237,7 +237,9 @@ fn claude_entry(doc: &Value, command: &str) -> Entry {
         return Entry::Foreign(entry.to_string());
     };
     if previous == command
-        || previous.contains("telltales.py")
+        || previous
+            .split(|c: char| c.is_whitespace() || matches!(c, '/' | '\\' | '"' | '\''))
+            .any(|part| part == "telltales.py")
         || shell_words::split(previous).is_ok_and(
             |args| matches!(args.as_slice(), [exe, mode] if telltales_exe(exe) && mode == "render"),
         )
@@ -549,8 +551,14 @@ mod tests {
             let doc = json!({"statusLine": {"type": "command", "command": command}});
             assert!(claude_entry(&doc, "/new/telltales render").ours());
         }
-        let doc = json!({"statusLine": {"type": "command", "command": "/opt/bin/teller render"}});
-        assert!(!claude_entry(&doc, "/new/telltales render").ours());
+        for (command, ours) in [
+            ("/opt/bin/teller render", false),
+            ("python3 /opt/other-telltales.py", false),
+            ("python3 '/opt/my tools/telltales.py'", true),
+        ] {
+            let doc = json!({"statusLine": {"type": "command", "command": command}});
+            assert_eq!(claude_entry(&doc, "/new/telltales render").ours(), ours);
+        }
     }
 
     #[test]

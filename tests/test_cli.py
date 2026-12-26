@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -191,6 +192,26 @@ def test_a_corrupt_settings_file_is_not_overwritten(tmp_path):
 # ── command surface ───────────────────────────────────────────────────────────
 
 
+@pytest.mark.parametrize(
+    ("command", "ours"),
+    [
+        ("python3 telltales.py", True),
+        ("/usr/bin/python3 '/opt/my tools/telltales.py'", True),
+        ('"C:/Python/python.exe" "C:/Users/me/telltales.py"', True),
+        ("python3 other-telltales.py", False),
+        ("python3 telltales.pyc", False),
+    ],
+)
+def test_only_our_own_script_is_recognized(command, ours):
+    assert settings.is_ours({"command": command}) is ours
+
+
+def test_the_sweep_example_runs():
+    script = Path(__file__).resolve().parents[1] / "examples" / "render.py"
+    result = subprocess.run([sys.executable, script, "--sweep"], capture_output=True, check=False)
+    assert result.returncode == 0, result.stderr
+
+
 def test_tell_and_its_alias_share_an_entry_point():
     pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text()
     assert 'tell = "telltales_cli.cli:app"\n' in pyproject
@@ -328,26 +349,24 @@ def test_unknown_backend_is_rejected(tmp_path):
 
 
 def test_the_inline_fallback_matches_the_shipped_resource():
-    """The fallback is pasted tool output. A backslash at the end of an art line
-    is a line continuation in a non-raw string, which silently fuses two rows."""
     from telltales_cli import logo
 
     assert logo.display_logo() == logo._FALLBACK
     lines = logo._FALLBACK.splitlines()
-    assert len(lines) == 6
+    assert len(lines) == 3
     assert len({len(line) for line in lines}) == 1  # padded to equal width
 
 
-def test_the_logo_is_coloured_by_segment_not_as_one_block():
-    """A single style over the whole block is the failure mode the gradient
-    exists to avoid."""
+def test_the_logo_gradient_runs_through_the_palette():
     from telltales_cli import logo
 
     text = logo.build_logo_text(logo.display_logo())
-    styles = {style for _, _, style in text.spans}
+    styles = [style for _, _, style in text.spans]
+    columns = len(logo.display_logo().splitlines()[0])
 
-    assert len(styles) == 3
-    assert {logo.PRIMARY, logo.SEPARATOR, logo.ACCENT} == styles
+    assert styles[0] == f"bold {logo.COLORS[0]}"
+    assert styles[columns - 1] == f"bold {logo.COLORS[-1]}"
+    assert len(set(styles)) == columns
 
 
 # ── human-readable surfaces ───────────────────────────────────────────────────

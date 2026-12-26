@@ -4,7 +4,7 @@
 
 **A status line for Claude Code and Codex CLI.**
 
-Delegation plugins, handoff freshness, and which skills are *actually* loaded.
+Delegation plugins, handoff freshness, and which skills your enabled plugins bring.
 State lives in the colour, not in the width.
 
 [![CI](https://github.com/alejandro-meza/telltales/actions/workflows/ci.yml/badge.svg)](https://github.com/alejandro-meza/telltales/actions/workflows/ci.yml)
@@ -35,7 +35,8 @@ model, duration.
 - Are your delegation plugins enabled *here*, and what did their last job do?
 - Is the context-persistence kit installed, registered, and still fresh — or is
   it about to hand this session stale state?
-- How many skills are genuinely loaded, as opposed to sitting in the plugin cache?
+- How many skills are available here, leaving out disabled plugins and old
+  versions in the plugin cache?
 
 None of that is in the session JSON. It is inferred from the settings chain, the
 plugin data directories and the project tree — the same way Claude Code itself
@@ -246,7 +247,8 @@ A disabled section, or one with nothing to say, leaves no dangling separator.
 
 `codex` reads the public [codex-plugin-cc](https://github.com/openai/codex-plugin-cc).
 The other delegation plugins, `jev` and the HANDOFF kit behind `handoff` are
-not publicly available. Their sections stay hidden when they are not installed.
+not publicly available. A plugin that is not enabled stays hidden. `handoff`
+shows grey without the kit; turn it off with `tell disable handoff`.
 
 Colours are documented in full in **[docs/colors.md](docs/colors.md)** — that
 file is the contract, and it is what the tests assert against.

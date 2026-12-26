@@ -4,7 +4,7 @@
 
 **Una statusline para Claude Code y Codex CLI.**
 
-Plugins de delegación, frescura del handoff y qué skills están *realmente* cargadas.
+Plugins de delegación, frescura del handoff y qué skills aportan los plugins habilitados.
 El estado vive en el color, no en el ancho.
 
 [English](README.md) · [Contrato de colores](docs/colors.md) · [Notas de diseño](docs/design.md) · [Backend Codex](docs/integrations/codex-native.md)
@@ -30,8 +30,8 @@ duración.
 - ¿Están habilitados *acá* los plugins de delegación, y qué hizo su último job?
 - ¿El kit de persistencia de contexto está emplazado, registrado y todavía
   fresco — o está por entregarle a esta sesión un estado viejo?
-- ¿Cuántas skills están genuinamente cargadas, y no simplemente tiradas en el
-  cache de plugins?
+- ¿Cuántas skills hay disponibles acá, sin contar plugins deshabilitados ni
+  versiones viejas del cache de plugins?
 
 Nada de eso viene en el JSON de la sesión. Se infiere de la cadena de settings,
 de los directorios de datos de los plugins y del árbol del proyecto — de la misma
@@ -247,8 +247,9 @@ sobrantes.
 
 `codex` lee el plugin público [codex-plugin-cc](https://github.com/openai/codex-plugin-cc).
 Los demás plugins de delegación, `jev` y el kit HANDOFF que está detrás de
-`handoff` no están disponibles públicamente. Sus secciones quedan ocultas si no
-están instalados.
+`handoff` no están disponibles públicamente. Un plugin que no está habilitado
+queda oculto. `handoff` aparece en gris si falta el kit; se apaga con
+`tell disable handoff`.
 
 Los colores están documentados completos en **[docs/colors.md](docs/colors.md)**
 — ese archivo es el contrato, y es contra lo que asertan los tests.

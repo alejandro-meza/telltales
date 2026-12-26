@@ -1,5 +1,7 @@
 // Architecture map of telltales.
 //
+// The HTML in docs/output/mapas is generated from this file with a tool that is
+// not distributed here. Open an issue to have it regenerated.
 
 export default {
   out: "output/mapas/arquitectura-mapa.html",
@@ -326,7 +328,7 @@ flowchart LR
         "telltales.py:755 jev_decision_state()",
       ],
       doc: ["integrations/delegation-plugins.md", "Integrations · Delegation plugins"],
-      warn: `As across the whole fleet, the state directory's slug comes from the path <b>exactly as received</b>
+      warn: `As in most of the fleet (<code>pi</code> is the exception), the state directory's slug comes from the path <b>exactly as received</b>
         and only the hash from the canonical one. Canonicalizing both halves would look under the target's name
         while the plugin writes under the symlink's.`,
     },
@@ -350,7 +352,7 @@ flowchart LR
       layer: "control",
       kicker: "Renderers",
       title: "skills",
-      role: `Counts the skills actually loaded in this session, not the installed ones.
+      role: `Counts the skills on disk that this session can use: global, local and from enabled plugins.
         <code>~/.claude/plugins/cache/</code> keeps every version ever installed, and not
         every installed plugin is enabled: only the <code>installPath</code> of the active version
         of an enabled plugin counts.`,
@@ -492,7 +494,7 @@ flowchart LR
         <code>statusLine</code> key and nothing else, writes atomically (temp, <code>fsync</code>,
         <code>os.replace</code>), preserves the file's mode and is idempotent.`,
       status: "stable",
-      refs: ["telltales_cli/settings.py:103 write_atomic()", "telltales_cli/settings.py:138 plan_install()"],
+      refs: ["telltales_cli/settings.py:107 write_atomic()", "telltales_cli/settings.py:142 plan_install()"],
       warn: `It refuses to overwrite a foreign <code>statusLine</code> without <code>--force</code>, and
         <code>uninstall</code> leaves one that is not ours alone. Both are dry runs unless given
         <code>--write</code>.`,
@@ -661,7 +663,7 @@ flowchart LR
       status: "compared with Python in CI",
       refs: [
         "rust/app/src/manage.rs:109 run()",
-        "rust/app/src/storage.rs:417 registration()",
+        "rust/app/src/storage.rs:419 registration()",
         "rust/app/src/menu.rs",
       ],
       warn: `Same rules: without <code>--write</code> it only shows the plan, and a foreign entry is not

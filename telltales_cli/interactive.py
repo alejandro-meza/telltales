@@ -174,7 +174,7 @@ def menu(plain: bool = False) -> int:
             _options_menu(project)
         elif choice in ("install", "uninstall"):
             _ui.say(
-                f"Run `telltales {choice} --write` for Claude Code, or add "
+                f"Run `tell {choice} --write` for Claude Code, or add "
                 "`--backend codex-native` for Codex — writing configuration is "
                 "deliberately not a menu action.",
                 "dim",

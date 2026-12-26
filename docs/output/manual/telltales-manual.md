@@ -461,7 +461,7 @@ name = f"{slug}-{digest}"
 ```
 
 The slug comes from the root **as given** and only the hash from its `realpath`.
-That is what every plugin in the fleet does (codex, kimi, kilo, api and jev
+That is what the fleet does, except pi (codex, kimi, kilo, api and jev
 were checked in their installed `state.mjs` / `data-dir.mjs` on 2026-10-28, and
 cline 0.1.1 on 2026-12-03), so
 `telltales` copies it rather than correcting it. Canonicalising both halves

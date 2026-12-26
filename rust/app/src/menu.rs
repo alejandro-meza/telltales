@@ -18,25 +18,32 @@ const ACTIONS: &[&str] = &[
 ];
 const BACK: &str = "← back";
 
+/// The palette in `telltales_cli/logo`, as a gradient across the width.
+const LOGO_COLORS: [[f32; 3]; 3] = [[15., 118., 110.], [79., 70., 229.], [202., 138., 4.]];
+
+fn logo_color(column: usize, width: usize) -> [u8; 3] {
+    let position = 2. * column as f32 / width.saturating_sub(1).max(1) as f32;
+    let start = (position as usize).min(1);
+    let mix = position - start as f32;
+    std::array::from_fn(|i| {
+        let (from, to) = (LOGO_COLORS[start][i], LOGO_COLORS[start + 1][i]);
+        (from + (to - from) * mix).round() as u8
+    })
+}
+
 fn banner(plain: bool) {
     if plain {
         println!("telltales {VERSION}");
         return;
     }
-    let logo = include_str!("../../../telltales_cli/resources/telltales-logo.txt");
+    let logo = include_str!("../../../telltales_cli/logo/logo.txt");
     let tty = io::stdout().is_terminal();
     for row in logo.lines() {
         if tty {
-            let center = row.chars().count() / 2;
+            let width = row.chars().count();
             for (i, c) in row.chars().enumerate() {
-                let rgb = if i + 4 < center {
-                    "60;255;60"
-                } else if i < center + 4 {
-                    "0;128;0"
-                } else {
-                    "0;77;0"
-                };
-                print!("\x1b[1;38;2;{rgb}m{c}\x1b[0m");
+                let [r, g, b] = logo_color(i, width);
+                print!("\x1b[1;38;2;{r};{g};{b}m{c}\x1b[0m");
             }
             println!();
         } else {
@@ -145,7 +152,7 @@ pub(super) fn run(ctx: &mut Context) -> Outcome {
             Some(n @ 3..=4) => {
                 let action = if n == 3 { "install" } else { "uninstall" };
                 println!(
-                    "Run `telltales {action} --backend {} --write` to apply this change.",
+                    "Run `tell {action} --backend {} --write` to apply this change.",
                     ctx.backend
                 );
             }
@@ -157,5 +164,18 @@ pub(super) fn run(ctx: &mut Context) -> Outcome {
             _ => return Ok(0),
         }
         println!();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_logo_gradient_hits_every_stop() {
+        assert_eq!(logo_color(0, 37), [15, 118, 110]);
+        assert_eq!(logo_color(18, 37), [79, 70, 229]);
+        assert_eq!(logo_color(36, 37), [202, 138, 4]);
+        assert_eq!(logo_color(0, 1), [15, 118, 110]);
     }
 }

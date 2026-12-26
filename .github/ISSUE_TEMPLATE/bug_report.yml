@@ -14,14 +14,14 @@ body:
     attributes:
       label: Payload
       description: >
-        The stdin JSON, redacted as needed. Grab it by temporarily pointing
+        The stdin JSON. Remove user names, paths, project names and session ids first. Grab it by temporarily pointing
         statusLine at `tee /tmp/payload.json | python3 telltales.py`.
       render: json
   - type: textarea
     id: line
     attributes:
       label: Rendered line
-      description: Run `python3 examples/render.py --ansi /tmp/payload.json` and paste the output — colours do not survive a plain-text copy.
+      description: Run `python3 examples/render.py --ansi /tmp/payload.json` and paste the output. It includes your user and host names, so replace them first. Colours do not survive a plain-text copy.
       render: text
   - type: input
     id: version

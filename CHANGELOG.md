@@ -10,6 +10,7 @@ None of these versions has been published on PyPI yet.
 
 ### Changed
 
+- A new logo in the menu.
 - The management command is now `tell`. `telltales` still works as an alias,
   and existing registrations need no change.
 - The automatic Rust footer for Codex starts with `user@host:path`, model
@@ -20,8 +21,12 @@ None of these versions has been published on PyPI yet.
 
 ### Fixed
 
-- The READMEs install the Python package from a checkout. They pointed at
-  PyPI, where Telltales has not been published yet.
+- `tell install` and `tell uninstall` leave alone a status line whose script
+  only ends in `telltales.py`, such as `other-telltales.py`.
+- `examples/render.py --sweep` runs again.
+- The READMEs describe the skill count and the hidden sections accurately.
+- The READMEs install the Python package from GitHub. They pointed at PyPI,
+  where Telltales has not been published yet.
 - The architecture map covers the Rust executable, its Codex provider and the
   background inventory. Its `telltales.py` line references are current again. It
   is now in English.
@@ -334,7 +339,7 @@ build from.
 
 ## 0.1.0 · 2026-08-30
 
-First public release. Renamed from an internal `statusline.py`; the sections and
+First tagged version. Renamed from an internal `statusline.py`; the sections and
 the colour vocabulary are carried over, everything below is new or fixed.
 
 ### Added
