@@ -495,7 +495,7 @@ flowchart LR
         <code>statusLine</code> key and nothing else, writes atomically (temp, <code>fsync</code>,
         <code>os.replace</code>), preserves the file's mode and is idempotent.`,
       status: "stable",
-      refs: ["telltales_cli/settings.py:107 write_atomic()", "telltales_cli/settings.py:142 plan_install()"],
+      refs: ["telltales_cli/settings.py:112 write_atomic()", "telltales_cli/settings.py:147 plan_install()"],
       warn: `It refuses to overwrite a foreign <code>statusLine</code> without <code>--force</code>, and
         <code>uninstall</code> leaves one that is not ours alone. Both are dry runs unless given
         <code>--write</code>.`,
@@ -581,7 +581,7 @@ flowchart LR
       status: "written by Codex, schema not a contract",
       refs: [
         "rust/app/src/provider/goal.rs:13 section()",
-        "rust/app/src/storage.rs:24 read_codex_db()",
+        "rust/app/src/storage.rs:26 read_codex_db()",
       ],
       doc: ["integrations/codex-native.md", "Integrations · Codex"],
       warn: `The schemas can change. If they are not compatible, the goal is omitted and the subagents
@@ -664,7 +664,7 @@ flowchart LR
       status: "compared with Python in CI",
       refs: [
         "rust/app/src/manage.rs:116 run()",
-        "rust/app/src/storage.rs:527 registration()",
+        "rust/app/src/storage.rs:549 registration()",
         "rust/app/src/menu.rs",
         "rust/app/src/menu/state.rs",
       ],

@@ -1,4 +1,5 @@
 //! Registration owns one Claude command, one native preset or one MCP server.
+use regex::Regex;
 use rusqlite::{Connection, OpenFlags, config::DbConfig};
 use serde_json::{Value, json};
 use std::env;
@@ -6,6 +7,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 use std::time::Duration;
 use tempfile::NamedTempFile;
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike, value};
@@ -225,6 +227,28 @@ fn telltales_exe(command: &str) -> bool {
     )
 }
 
+/// The Python script has to be what runs, directly or through Python. Another tool that
+/// merely takes `telltales.py` as an argument is someone else's.
+fn runs_python_script(command: &str) -> bool {
+    static WORD: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r#""[^"]*"|'[^']*'|\S+"#).expect("valid pattern"));
+    static PYTHON: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)^((python|pypy)[\d.]*w?(\.exe)?|py(\.exe)?)$").expect("valid pattern")
+    });
+    let mut names = WORD
+        .find_iter(command)
+        .map(|word| word.as_str().trim_matches(['"', '\'']))
+        .filter(|word| !word.starts_with('-'))
+        .map(|word| word.rsplit(['/', '\\']).next().unwrap_or_default());
+    let first = names.next();
+    let script = if first.is_some_and(|name| PYTHON.is_match(name)) {
+        names.next()
+    } else {
+        first
+    };
+    script == Some("telltales.py")
+}
+
 fn claude_entry(doc: &Value, command: &str) -> Entry {
     let entry = &doc["statusLine"];
     if entry.is_null() {
@@ -237,9 +261,7 @@ fn claude_entry(doc: &Value, command: &str) -> Entry {
         return Entry::Foreign(entry.to_string());
     };
     if previous == command
-        || previous
-            .split(|c: char| c.is_whitespace() || matches!(c, '/' | '\\' | '"' | '\''))
-            .any(|part| part == "telltales.py")
+        || runs_python_script(previous)
         || shell_words::split(previous).is_ok_and(
             |args| matches!(args.as_slice(), [exe, mode] if telltales_exe(exe) && mode == "render"),
         )
@@ -626,6 +648,14 @@ mod tests {
             ("/opt/bin/teller render", false),
             ("python3 /opt/other-telltales.py", false),
             ("python3 '/opt/my tools/telltales.py'", true),
+            ("python3 -I telltales.py", true),
+            ("/opt/telltales.py", true),
+            (
+                r#""C:/Program Files/Python313/python.exe" "C:/me/telltales.py""#,
+                true,
+            ),
+            ("other --wrap /opt/telltales.py", false),
+            ("python3 other.py telltales.py", false),
         ] {
             let doc = json!({"statusLine": {"type": "command", "command": command}});
             assert_eq!(claude_entry(&doc, "/new/telltales render").ours(), ours);

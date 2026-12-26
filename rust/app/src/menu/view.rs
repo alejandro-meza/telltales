@@ -92,7 +92,7 @@ fn about(key: &str, codex: bool) -> &'static str {
         "prompt" => "user@host and the project path",
         "model" => "the active model",
         "context" => "how full the context window is",
-        "rate_limits" if codex => "quota left in each window",
+        "rate_limits" if codex => "quota used in each window",
         "rate_limits" => "5-hour and weekly quota, on Pro and Max plans",
         "handoff" => "whether the saved session state is still fresh",
         "skills" => "skills available: global, local and from plugins",

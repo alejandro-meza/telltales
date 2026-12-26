@@ -69,7 +69,7 @@
   "the active model": "el modelo activo",
   "how full the context window is": "cuánto contexto se usó",
   "5-hour and weekly quota, on Pro and Max plans": "cuota de 5 horas y semanal, en los planes Pro y Max",
-  "quota left in each window": "cuota de cada período",
+  "quota used in each window": "cuota consumida en cada período",
   "whether the saved session state is still fresh": "si el estado guardado de la sesión sigue vigente",
   "skills available: global, local and from plugins": "skills disponibles: globales, locales y de plugins",
   "how long the session has been open": "cuánto hace que se abrió la sesión",

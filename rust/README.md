@@ -93,14 +93,15 @@ CI matrix covers Linux, macOS and Windows. Only Linux was run locally.
 
 [reference.py](reference.py) routes `render` to the Claude stdin renderer,
 `codex-mcp` to the Codex stdio provider and all other arguments to the
-management CLI. [inputs.py](inputs.py) supplies 63 inputs, 59 of them at the time
-of the 0.5.0 recording. Rust Anything generated another 300 cases from them during the 0.5.0 recording.
+management CLI. [inputs.py](inputs.py) supplies 63 inputs. The 0.5.0 recording
+used the first 59, before the four `language` ones existed, and Rust Anything
+generated another 300 cases from them.
 [obligations-source.toml](obligations-source.toml) identifies the two
 commands dispatched before the Python CLI parser. This lets the detector
 recognise the identity tests for `LOGNAME`, `LNAME` and `USERNAME`.
 Record and replay on the same host because the prompt contains its name.
 An older 0.4.0 recording includes the previous version string and omits
-these cases. Use a fresh checkout to reproduce the 0.5.0 numbers.
+these cases. A new recording covers the 63 inputs, so its totals differ.
 
 [record.py](record.py) copies the reference to a temporary directory and
 records only the specified inputs and generated cases. Direct discovery in

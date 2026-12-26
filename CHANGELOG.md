@@ -4,7 +4,8 @@ All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
-None of these versions has been published on PyPI yet.
+None of these versions has been published on PyPI yet, and the ones up to
+0.5.0 were internal milestones.
 
 ## Unreleased
 
@@ -35,8 +36,8 @@ None of these versions has been published on PyPI yet.
 
 ### Fixed
 
-- `tell install` and `tell uninstall` leave alone a status line whose script
-  only ends in `telltales.py`, such as `other-telltales.py`.
+- `tell install` and `tell uninstall` leave alone a status line that only
+  mentions `telltales.py`, in another file name or as another tool's argument.
 - `examples/render.py --sweep` runs again.
 - The READMEs describe the skill count and the hidden sections accurately.
 - The READMEs install the Python package from GitHub. They pointed at PyPI,
@@ -276,9 +277,8 @@ None of these versions has been published on PyPI yet.
 
 ## 0.2.1 · 2026-09-05
 
-Nothing in the wheel changed: `telltales.py` and `telltales_cli/` are identical
-to 0.2.0. This release exists to give the new publishing pipeline a tag to
-build from.
+Nothing in the wheel changed but the version number. This release exists to
+give the new publishing pipeline a tag to build from.
 
 ### Added
 

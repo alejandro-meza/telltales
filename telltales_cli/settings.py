@@ -96,12 +96,17 @@ def read_settings(path: Path) -> dict:
 def is_ours(entry: object) -> bool:
     """A `statusLine` that runs the telltales script — under any path.
 
-    The file name must match whole: `other-telltales.py` is someone else's.
+    The script has to be what runs, directly or through Python. Another tool that
+    merely takes `telltales.py` as an argument is someone else's.
     """
-    if not isinstance(entry, dict):
+    command = entry.get("command") if isinstance(entry, dict) else None
+    if not isinstance(command, str):
         return False
-    command = entry.get("command")
-    return isinstance(command, str) and "telltales.py" in re.split(r"[\s/\\\"']+", command)
+    words = [word.strip("\"'") for word in re.findall(r""""[^"]*"|'[^']*'|\S+""", command)]
+    names = [re.split(r"[/\\]", word)[-1] for word in words if not word.startswith("-")]
+    if names and re.fullmatch(r"(python|pypy)[\d.]*w?(\.exe)?|py(\.exe)?", names[0], re.IGNORECASE):
+        del names[0]
+    return names[:1] == ["telltales.py"]
 
 
 def write_atomic(path: Path, doc: dict) -> None:
