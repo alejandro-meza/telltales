@@ -83,7 +83,7 @@ export default {
       cls: "policy",
       title: "In Python, asymmetric dependencies",
       body: `<code>telltales.py</code> depends only on <code>rich</code> and can be dropped into any
-        folder. The CLI adds typer, questionary and ruamel — and the script <b>never</b> imports them. That is
+        folder. The CLI adds typer, prompt_toolkit and ruamel — and the script <b>never</b> imports them. That is
         what lets you install the package with <code>uv tool</code> and still have the statusline run under
         whatever interpreter Claude Code has at hand. The Codex MCP provider is a third entry
         point, <code>python -m telltales_cli.codex_statusline</code>: it lives in the package and takes
@@ -464,14 +464,15 @@ flowchart LR
         section), <code>enable</code>/<code>disable</code>, <code>config</code>,
         <code>install</code>/<code>uninstall</code>, and an interactive menu when run with no subcommand.
         <code>--plain</code> drops colour and interactivity for agents.`,
-      impl: "Typer + Rich + questionary",
+      impl: "Typer + Rich + prompt_toolkit",
       status: "stable since 0.2.0",
-      refs: ["telltales_cli/cli.py", "telltales_cli/interactive.py"],
+      refs: ["telltales_cli/cli.py", "telltales_cli/menu/state.py", "telltales_cli/interactive.py"],
       change: `<b>Breaking in 0.2.0.</b> The <code>telltales</code> entry point became this CLI, not
         the statusline. Claude Code invokes the script by path, which is what the README always
         documented.`,
-      warn: `The interactive menu deliberately does <b>not</b> write <code>settings.json</code>: it prints the
-        command and nothing more. This is not an oversight.`,
+      warn: `The full-screen menu writes <code>settings.json</code> only after showing the plan and
+        asking. It never replaces a foreign entry: it shows the <code>--force</code> command instead. The
+        numbered one only prints the command.`,
     },
     CCFG: {
       layer: "policy",
@@ -482,7 +483,7 @@ flowchart LR
         answer.`,
       impl: "ruamel.yaml in round-trip mode",
       status: "stable",
-      refs: ["telltales_cli/config.py:104 provenance()", "telltales_cli/config.py:149 set_section()"],
+      refs: ["telltales_cli/config.py:118 provenance()", "telltales_cli/config.py:227 set_section()"],
       warn: `ruamel and not PyYAML: every section in the file carries a comment documenting it, and a
         <code>safe_load</code>/<code>dump</code> cycle deletes them all.`,
     },
@@ -665,6 +666,7 @@ flowchart LR
         "rust/app/src/manage.rs:116 run()",
         "rust/app/src/storage.rs:527 registration()",
         "rust/app/src/menu.rs",
+        "rust/app/src/menu/state.rs",
       ],
       warn: `Same rules: without <code>--write</code> it only shows the plan, and a foreign entry is not
         overwritten without <code>--force</code>.`,

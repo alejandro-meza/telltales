@@ -376,9 +376,19 @@ Installing the package gives you a management CLI, `tell`. The full name,
 statusline never imports it, so the render path stays as cheap as it was.
 
 ```bash
-pip install -e .        # brings typer, questionary and ruamel.yaml
+pip install -e .        # brings typer, prompt_toolkit and ruamel.yaml
 tell                    # no subcommand: the interactive menu
 ```
+
+The menu previews the line, with sample data, while you edit it. Mark as many
+sections as you like and save them together, in the project or in your global
+file. It also installs and uninstalls, after showing what will change, and
+never replaces a status line that belongs to another tool.
+
+It speaks English and Spanish. Press `L` in the menu, or run
+`tell language es`. `TELLTALES_LANG=es` sets it for one run. Everything the
+subcommands print stays in English.
+
 
 | Command | Does |
 |---|---|
@@ -391,6 +401,7 @@ tell                    # no subcommand: the interactive menu
 | `tell config show` | The effective configuration, after merging |
 | `tell install` | Register the Claude statusline in `settings.json` |
 | `tell install --backend codex-native` | Register the native Codex preset |
+| `tell language [en\|es]` | Show or change the language of the menu |
 | `tell uninstall [--backend ...]` | Remove that backend's registration, if it is ours |
 
 `status` answers the question the line itself cannot: a section can be off
@@ -425,8 +436,8 @@ Writes are conservative by design:
   exact Telltales preset. A foreign list requires `--force` to replace and is
   never removed.
 
-`--plain` drops colour and the interactive menu, for agents and for terminals
-that mangle either. `status` and `config show` take `--json`.
+`--plain` drops colour and replaces the full-screen menu with a numbered one,
+for agents and for terminals that mangle either. `NO_COLOR` only drops colour. `status` and `config show` take `--json`.
 
 
 ## Design commitments

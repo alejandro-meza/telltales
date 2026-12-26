@@ -2,7 +2,7 @@
 
 The statusline itself is `telltales.py`, a single file with one job: read the
 session JSON and write one line. This package is everything the statusline
-deliberately is not — Typer, Questionary, comment-preserving YAML — kept out of
+deliberately is not — Typer, prompt_toolkit, comment-preserving YAML — kept out of
 its import path so the render stays cheap.
 """
 

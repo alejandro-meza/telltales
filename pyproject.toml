@@ -33,7 +33,7 @@ dependencies = [
     # The management CLI. `telltales.py` never imports these — it is dropped
     # anywhere and needs only rich — but the installed `tell` command does.
     "typer>=0.13",
-    "questionary>=2.0",
+    "prompt_toolkit>=3.0.30",
     # Codex keeps its native status-line selection in config.toml.  tomlkit
     # lets the management CLI touch that one value without erasing comments or
     # reformatting the rest of a user's configuration.
@@ -89,6 +89,7 @@ extend-exclude = [
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 ignore = ["E501"]
+allowed-confusables = ["❯"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]

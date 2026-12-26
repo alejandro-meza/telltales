@@ -65,6 +65,30 @@ def main(
 
 
 @app.command()
+def language(
+    code: str = typer.Argument(None, metavar="[en|es]", help="The language to save."),
+) -> None:
+    """Show or change the language of the menu."""
+    from .menu import texts
+
+    if code is None:
+        print(texts.current())
+        return
+    if code not in texts.LANGUAGES:
+        _ui.fail(f"unknown language: {code}")
+        _ui.say(f"known: {', '.join(texts.LANGUAGES)}", "dim")
+        raise typer.Exit(2)
+    try:
+        texts.save(code)
+    except (OSError, ValueError) as exc:
+        _ui.fail(str(exc))
+        raise typer.Exit(1) from exc
+    _ui.ok(f"menu language → {texts.LANGUAGES[code]}")
+    if texts.override() not in (None, code):
+        _ui.warn("but $TELLTALES_LANG overrides it.")
+
+
+@app.command()
 def status(
     json: bool = typer.Option(False, "--json", help="Machine-readable output."),
     project_path: str = typer.Option(None, "--project-path", help="Project to inspect."),

@@ -10,15 +10,17 @@ None of these versions has been published on PyPI yet.
 
 ### Added
 
-- A new full-screen menu in the Rust executable. It previews the line while
+- A new full-screen menu, the same in Rust and Python. It previews the line while
   you edit, changes several sections with one save, says which file wins and
-  installs or uninstalls after showing the plan. It also has the Codex
-  inventory settings.
+  installs or uninstalls after showing the plan. The Rust one also has the
+  Codex custom footer and its inventory settings.
 - The menu speaks English and Spanish. Switch with `L`, with
   `tell language en|es` or with `TELLTALES_LANG`.
 
 ### Changed
 
+- The Python package depends on prompt_toolkit directly instead of on
+  questionary.
 - `NO_COLOR` keeps the full-screen menu, without colour. `--plain` still
   opens the numbered one.
 - A new logo in the menu.

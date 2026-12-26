@@ -401,10 +401,8 @@ def test_install_write_registers_and_is_idempotent(tmp_path):
 
 
 def test_the_menu_falls_back_to_a_numbered_prompt(monkeypatch, capsys):
-    """Without a terminal, questionary would raise a cursor-position error."""
     from telltales_cli import interactive
 
-    monkeypatch.setattr(interactive, "_interactive", lambda: False)
     monkeypatch.setattr("builtins.input", lambda *_: "2")
 
     choice = interactive._choose("pick", [("a", "first"), ("b", "second")])
@@ -414,14 +412,8 @@ def test_the_menu_falls_back_to_a_numbered_prompt(monkeypatch, capsys):
 
 
 def test_the_prompts_carry_no_question_mark(monkeypatch, capsys):
-    """Questionary's default `?` prefix is replaced everywhere, not per prompt.
-
-    Both branches of `_choose` render the marker, so the terminal menu and the
-    numbered fallback agree on what a prompt looks like.
-    """
     from telltales_cli import interactive
 
-    monkeypatch.setattr(interactive, "_interactive", lambda: False)
     monkeypatch.setattr("builtins.input", lambda *_a: "")
 
     interactive._choose("Pick one", [("a", "first"), ("b", "second")])
@@ -456,8 +448,6 @@ def test_the_menu_returns_after_status(tmp_path, isolated_home, monkeypatch, cap
 
 def test_the_menu_exits_cleanly_on_eof(monkeypatch):
     from telltales_cli import interactive
-
-    monkeypatch.setattr(interactive, "_interactive", lambda: False)
 
     def refuse(*_):
         raise EOFError

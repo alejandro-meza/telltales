@@ -379,9 +379,19 @@ Instalar el paquete te da un CLI de gestión, `tell`. El nombre completo,
 nunca lo importa, así que el camino de render sigue igual de barato.
 
 ```bash
-pip install -e .        # trae typer, questionary y ruamel.yaml
+pip install -e .        # trae typer, prompt_toolkit y ruamel.yaml
 tell                    # sin subcomando: el menú interactivo
 ```
+
+El menú muestra una vista previa de la línea, con datos de ejemplo, mientras
+la editás. Marcá todas las secciones que quieras y guardalas juntas, en el
+proyecto o en tu archivo global. También instala y desinstala, después de
+mostrar qué va a cambiar, y nunca reemplaza una línea de otra herramienta.
+
+Habla inglés y español. Apretá `L` en el menú o ejecutá `tell language es`.
+`TELLTALES_LANG=es` lo cambia por una sola vez. Lo que imprimen los
+subcomandos queda en inglés.
+
 
 | Comando | Hace |
 |---|---|
@@ -394,6 +404,7 @@ tell                    # sin subcomando: el menú interactivo
 | `tell config show` | La configuración efectiva, ya mergeada |
 | `tell install` | Registra la statusline de Claude en `settings.json` |
 | `tell install --backend codex-native` | Registra el preset nativo de Codex |
+| `tell language [en\|es]` | Muestra o cambia el idioma del menú |
 | `tell uninstall [--backend ...]` | Quita el registro de ese backend, si es nuestro |
 
 `status` responde lo que la línea no puede: una sección puede estar apagada por
@@ -427,8 +438,9 @@ Las escrituras son conservadoras por diseño:
   el preset exacto de Telltales. Una lista ajena requiere `--force` para ser
   reemplazada y nunca se elimina.
 
-`--plain` quita color y menú interactivo, para agentes y para terminales que
-rompen alguno de los dos. `status` y `config show` aceptan `--json`.
+`--plain` quita el color y cambia el menú de pantalla completa por uno
+numerado, para agentes y para terminales que rompen alguno de los dos.
+`NO_COLOR` solo quita el color. `status` y `config show` aceptan `--json`.
 
 
 ## Compromisos de diseño

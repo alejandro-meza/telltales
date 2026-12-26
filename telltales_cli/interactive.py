@@ -1,14 +1,12 @@
-"""The menu shown when `tell` is run with no subcommand.
+"""The numbered menu, for `tell` with no subcommand and no full-screen terminal.
 
-Questionary needs a real terminal. When it does not have one — a pipe, an
-agent, `--plain` — the menu degrades to a numbered prompt rather than failing
-with a cursor-position error.
+A pipe, an agent, `--plain` or a very small window get this one. The full-screen
+menu is in `telltales_cli.menu`.
 """
 
 from __future__ import annotations
 
 import contextlib
-import sys
 from pathlib import Path
 
 import typer
@@ -16,10 +14,9 @@ import typer
 import telltales
 
 from . import _ui, config
-from .logo import build_logo_text
+from . import menu as full_screen
 
-#: Questionary prefixes every prompt with `?` by default. This is the same
-#: middle dot the statusline draws between sections and `status` puts in front
+#: The same middle dot the statusline draws between sections and `status` puts in front
 #: of a layer that is not on disk — a marker the reader has already seen,
 #: rather than punctuation asking a second question.
 QMARK = "·"
@@ -34,32 +31,8 @@ ACTIONS = [
 ]
 
 
-def banner() -> None:
-    if _ui.plain():
-        _ui.console.print(f"telltales {telltales.__version__}")
-        return
-    from .logo import display_logo
-
-    _ui.console.print(build_logo_text(display_logo()), highlight=False, soft_wrap=False)
-    _ui.console.print(f"  {telltales.__version__}\n", style="dim")
-
-
-def _interactive() -> bool:
-    return sys.stdin.isatty() and sys.stdout.isatty() and not _ui.plain()
-
-
 def _choose(prompt: str, options: list[tuple[str, str]]) -> str | None:
-    """A questionary select, or a numbered prompt when there is no terminal."""
-    if _interactive():
-        import questionary
-
-        answer = questionary.select(
-            prompt,
-            choices=[questionary.Choice(title=label, value=key) for key, label in options],
-            qmark=QMARK,
-        ).ask()
-        return answer
-
+    """A numbered prompt. `None` when the answer is not one of the options."""
     _ui.console.print(f"{QMARK} {prompt}")
     for i, (_, label) in enumerate(options, 1):
         _ui.console.print(f"  {i}. {label}")
@@ -152,7 +125,9 @@ def _options_menu(project: str) -> None:
 def menu(plain: bool = False) -> int:
     _ui.PLAIN = plain
     project = str(Path.cwd())
-    banner()
+    if full_screen.available():
+        return full_screen.run(project)
+    _ui.console.print(f"telltales {telltales.__version__}")
 
     while True:
         choice = _choose("What do you want to do?", ACTIONS)

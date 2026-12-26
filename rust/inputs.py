@@ -111,6 +111,18 @@ def cli_cases():
     # inside the per-case workspace, with no shared Claude or Codex settings.
     case("menu-default", [], "6\n")
     case("project-disable", ["disable", "codex"])
+    case("language-default", ["language"])
+    case(
+        "language-save",
+        ["language", "es"],
+        files={"home/.config/telltales/config.json": '{"other":1}'},
+    )
+    case("language-unknown", ["language", "fr"])
+    case(
+        "language-broken",
+        ["language"],
+        files={"home/.config/telltales/config.json": "{"},
+    )
     case(
         "claude-uninstall",
         ["uninstall", "--write"],

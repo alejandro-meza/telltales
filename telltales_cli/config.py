@@ -11,10 +11,12 @@ would silently delete all of them.
 
 from __future__ import annotations
 
+import io
 from dataclasses import dataclass
 from pathlib import Path
 
 from ruamel.yaml import YAML
+from ruamel.yaml.error import YAMLError
 
 import telltales
 
@@ -72,8 +74,15 @@ class Layer:
         return LAYER_LABELS[self.scope]
 
 
-def layers(project_dir: str | None = None) -> list[Layer]:
-    """Every candidate layer, lowest priority first — the statusline's own order."""
+#: Changes that are not on disk yet: the layer they are for, and the values.
+Draft = tuple[str, dict]
+
+
+def layers(project_dir: str | None = None, draft: Draft | None = None) -> list[Layer]:
+    """Every candidate layer, lowest priority first — the statusline's own order.
+
+    With a `draft`, its layer declares what it would after saving.
+    """
     paths = telltales._config_candidates(project_dir)
     scopes = ["sibling", "home"]
     if project_dir:
@@ -88,20 +97,27 @@ def layers(project_dir: str | None = None) -> list[Layer]:
     # list, so a length mismatch means one of them has drifted.
     for scope, path in zip(scopes, paths, strict=True):
         raw = telltales._read_config(path) if path.exists() else None
+        sections = dict((raw or {}).get("sections") or {})
+        options = {k: v for k, v in (raw or {}).items() if k in OPTIONS}
+        if draft and draft[0] == scope:
+            for key, value in draft[1].items():
+                (sections if isinstance(value, bool) else options)[key] = value
         out.append(
             Layer(
                 scope=scope,
                 path=path,
                 exists=path.exists(),
                 readable=raw is not None,
-                sections=(raw or {}).get("sections") or {},
-                options={k: v for k, v in (raw or {}).items() if k in OPTIONS},
+                sections=sections,
+                options=options,
             )
         )
     return out
 
 
-def provenance(project_dir: str | None = None) -> dict[str, tuple[bool, str]]:
+def provenance(
+    project_dir: str | None = None, draft: Draft | None = None
+) -> dict[str, tuple[bool, str]]:
     """`{section: (value, source)}` — which layer actually decided each section.
 
     This is the question no other tool can answer for you: a section can be off
@@ -109,14 +125,16 @@ def provenance(project_dir: str | None = None) -> dict[str, tuple[bool, str]]:
     so.
     """
     resolved = {name: (value, "default") for name, value in telltales.DEFAULTS["sections"].items()}
-    for layer in layers(project_dir):
+    for layer in layers(project_dir, draft):
         for name, value in layer.sections.items():
             if name in resolved:
                 resolved[name] = (bool(value), layer.scope)
     return resolved
 
 
-def option_provenance(project_dir: str | None = None) -> dict[str, tuple[str, str]]:
+def option_provenance(
+    project_dir: str | None = None, draft: Draft | None = None
+) -> dict[str, tuple[str, str]]:
     """`{option: (value, source)}` — which layer decided each one.
 
     The last layer to declare an option wins, exactly as the merge does. A word
@@ -125,7 +143,7 @@ def option_provenance(project_dir: str | None = None) -> dict[str, tuple[str, st
     nothing, which is what will actually render.
     """
     resolved = {name: (values[0], "default") for name, values in OPTIONS.items()}
-    for layer in layers(project_dir):
+    for layer in layers(project_dir, draft):
         for name, value in layer.options.items():
             if name in resolved:
                 resolved[name] = (value, layer.scope)
@@ -146,64 +164,73 @@ def target_path(scope: str, project_dir: str | None = None) -> Path:
     raise ValueError(f"cannot write to the {scope!r} layer")
 
 
-def set_section(path: Path, section: str, value: bool) -> tuple[bool, bool | None]:
-    """Set one section in `path`. Returns `(changed, previous_value)`.
-
-    Comments in an existing file survive; a new file is created with the header
-    so the layer explains itself to whoever opens it next.
-    """
-    if section not in SECTION_NAMES:
-        raise ValueError(f"unknown section: {section}")
-
-    yaml = _yaml()
-    if path.exists():
+def _load(yaml: YAML, path: Path):
+    """The document to edit. A new file starts with the header, so the layer explains
+    itself to whoever opens it next."""
+    if not path.exists():
+        return yaml.load(HEADER + "\nsections: {}\n")
+    try:
         doc = yaml.load(path.read_text(encoding="utf-8"))
-        if not isinstance(doc, dict):
-            raise ValueError(f"{path} is not a mapping")
-    else:
-        doc = yaml.load(HEADER + "\nsections: {}\n")
+    except YAMLError as exc:
+        raise ValueError(f"{path}: {exc}") from exc
+    if not isinstance(doc, dict):
+        raise ValueError(f"{path} is not a mapping")
+    return doc
 
-    sections = doc.get("sections")
-    if not isinstance(sections, dict):
-        doc["sections"] = sections = {}
 
-    previous = sections.get(section)
-    if previous is not None and bool(previous) == value:
-        return False, bool(previous)
+def _validate(key: str, value: bool | str) -> None:
+    if isinstance(value, bool):
+        if key not in SECTION_NAMES:
+            raise ValueError(f"unknown section: {key}")
+    elif key not in OPTIONS:
+        raise ValueError(f"unknown option: {key}")
+    elif value not in OPTIONS[key]:
+        raise ValueError(f"{key} takes {' or '.join(OPTIONS[key])}, not {value!r}")
 
-    sections[section] = value
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as f:
-        yaml.dump(doc, f)
-    return True, None if previous is None else bool(previous)
+
+def _edit(doc, key: str, value: bool | str) -> tuple[bool, bool | str | None]:
+    """Change one key of the document. Returns `(changed, previous_value)`."""
+    holder = doc
+    if isinstance(value, bool):
+        if not isinstance(doc.get("sections"), dict):
+            doc["sections"] = {}
+        holder = doc["sections"]
+    previous = holder.get(key)
+    if previous is not None:
+        previous = type(value)(previous)
+    if previous == value:
+        return False, previous
+    holder[key] = value
+    return True, previous
+
+
+def set_many(path: Path, changes: dict[str, bool | str]) -> tuple[int, dict]:
+    """Apply several changes with a single write: all of them or none.
+
+    Returns how many were different in the file, and the previous values. Comments
+    in an existing file survive.
+    """
+    for key, value in changes.items():
+        _validate(key, value)
+    yaml = _yaml()
+    doc = _load(yaml, path)
+    results = {key: _edit(doc, key, value) for key, value in changes.items()}
+    changed = sum(different for different, _ in results.values())
+    if changed:
+        text = io.StringIO()
+        yaml.dump(doc, text)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text.getvalue(), encoding="utf-8")
+    return changed, {key: previous for key, (_, previous) in results.items()}
+
+
+def set_section(path: Path, section: str, value: bool) -> tuple[bool, bool | None]:
+    """Set one section in `path`. Returns `(changed, previous_value)`."""
+    changed, previous = set_many(path, {section: bool(value)})
+    return changed > 0, previous[section]
 
 
 def set_option(path: Path, key: str, value: str) -> tuple[bool, str | None]:
-    """Set one option in `path`. Returns `(changed, previous_value)`.
-
-    The counterpart to `set_section`, and conservative in the same way:
-    comments survive, and a new file is created with the header so the layer
-    explains itself to whoever opens it next.
-    """
-    if key not in OPTIONS:
-        raise ValueError(f"unknown option: {key}")
-    if value not in OPTIONS[key]:
-        raise ValueError(f"{key} takes {' or '.join(OPTIONS[key])}, not {value!r}")
-
-    yaml = _yaml()
-    if path.exists():
-        doc = yaml.load(path.read_text(encoding="utf-8"))
-        if not isinstance(doc, dict):
-            raise ValueError(f"{path} is not a mapping")
-    else:
-        doc = yaml.load(HEADER + "\nsections: {}\n")
-
-    previous = doc.get(key)
-    if previous is not None and str(previous) == value:
-        return False, str(previous)
-
-    doc[key] = value
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as f:
-        yaml.dump(doc, f)
-    return True, None if previous is None else str(previous)
+    """Set one option in `path`. Returns `(changed, previous_value)`."""
+    changed, previous = set_many(path, {key: str(value)})
+    return changed > 0, previous[key]
