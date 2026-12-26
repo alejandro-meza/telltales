@@ -1,4 +1,4 @@
-"""The menu shown when `telltales` is run with no subcommand.
+"""The menu shown when `tell` is run with no subcommand.
 
 Questionary needs a real terminal. When it does not have one — a pipe, an
 agent, `--plain` — the menu degrades to a numbered prompt rather than failing

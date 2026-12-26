@@ -33,7 +33,7 @@ const SKILL_SCOPES: [(&str, &str); 5] = [
 
 #[derive(Parser)]
 #[command(
-    bin_name = "telltales inventory",
+    bin_name = "tell inventory",
     about = "Inspect Codex resources and optionally refresh the footer cache"
 )]
 struct Args {
@@ -109,7 +109,7 @@ pub fn run(args: &[OsString]) -> u8 {
     match execute(args) {
         Ok(()) => 0,
         Err(error) => {
-            eprintln!("telltales inventory: {error}");
+            eprintln!("tell inventory: {error}");
             1
         }
     }
@@ -148,7 +148,7 @@ fn execute(args: Args) -> Result<(), String> {
         ));
     }
     for failure in failures {
-        eprintln!("telltales inventory: {failure}");
+        eprintln!("tell inventory: {failure}");
     }
     let cache = json!({"version": 1, "refreshedAt": Utc::now().timestamp(), "sections": data});
     if args.write || args.auto {

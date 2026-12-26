@@ -108,7 +108,7 @@ type Outcome = Result<u8, String>;
 
 pub fn run(args: &[OsString]) -> u8 {
     let cli = match Cli::try_parse_from(
-        std::iter::once(OsString::from("telltales")).chain(args.iter().cloned()),
+        std::iter::once(OsString::from("tell")).chain(args.iter().cloned()),
     ) {
         Ok(cli) => cli,
         Err(e) => {
@@ -272,9 +272,9 @@ impl Context {
             Command::Status { json } => self.status(json),
             Command::Install { write, force } => self.registration(true, force, write),
             Command::Uninstall { write } => self.registration(false, false, write),
-            Command::Unknown(rest) => Ok(unknown_command("telltales", &rest)),
+            Command::Unknown(rest) => Ok(unknown_command("tell", &rest)),
             Command::Config(ConfigCommand::Unknown(rest)) => {
-                Ok(unknown_command("telltales config", &rest))
+                Ok(unknown_command("tell config", &rest))
             }
             _ if self.backend == "codex-native" => {
                 self.say("✗ codex-native uses a fixed preset. Use --backend codex-mcp for footer settings.");
@@ -427,7 +427,7 @@ impl Context {
             self.say(if registered {
                 "✓ native status line registered with Codex"
             } else if report["items"].is_null() {
-                "! native status line not registered — run `telltales install --backend codex-native`"
+                "! native status line not registered — run `tell install --backend codex-native`"
             } else {
                 "! Codex has a native status line that is not the Telltales preset"
             });
@@ -488,14 +488,12 @@ impl Context {
         println!();
         self.say(match (self.codex(), registered) {
             (false, true) => "✓ statusLine registered in ~/.claude/settings.json",
-            (false, false) => "! statusLine not registered — run `telltales install`",
+            (false, false) => "! statusLine not registered — run `tell install`",
             (true, true) if report["enabled"] != true => {
                 "! MCP server registered but disabled in Codex"
             }
             (true, true) => "✓ MCP server registered with Codex. Select Telltales in /statusline.",
-            (true, false) => {
-                "! MCP server not registered — run `telltales install --backend codex-mcp`"
-            }
+            (true, false) => "! MCP server not registered — run `tell install --backend codex-mcp`",
         });
         Ok(code)
     }

@@ -221,7 +221,7 @@ impl Entry {
 fn telltales_exe(command: &str) -> bool {
     matches!(
         command.rsplit(['/', '\\']).next(),
-        Some("telltales" | "telltales.exe")
+        Some("tell" | "tell.exe" | "telltales" | "telltales.exe")
     )
 }
 
@@ -541,6 +541,17 @@ pub fn registration(
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn registrations_are_recognized_under_both_command_names() {
+        for exe in ["tell", "telltales"] {
+            let command = format!("/opt/bin/{exe} render");
+            let doc = json!({"statusLine": {"type": "command", "command": command}});
+            assert!(claude_entry(&doc, "/new/telltales render").ours());
+        }
+        let doc = json!({"statusLine": {"type": "command", "command": "/opt/bin/teller render"}});
+        assert!(!claude_entry(&doc, "/new/telltales render").ours());
+    }
 
     #[test]
     fn dry_runs_and_missing_uninstalls_create_no_files() {

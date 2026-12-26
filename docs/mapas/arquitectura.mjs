@@ -146,7 +146,7 @@ flowchart LR
     end
 
     subgraph GESTION["CLI de gestión"]
-        TELL["telltales"]
+        TELL["tell"]
         CCFG["config.py"]
         CSET["settings.py"]
         CXSET["codex_settings.py"]
@@ -456,7 +456,7 @@ flowchart LR
     TELL: {
       layer: "policy",
       kicker: "CLI de gestión",
-      title: "El comando telltales",
+      title: "El comando tell",
       role: `La otra mitad del paquete. <code>status</code> (que nombra <b>qué capa decidió</b> cada
         sección), <code>enable</code>/<code>disable</code>, <code>config</code>,
         <code>install</code>/<code>uninstall</code>, y un menú interactivo sin subcomando.
@@ -709,7 +709,7 @@ flowchart LR
       label: "El lazo del registro",
       desc: "Quién hace que Claude Code invoque este script. Es la parte menos obvia del diseño.",
       steps: [
-        { edge: ["TELL", "CSET"], text: "La persona corre `telltales install --write`." },
+        { edge: ["TELL", "CSET"], text: "La persona corre `tell install --write`." },
         {
           edge: ["CSET", "SETTINGS"],
           text: "Se escribe sólo la clave statusLine, atómico, sin tocar el resto del documento.",
@@ -745,7 +745,7 @@ flowchart LR
       steps: [
         {
           edge: ["TELL", "CXSET"],
-          text: "`telltales install --backend codex-native --write` elige el backend de Codex.",
+          text: "`tell install --backend codex-native --write` elige el backend de Codex.",
         },
         {
           edge: ["CXSET", "CXTOML"],
@@ -769,7 +769,7 @@ flowchart LR
       label: "El ejecutable Rust",
       desc: "La implementación nativa: un archivo para los dos anfitriones.",
       steps: [
-        { edge: ["RBIN", "RMAN"], text: "La persona corre `telltales install` con el backend que quiera." },
+        { edge: ["RBIN", "RMAN"], text: "La persona corre `tell install` con el backend que quiera." },
         { edge: ["RMAN", "SETTINGS"], text: "Para Claude Code registra `telltales render` en settings.json." },
         { edge: ["RMAN", "CXTOML"], text: "Para Codex registra el servidor MCP en config.toml." },
         { edge: ["CC", "RBIN"], text: "En cada turno, Claude Code ejecuta el binario con el payload." },

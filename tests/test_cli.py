@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -188,6 +189,12 @@ def test_a_corrupt_settings_file_is_not_overwritten(tmp_path):
 
 
 # ── command surface ───────────────────────────────────────────────────────────
+
+
+def test_tell_and_its_alias_share_an_entry_point():
+    pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text()
+    assert 'tell = "telltales_cli.cli:app"\n' in pyproject
+    assert 'telltales = "telltales_cli.cli:app"\n' in pyproject
 
 
 def test_version():

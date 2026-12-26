@@ -105,13 +105,14 @@ jobs:
           printf 'sections:\n  codex: false\n' > ~/.claude/telltales.yaml
           cd /tmp
           for cmd in "status" "enable codex" "config path"; do
-            out=$(telltales --plain $cmd 2>&1) || true
+            out=$(tell --plain $cmd 2>&1) || true
             case "$out" in
               *Traceback*|*NameError*)
                 echo "$out"
-                echo "::error::\`telltales $cmd\` crashed without pyyaml"; exit 1;;
+                echo "::error::\`tell $cmd\` crashed without pyyaml"; exit 1;;
             esac
           done
+          telltales --version   # the alias keeps working
           echo "no crash on status, enable or config path"
 
   never-tracebacks:

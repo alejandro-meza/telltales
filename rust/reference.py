@@ -18,7 +18,7 @@ def main():
 
     from telltales_cli.cli import app
 
-    app(prog_name="telltales")
+    app(prog_name="tell")
 
 
 if __name__ == "__main__":

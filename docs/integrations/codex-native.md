@@ -49,21 +49,21 @@ default so every command line from earlier releases keeps its meaning.
 
 ```bash
 # Preview; no file is written
-telltales install --backend codex-native
+tell install --backend codex-native
 
 # Global registration
-telltales install --backend codex-native --write
+tell install --backend codex-native --write
 
 # Project registration
-telltales install --backend codex-native \
+tell install --backend codex-native \
   --project-path /work/project --write
 
 # Inspect as text or JSON
-telltales status --backend codex-native
-telltales status --backend codex-native --json
+tell status --backend codex-native
+tell status --backend codex-native --json
 
 # Remove only a preset owned by Telltales
-telltales uninstall --backend codex-native --write
+tell uninstall --backend codex-native --write
 ```
 
 Global registration targets `~/.codex/config.toml`. With `--project-path`, the
@@ -321,7 +321,7 @@ own timestamp and expires normally.
   counts only under `+`. Empty scopes are omitted in the footer.
 - `mcpServerStatus/list` excludes Telltales itself. The footer shows up to
   six short server names, errors first, and a count for additional servers.
-  Run `telltales inventory` to see the full names and tool counts.
+  Run `tell inventory` to see the full names and tool counts.
 - The footer scopes delegations to the displayed parent. The CLI uses
   `--thread-id` or `CODEX_THREAD_ID` and omits delegations without either.
   The three most common models get their own counters. Other children

@@ -69,7 +69,16 @@ T=./rust/app/target/release/telltales
 "$T" inventory --json
 ```
 
-The last command queries the local Codex app-server. Run
+To call the executable as `tell`, copy it to a permanent place and link it
+from a directory on your PATH:
+
+```bash
+mkdir -p ~/.local/share/telltales/bin ~/.local/bin
+install -m 0755 "$T" ~/.local/share/telltales/bin/telltales
+ln -s ~/.local/share/telltales/bin/telltales ~/.local/bin/tell
+```
+
+`"$T" inventory --json` queries the local Codex app-server. Run
 `"$T" inventory --global --auto` once to show enabled skills, MCP servers
 and subagent activity across trusted projects. The provider refreshes
 the inventory as Codex reads the footer and stores it in your profile.
@@ -111,11 +120,11 @@ checkout of this repository.
 
 ```bash
 uv tool install .             # or: pipx install .
-telltales install --write     # register the statusline in Claude Code
-telltales install --backend codex-native --write  # configure Codex CLI
+tell install --write     # register the statusline in Claude Code
+tell install --backend codex-native --write  # configure Codex CLI
 ```
 
-`telltales install` writes the `statusLine` entry into
+`tell install` writes the `statusLine` entry into
 `~/.claude/settings.json` for you, pointing at the `telltales.py` that came
 with the wheel and at the Python that installed it, which already has `rich`
 and `pyyaml`. Without `--write` it prints the plan and touches nothing. Pass
@@ -264,8 +273,8 @@ Only `sections:` and the options beside it are read; anything else is ignored.
 The rig sections always scope to the current project — there is no global
 mode.
 
-The options can be set from the CLI: `telltales set layout single`, `telltales
-set path cwd`, `telltales set disabled grey`. Sections keep their own verbs, `enable` and `disable`.
+The options can be set from the CLI: `tell set layout single`,
+`tell set path cwd`, `tell set disabled grey`. Sections keep their own verbs, `enable` and `disable`.
 
 ### Layout
 
@@ -350,28 +359,29 @@ move rewrites the widest block on the line, which re-splits the rows and
 resizes the bars with it. `path: cwd` restores the 0.2.x behaviour for anyone
 who wants the line to track the working directory.
 
-## The `telltales` command
+## The `tell` command
 
-Installing the package gives you a management CLI. It is a separate module: the
+Installing the package gives you a management CLI, `tell`. The full name,
+`telltales`, runs the same command. It is a separate module: the
 statusline never imports it, so the render path stays as cheap as it was.
 
 ```bash
 pip install -e .        # brings typer, questionary and ruamel.yaml
-telltales               # no subcommand: the interactive menu
+tell                    # no subcommand: the interactive menu
 ```
 
 | Command | Does |
 |---|---|
-| `telltales status` | Every section, its state, and **which layer decided it** |
-| `telltales status --backend codex-native` | Inspect the Codex native preset |
-| `telltales enable <section>` | Turn a section on — the project layer, or `--global` |
-| `telltales disable <section>` | The same, off |
-| `telltales set <option> <value>` | Set `layout`, `path` or `disabled` — the project layer, or `--global` |
-| `telltales config path` | The four layers in priority order, and which exist |
-| `telltales config show` | The effective configuration, after merging |
-| `telltales install` | Register the Claude statusline in `settings.json` |
-| `telltales install --backend codex-native` | Register the native Codex preset |
-| `telltales uninstall [--backend ...]` | Remove that backend's registration, if it is ours |
+| `tell status` | Every section, its state, and **which layer decided it** |
+| `tell status --backend codex-native` | Inspect the Codex native preset |
+| `tell enable <section>` | Turn a section on — the project layer, or `--global` |
+| `tell disable <section>` | The same, off |
+| `tell set <option> <value>` | Set `layout`, `path` or `disabled` — the project layer, or `--global` |
+| `tell config path` | The four layers in priority order, and which exist |
+| `tell config show` | The effective configuration, after merging |
+| `tell install` | Register the Claude statusline in `settings.json` |
+| `tell install --backend codex-native` | Register the native Codex preset |
+| `tell uninstall [--backend ...]` | Remove that backend's registration, if it is ours |
 
 `status` answers the question the line itself cannot: a section can be off
 because of a project file you forgot about, and nothing in the rendered output
@@ -382,7 +392,7 @@ Toggling a section that a higher layer overrides tells you so instead of
 silently doing nothing:
 
 ```
-$ telltales disable codex
+$ tell disable codex
 ✓ codex → off  (project: /work/api/.claude/telltales.yaml)
 ! but codex still renders on: the $TELLTALES_CONFIG layer overrides this one.
 ```

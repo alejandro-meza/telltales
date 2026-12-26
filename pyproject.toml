@@ -31,7 +31,7 @@ classifiers = [
 dependencies = [
     "rich>=13.0",
     # The management CLI. `telltales.py` never imports these — it is dropped
-    # anywhere and needs only rich — but the installed `telltales` command does.
+    # anywhere and needs only rich — but the installed `tell` command does.
     "typer>=0.9",
     "questionary>=2.0",
     # Codex keeps its native status-line selection in config.toml.  tomlkit
@@ -62,6 +62,8 @@ Changelog = "https://github.com/alejandro-meza/telltales/blob/main/CHANGELOG.md"
 [project.scripts]
 # The command is the management CLI. The statusline is invoked by Claude Code
 # as `python3 /path/to/telltales.py`, never through this entry point.
+tell = "telltales_cli.cli:app"
+# The original name, kept as an alias.
 telltales = "telltales_cli.cli:app"
 
 [tool.hatch.build.targets.wheel]

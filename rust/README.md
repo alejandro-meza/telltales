@@ -20,7 +20,8 @@ All three install commands above preview changes. A registration made with
 `--write` points to the executable's current path for Claude and Codex MCP.
 The built-in Codex preset is a list of items. See the
 [provider and inventory guide](../docs/integrations/codex-native.md#rust-provider).
-The two implementations share the command name. Use an explicit path while
+The two implementations share the command names, `tell` and its alias
+`telltales`. Cargo names the executable `telltales`; `tell` is a link to it. Use an explicit path while
 comparing them.
 
 ## Checks

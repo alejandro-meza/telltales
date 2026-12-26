@@ -1,4 +1,4 @@
-"""The `telltales` command.
+"""The `tell` command, also installed as `telltales`.
 
 Declarations only: every command delegates to `config`, `settings` or
 `interactive`. Keeping logic out of this file is what lets the tests exercise
@@ -18,7 +18,7 @@ import telltales
 from . import _ui, codex_settings, config, settings
 
 app = typer.Typer(
-    name="telltales",
+    name="tell",
     help="Configure the telltales statusline: sections, layers and registration.",
     no_args_is_help=False,
     add_completion=False,
@@ -102,8 +102,7 @@ def status(
                 _ui.ok("native status line registered with Codex")
             elif items is None:
                 _ui.warn(
-                    "native status line not registered — run "
-                    "`telltales install --backend codex-native`"
+                    "native status line not registered — run `tell install --backend codex-native`"
                 )
             else:
                 _ui.warn("Codex has a native status line that is not the Telltales preset")
@@ -173,7 +172,7 @@ def status(
         if registered:
             _ui.ok("statusLine registered in ~/.claude/settings.json")
         else:
-            _ui.warn("statusLine not registered — run `telltales install`")
+            _ui.warn("statusLine not registered — run `tell install`")
 
     if not telltales._YAML_OK:
         raise typer.Exit(EXIT_NO_YAML)
