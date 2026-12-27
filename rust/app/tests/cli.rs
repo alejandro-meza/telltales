@@ -142,18 +142,33 @@ fn standalone_render_reads_claude_stdin_and_config() {
 }
 
 #[test]
-fn handoff_without_the_kit_is_hidden_unless_grey_is_asked_for() {
+fn only_installed_tools_are_shown() {
     let sandbox = Sandbox::new();
-    let config = "home/.claude/telltales.yaml";
     let input = r#"{"model":{"display_name":"Claude Opus 5"}}"#;
+    sandbox.write("home/.claude/telltales.yaml", "disabled: grey\n");
+    sandbox.write(
+        "home/.claude/settings.json",
+        r#"{"enabledPlugins":{"codex@mp":true,"kimi@mp":false}}"#,
+    );
+    // Without a registry, the settings say what is installed.
     let line = sandbox.run(&["render"], input, 0);
+    assert!(line.contains("codex") && line.contains("kimi"), "{line}");
     assert!(
-        line.contains("Opus 5") && !line.contains("handoff"),
+        !line.contains("lumo") && !line.contains("handoff"),
         "{line}"
     );
-    sandbox.write(config, "disabled: grey\n");
-    let line = sandbox.run(&["render"], input, 0);
-    assert!(line.contains("handoff"), "{line}");
+
+    sandbox.write(
+        "home/.claude/plugins/installed_plugins.json",
+        r#"{"plugins":{"kimi@mp":[{}],"pi@mp":[]}}"#,
+    );
+    for args in [&["render"][..], &["status"]] {
+        let shown = sandbox.run(args, input, if args == ["render"] { 0 } else { 3 });
+        assert!(shown.contains("kimi"), "{shown}");
+        for name in ["codex", "pi ", "lumo", "handoff"] {
+            assert!(!shown.contains(name), "{name}: {shown}");
+        }
+    }
 }
 
 #[test]

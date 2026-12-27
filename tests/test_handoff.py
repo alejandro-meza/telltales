@@ -53,11 +53,9 @@ def test_absent_when_scripts_missing(tt, project):
     assert tt.handoff_state(project, SESSION) == tt.STATE_ABSENT
 
 
-def test_without_the_kit_the_section_is_hidden_unless_grey_is_asked_for(tt, project):
+def test_without_the_kit_there_is_no_section(tt, project):
     data = {"workspace": {"project_dir": str(project)}, "session_id": SESSION}
-    assert tt.render_handoff(data, tt.DEFAULTS) is None
-    segment = tt.render_handoff(data, {"disabled": "grey"})
-    assert (segment.plain, str(segment.style)) == ("handoff", tt.STYLE_DISABLED)
+    assert tt.render_handoff(data, {"disabled": "grey"}) is None
     install_scripts(project, tt)
     assert str(tt.render_handoff(data, tt.DEFAULTS).style) == tt.STYLE_IDLE
 
@@ -238,9 +236,8 @@ def test_a_broken_threshold_falls_back_to_the_default(tt, project, content):
     assert tt.handoff_stale_minutes(project) == tt.HANDOFF_STALE_MINUTES
 
 
-def test_every_state_has_a_style(tt):
+def test_every_visible_state_has_a_style(tt):
     states = {
-        tt.STATE_ABSENT,
         tt.STATE_UNREGISTERED,
         tt.STATE_MISSING,
         tt.STATE_UNREADABLE,

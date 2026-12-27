@@ -174,13 +174,12 @@ def _rate_limits(account: dict, *, wrap: str, compact: bool) -> Node | None:
     return _row(gauges, gap=1, wrap=wrap, compact=compact) if gauges else None
 
 
-def _handoff(project: Path | None, thread_id: object, cfg: dict) -> Node | None:
+def _handoff(project: Path | None, thread_id: object) -> Node | None:
     if project is None:
         return None
     state = telltales.handoff_state(project, thread_id, harness=telltales.CODEX)
     if state == telltales.STATE_ABSENT:
-        grey = telltales.option(cfg, "disabled") == "grey"
-        return _colored("handoff", "status-metadata") if grey else None
+        return None
     style = telltales.HANDOFF_STYLES[state]
     return _colored("handoff", style.removeprefix("bold "), bold=style.startswith("bold "))
 
@@ -229,7 +228,7 @@ def render(state: object) -> Node | None:
         ("model", lambda: _model(_fields(thread.get("model")))),
         ("context", lambda: _context(_fields(usage.get("context")))),
         ("rate_limits", lambda: _rate_limits(account, wrap=wrap, compact=compact)),
-        ("handoff", lambda: _handoff(project, thread.get("id"), cfg)),
+        ("handoff", lambda: _handoff(project, thread.get("id"))),
         ("duration", lambda: _duration(thread.get("id"))),
     )
     blocks: list[Node] = []

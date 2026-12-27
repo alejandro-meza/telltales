@@ -21,6 +21,10 @@ expects from them.
 | `pi` | `pi@<marketplace>` | `pi-pi-plugin-cc` |
 | `agy` | `agy@<marketplace>` | `agy-antigravity-agy` |
 
+A section exists only if the plugin is installed. That comes from
+`~/.claude/plugins/installed_plugins.json`; see
+[the colour contract](../colors.md#how-installation-is-detected).
+
 Note that the plugin name and the marketplace name are different things. The
 data directory encodes both (`<plugin>-<marketplace>`), while `enabledPlugins`
 keys them as `<plugin>@<marketplace>`. Only the plugin half is ever compared, so

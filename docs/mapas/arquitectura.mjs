@@ -251,7 +251,7 @@ flowchart LR
         A payload that is not an object is treated as empty instead of failing.`,
       impl: "Python, only stdlib + rich",
       status: "stable",
-      refs: ["telltales.py:1273 main()", "telltales.py:353 session_paths()"],
+      refs: ["telltales.py:1312 main()", "telltales.py:353 session_paths()"],
       change: `In 0.2.0 <code>session_paths</code> moved here from the per-section guard, because a
         malformed <code>workspace</code> cost the whole line instead of only the fields that
         need it.`,
@@ -284,7 +284,7 @@ flowchart LR
         rows when the terminal is too narrow. Each renderer runs inside its own <code>try</code>.`,
       impl: "loop over SECTIONS",
       status: "stable",
-      refs: ["telltales.py:1257 build_lines()", "telltales.py:1147 render_sections()", "telltales.py:1051 SECTIONS"],
+      refs: ["telltales.py:1296 build_lines()", "telltales.py:1186 render_sections()", "telltales.py:1090 SECTIONS"],
     },
     EMIT: {
       layer: "control",
@@ -315,17 +315,17 @@ flowchart LR
       title: "codex · kimi · kilo · api · cline · lumo · pi · agy · jev",
       role: `The sections for the plugin fleet. They look at two different things: whether the plugin is
         enabled for this project, and what it left in this workspace. For codex, kimi, kilo, api, cline, lumo, pi and agy that is the
-        state of the last job; if the plugin is not enabled, the section is not drawn (or is drawn grey with <code>disabled: grey</code>); for jev, whether its credential is in the environment and whether the last decision
+        state of the last job; if the plugin is not installed, the section is not drawn, and if it is installed but not enabled, it is hidden or drawn grey with <code>disabled: grey</code>; for jev, whether its credential is in the environment and whether the last decision
         has its outcome recorded. The colour is the entire vocabulary — the job type (rescue,
         review) is omitted on purpose.`,
       impl: "reimplements the plugins' resolveStateDir",
       status: "stable, with one known limit",
       refs: [
-        "telltales.py:656 render_codex() / :660 render_kimi() / :664 render_kilo() / :668 render_api() / :672 render_cline() / :676 render_lumo() / :680 render_pi() / :684 render_agy()",
-        "telltales.py:786 render_jev()",
-        "telltales.py:553 state_dir_name()",
-        "telltales.py:617 latest_job_status()",
-        "telltales.py:755 jev_decision_state()",
+        "telltales.py:682 render_codex() / :660 render_kimi() / :664 render_kilo() / :668 render_api() / :672 render_cline() / :676 render_lumo() / :680 render_pi() / :684 render_agy()",
+        "telltales.py:812 render_jev()",
+        "telltales.py:577 state_dir_name()",
+        "telltales.py:641 latest_job_status()",
+        "telltales.py:781 jev_decision_state()",
       ],
       doc: ["integrations/delegation-plugins.md", "Integrations · Delegation plugins"],
       warn: `As in most of the fleet (<code>pi</code> is the exception), the state directory's slug comes from the path <b>exactly as received</b>
@@ -339,13 +339,13 @@ flowchart LR
       role: `Reports how fresh <em>this</em> session's state is,
         <code>.handoff/claude-&lt;session_id&gt;.md</code>. It combines the mark declared in the body
         (never the mtime), the threshold in <code>.claude/handoff.json</code> and whether the kit's hooks
-        are actually registered in the <code>settings.json</code> chain.`,
+        are actually registered in the <code>settings.json</code> chain. Without the kit there is no section.`,
       status: "stable",
       refs: [
-        "telltales.py:950 render_handoff()",
-        "telltales.py:905 handoff_state()",
-        "telltales.py:876 handoff_state_path()",
-        "telltales.py:851 _handoff_hooks_registered()",
+        "telltales.py:981 render_handoff()",
+        "telltales.py:937 handoff_state()",
+        "telltales.py:908 handoff_state_path()",
+        "telltales.py:883 _handoff_hooks_registered()",
       ],
     },
     RSKI: {
@@ -358,9 +358,9 @@ flowchart LR
         of an enabled plugin counts.`,
       status: "stable",
       refs: [
-        "telltales.py:993 render_skills()",
-        "telltales.py:961 plugin_skill_dirs()",
-        "telltales.py:986 count_skills()",
+        "telltales.py:1032 render_skills()",
+        "telltales.py:1006 plugin_skill_dirs()",
+        "telltales.py:1025 count_skills()",
       ],
     },
     RDUR: {
@@ -370,7 +370,7 @@ flowchart LR
       role: `How long the session has been open. It comes from the first timestamp in the transcript, not from a
         clock of its own: telltales keeps no state between invocations.`,
       status: "stable",
-      refs: ["telltales.py:1033 render_duration()", "telltales.py:1016 session_start()"],
+      refs: ["telltales.py:1072 render_duration()", "telltales.py:1055 session_start()"],
     },
     PAYLOAD: {
       layer: "data",
@@ -419,9 +419,9 @@ flowchart LR
         append-only <code>decisions.jsonl</code>, read backwards from the end to the last decision.`,
       status: "written by another project",
       refs: [
-        "telltales.py:597 DELEGATION_PLUGINS",
-        "telltales.py:609 _job_sort_key()",
-        "telltales.py:698 JEV_LOG_NAME",
+        "telltales.py:621 DELEGATION_PLUGINS",
+        "telltales.py:633 _job_sort_key()",
+        "telltales.py:724 JEV_LOG_NAME",
       ],
       warn: `If the plugin's <code>SessionStart</code> hook did not export its environment variable, the job
         lands in a temp-directory fallback that telltales cannot see and the section stays idle.`,
@@ -445,7 +445,7 @@ flowchart LR
       role: `<code>~/.claude/plugins/installed_plugins.json</code> plus the
         <code>skills/</code> directories of each active plugin. One <code>SKILL.md</code> is counted per skill.`,
       status: "written by Claude Code",
-      refs: ["telltales.py:961 plugin_skill_dirs()"],
+      refs: ["telltales.py:1006 plugin_skill_dirs()"],
     },
     TRANS: {
       layer: "data",
@@ -454,7 +454,7 @@ flowchart LR
       role: `The conversation's <code>.jsonl</code>. It is read only up to the first entry with a
         timestamp, to find out when the session started.`,
       status: "written by Claude Code",
-      refs: ["telltales.py:1016 session_start()"],
+      refs: ["telltales.py:1055 session_start()"],
     },
     TELL: {
       layer: "policy",
@@ -483,7 +483,7 @@ flowchart LR
         answer.`,
       impl: "ruamel.yaml in round-trip mode",
       status: "stable",
-      refs: ["telltales_cli/config.py:118 provenance()", "telltales_cli/config.py:227 set_section()"],
+      refs: ["telltales_cli/config.py:124 provenance()", "telltales_cli/config.py:233 set_section()"],
       warn: `ruamel and not PyYAML: every section in the file carries a comment documenting it, and a
         <code>safe_load</code>/<code>dump</code> cycle deletes them all.`,
     },
@@ -607,7 +607,7 @@ flowchart LR
       role: `The Claude Code statusline in Rust. It reads the payload from stdin and the same sources as
         the Python renderers, and returns the same sections and colours.`,
       status: "compared with Python in CI",
-      refs: ["rust/app/src/claude.rs:589 render()", "rust/app/src/claude/rig.rs"],
+      refs: ["rust/app/src/claude.rs:603 render()", "rust/app/src/claude/rig.rs"],
     },
     RPROV: {
       layer: "control",
@@ -619,7 +619,7 @@ flowchart LR
       impl: "JSON-RPC over stdio",
       status: "experimental",
       refs: [
-        "rust/app/src/provider.rs:541 run()",
+        "rust/app/src/provider.rs:540 run()",
         "rust/app/src/provider/layout.rs:14 render()",
         "rust/app/src/provider/reload.rs",
       ],
@@ -663,7 +663,7 @@ flowchart LR
         <code>codex-mcp</code> backend: it registers the provider and configures its sections.`,
       status: "compared with Python in CI",
       refs: [
-        "rust/app/src/manage.rs:116 run()",
+        "rust/app/src/manage.rs:117 run()",
         "rust/app/src/storage.rs:549 registration()",
         "rust/app/src/menu.rs",
         "rust/app/src/menu/state.rs",
@@ -679,7 +679,7 @@ flowchart LR
         <code>render_sections</code> isolates each section: one that fails costs its own text, not the line.
         The one in <code>main</code> is the outer net: whatever happens, exit 0 and no stack trace.`,
       status: "verified in CI",
-      refs: ["telltales.py:1156 per-section guard", "telltales.py:1290 outer net"],
+      refs: ["telltales.py:1195 per-section guard", "telltales.py:1329 outer net"],
       doc: ["../.github/workflows/ci.yml", "CI · the never-tracebacks job"],
       change: `In 0.2.0 it turned out that YAML parse errors are not <code>ValueError</code>,
         so they escaped the per-file guard and only the outer net caught them — which blanked
@@ -736,7 +736,7 @@ flowchart LR
         { edge: ["BUILD", "RDEL"], text: "It is the delegation sections' turn." },
         {
           edge: ["RDEL", "SETTINGS"],
-          text: "First: is the plugin enabled for this project? If not, the section is hidden, or comes out grey with disabled: grey.",
+          text: "First: is the plugin installed, and enabled for this project? If it is not installed there is no section. If it is only disabled, the section is hidden, or comes out grey with disabled: grey.",
         },
         {
           edge: ["RDEL", "JOBS"],

@@ -456,10 +456,8 @@ fn section(data: &Value, cfg: &Config, rig: &rig::Rig<'_>, key: &str, bar: usize
         "context" => render_context(data, bar),
         "rate_limits" => render_rate_limits(data, bar),
         "jev" => rig.jev(cfg.option("disabled")),
-        "handoff" => match handoff(Path::new(rig.project), data["session_id"].as_str(), false) {
-            "bright_black" => rig::disabled_label("handoff", cfg.option("disabled")),
-            style => Some(Line::label("handoff", style)),
-        },
+        "handoff" => handoff(Path::new(rig.project), data["session_id"].as_str(), false)
+            .map(|style| Line::label("handoff", style)),
         "skills" => rig.skills(),
         "duration" => render_duration(data),
         _ => {
@@ -537,7 +535,20 @@ fn build_rows(cfg: &Config, source: Source<'_>, width: Option<usize>) -> Vec<Lin
 
 /// The line with invented data, for the menu. The same code lays it out. `focus` names a
 /// section that must be visible even if the invented project has nothing to say about it.
-pub fn sample(cfg: &Config, width: usize, focus: &str) -> Vec<Vec<(String, Style)>> {
+pub fn installed_sections(project: &Path) -> Vec<&'static str> {
+    let project = project.to_string_lossy();
+    let rig = rig::Rig::new(None, &project, env::home_dir().unwrap_or_default());
+    let mut names = config::SECTIONS.to_vec();
+    names.retain(|name| rig.section_installed(name));
+    names
+}
+
+pub fn sample(
+    cfg: &Config,
+    shown: &[&str],
+    width: usize,
+    focus: &str,
+) -> Vec<Vec<(String, Style)>> {
     let data = serde_json::json!({
         "model": {"display_name": "Opus 5"},
         "context_window": {"used_percentage": 17, "current_usage": {"input_tokens": 165_000}},
@@ -546,6 +557,9 @@ pub fn sample(cfg: &Config, width: usize, focus: &str) -> Vec<Vec<(String, Style
         },
     });
     let source = |key: &str, bar: usize| {
+        if !shown.contains(&key) {
+            return None;
+        }
         let mut line = Line::default();
         match key {
             "prompt" => {

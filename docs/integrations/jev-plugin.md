@@ -14,7 +14,7 @@ delegation plugins' job vocabulary. It answers two other questions instead:
 
 | # | Condition | Checked by | Failing state |
 |---|---|---|---|
-| 1 | Enabled | `jev@<marketplace>` in the settings chain | grey |
+| 1 | Enabled | `jev@<marketplace>` in the settings chain | hidden, or grey with `disabled: grey` |
 | 2 | Can be consulted | a credential in the environment | `bold red` |
 | 3 | Has decided here | a decision in this workspace's log | `white` |
 | 4 | Closed | the newest decision has an outcome | `bold yellow` |

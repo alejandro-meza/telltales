@@ -72,8 +72,8 @@ DEFAULTS: dict = {
     #: whole line answers for one place. `cwd` follows the working directory,
     #: which is what 0.2.x drew.
     "path": "project",
-    #: What a tool that is not set up in this project looks like, a plugin or
-    #: the handoff kit: absent from the line (`hide`) or a grey label (`grey`).
+    #: What an installed plugin that is not enabled for this project looks like:
+    #: absent from the line (`hide`) or a grey label (`grey`).
     "disabled": "hide",
 }
 
@@ -513,6 +513,30 @@ def is_plugin_enabled(project_dir: str, plugin_name: str) -> bool:
     )
 
 
+def _plugin_registry() -> dict | None:
+    """Claude Code's record of installed plugins, or None if it cannot be read."""
+    try:
+        with (Path.home() / ".claude" / "plugins" / "installed_plugins.json").open() as f:
+            plugins = json.load(f).get("plugins")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return plugins if isinstance(plugins, dict) else None
+
+
+@lru_cache(maxsize=4)
+def installed_plugins(project_dir: str) -> frozenset[str]:
+    """Names of the plugins installed on this machine.
+
+    Without a readable registry, a plugin named in the settings counts.
+    """
+    registry = _plugin_registry()
+    if registry is None:
+        keys = list(enabled_plugins(project_dir))
+    else:
+        keys = [key for key, entries in registry.items() if entries]
+    return frozenset(key.split("@", 1)[0] for key in keys)
+
+
 # ── Shared: workspace identity ────────────────────────────────────────────────
 
 
@@ -635,7 +659,7 @@ def latest_job_status(data_dir: str, data: dict) -> str | None:
 
 
 def disabled_segment(label: str, cfg: dict) -> Segment | None:
-    """What a tool that is not set up here draws: nothing, or a grey label."""
+    """What a plugin that is not enabled here draws: nothing, or a grey label."""
     if option(cfg, "disabled") == "grey":
         return Segment(label, style=STYLE_DISABLED)
     return None
@@ -644,6 +668,8 @@ def disabled_segment(label: str, cfg: dict) -> Segment | None:
 def render_delegation(label: str, data: dict, cfg: dict | None = None) -> Segment | None:
     spec = DELEGATION_PLUGINS[label]
     _, project_dir = session_paths(data)
+    if spec["plugin"] not in installed_plugins(project_dir):
+        return None
     if not is_plugin_enabled(project_dir, spec["plugin"]):
         # Disabled wins over any stale job left on disk.
         return disabled_segment(label, cfg or {})
@@ -785,6 +811,8 @@ def jev_decision_state(log: Path) -> str:
 
 def render_jev(data: dict, cfg: dict) -> Segment | None:
     _, project_dir = session_paths(data)
+    if JEV_PLUGIN not in installed_plugins(project_dir):
+        return None
     if not is_plugin_enabled(project_dir, JEV_PLUGIN):
         return disabled_segment("jev", cfg)
     if not jev_has_credential():
@@ -828,7 +856,6 @@ STATE_STALE = "stale"  # past the threshold
 STATE_FRESH = "fresh"
 
 HANDOFF_STYLES: dict[str, str] = {
-    STATE_ABSENT: STYLE_DISABLED,
     STATE_UNREGISTERED: STYLE_IDLE,
     STATE_FRESH: "cyan",
     STATE_STALE: "bold yellow",
@@ -846,6 +873,11 @@ def _hook_commands(entries: object):
         for hook in entry["hooks"]:
             if isinstance(hook, dict) and isinstance(hook.get("command"), str):
                 yield hook["command"]
+
+
+def handoff_installed(project_dir: Path, *, harness: Harness = CLAUDE) -> bool:
+    hooks_dir = project_dir / harness.directory / "hooks"
+    return all((hooks_dir / name).is_file() for name in HANDOFF_HOOKS.values())
 
 
 def _handoff_hooks_registered(project_dir: Path, *, harness: Harness = CLAUDE) -> bool:
@@ -907,8 +939,7 @@ def handoff_state(
 ) -> str:
     now = now or datetime.now()
 
-    hooks_dir = project_dir / harness.directory / "hooks"
-    if not all((hooks_dir / name).is_file() for name in HANDOFF_HOOKS.values()):
+    if not handoff_installed(project_dir, harness=harness):
         return STATE_ABSENT
 
     # Installing the scripts and registering the hooks are separate axes: a kit
@@ -947,12 +978,26 @@ def handoff_state(
     return STATE_UNREADABLE
 
 
-def render_handoff(data: dict, cfg: dict) -> Segment | None:
+def render_handoff(data: dict, _cfg: dict) -> Segment | None:
     _, project_dir = session_paths(data)
     state = handoff_state(Path(project_dir), data.get("session_id"))
     if state == STATE_ABSENT:
-        return disabled_segment("handoff", cfg)
+        return None
     return Segment("handoff", style=HANDOFF_STYLES[state])
+
+
+# ── Shared: which sections have a tool behind them ────────────────────────────
+
+
+def section_installed(name: str, project_dir: str) -> bool:
+    """Whether the tool a section reports on is there. The rest always are."""
+    if name == "handoff":
+        return handoff_installed(Path(project_dir))
+    if name == "jev":
+        return JEV_PLUGIN in installed_plugins(project_dir)
+    if name in DELEGATION_PLUGINS:
+        return DELEGATION_PLUGINS[name]["plugin"] in installed_plugins(project_dir)
+    return True
 
 
 # ── Section: skills ───────────────────────────────────────────────────────────
@@ -965,13 +1010,7 @@ def plugin_skill_dirs(project_dir: str) -> list[Path]:
     rollback) and not every installed plugin is enabled. Only the `installPath`
     of the active version of an enabled plugin counts.
     """
-    installed_file = Path.home() / ".claude" / "plugins" / "installed_plugins.json"
-    try:
-        with installed_file.open() as f:
-            installed = (json.load(f) or {}).get("plugins") or {}
-    except (OSError, ValueError, AttributeError):
-        return []
-
+    installed = _plugin_registry() or {}
     dirs = []
     for key, is_enabled in enabled_plugins(project_dir).items():
         if not is_enabled:

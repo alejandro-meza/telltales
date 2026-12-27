@@ -106,7 +106,7 @@ a subdirectory; `cwd` does.
 Every section that answers "what is true of this *project*" — plugin enablement,
 job state, handoff, local skills — must key off `project_dir`. Keying off the cwd
 produces a specific and confusing bug: descend two directories and your skills
-drop to zero, your handoff goes grey, and the tool appears to have forgotten
+drop to zero, your handoff disappears, and the tool appears to have forgotten
 about a rig that is still perfectly in place.
 
 The prompt is the one section that could legitimately follow the cwd, since it
@@ -213,7 +213,7 @@ changes in `telltales.py`, and vice versa.
 
 | Style | ANSI | Meaning across the whole line |
 |---|---|---|
-| `bright_black` | `90` | The system is not fitted in this project |
+| `bright_black` | `90` | Installed, but not enabled in this project |
 | `white` | `37` | Fitted, nothing to report |
 | `cyan` | `36` | Healthy / current |
 | `bold yellow` | `1;33` | Attend to it — work in progress, or gone stale |
@@ -222,7 +222,8 @@ changes in `telltales.py`, and vice versa.
 | `magenta` | `35` | Cancelled / neutral terminal state |
 
 The convention is the automotive dashboard: **red means you cannot continue as
-you are, amber means it needs attention, grey means the system is absent.**
+you are, amber means it needs attention, grey means the system is switched off here.** A tool
+that is not installed is not drawn at all.
 
 ## `codex` / `kimi` / `kilo` / `api` / `cline` / `lumo` / `pi` / `agy`
 
@@ -232,7 +233,7 @@ enabled for this project, and if it is, the status of its last job. The job type
 
 | Colour | Meaning |
 |---|---|
-| `bright_black` | **Plugin disabled** in this project — only with `disabled: grey`; by default (`disabled: hide`) a disabled plugin is left off the line |
+| `bright_black` | **Plugin installed but disabled** in this project — only with `disabled: grey`; by default (`disabled: hide`) a disabled plugin is left off the line |
 | `white` | Enabled, no jobs in this workspace |
 | `bold yellow` | `queued`, `running` or `cancelling` — work in flight |
 | `cyan` | `completed` |
@@ -242,6 +243,14 @@ enabled for this project, and if it is, the status of its last job. The job type
 
 When the plugin is disabled, the job state is not even read: grey wins over any
 stale job left on disk.
+
+### How installation is detected
+
+A plugin is installed when Claude Code's own registry,
+`~/.claude/plugins/installed_plugins.json`, has an entry for it. If that file
+cannot be read, a plugin named in any `enabledPlugins` counts. A plugin that is
+not installed is not drawn, even when a shared project file enables it or
+`disabled: grey` is set.
 
 ### How enablement is resolved
 
@@ -309,7 +318,7 @@ section warns when this session's file has stopped representing it.
 
 | Colour | State | Meaning |
 |---|---|---|
-| `bright_black` | `absent` | Kit not installed in this project — only with `disabled: grey`; by default (`disabled: hide`) the section is left off the line |
+| not drawn | `absent` | Kit not installed in this project |
 | `white` | `unregistered` | Installed, but its hooks are not registered — it reinjects nothing |
 | `cyan` | `fresh` | Active and current (mark younger than the threshold, 45 minutes by default) |
 | `bold yellow` | `stale` | Active but **old** — time to run `/handoff` |
@@ -317,12 +326,11 @@ section warns when this session's file has stopped representing it.
 | `bold red` | `unreadable` | No valid session id in the payload, or mark absent, malformed, or in the future |
 
 The Codex MCP provider uses the same
-states for the displayed Codex thread. It uses the theme's `status-metadata`
-colour for an absent kit and checks registration on disk. Codex shows
+states for the displayed Codex thread and checks registration on disk. Codex shows
 hook approval separately in `/hooks`. Use `$handoff` to update the state.
 
 **Installing and activating are separate axes**, and the section distinguishes
-them: the scripts in `.claude/hooks/` decide grey vs. the rest, and their
+them: the scripts in `.claude/hooks/` decide whether it is drawn at all, and their
 registration decides white vs. the rest.
 
 Registration is validated **by content** — the registered command has to name
@@ -439,6 +447,10 @@ expects from them.
 | `lumo` | `lumo@<marketplace>` | `lumo-lumo-plugin-cc` |
 | `pi` | `pi@<marketplace>` | `pi-pi-plugin-cc` |
 | `agy` | `agy@<marketplace>` | `agy-antigravity-agy` |
+
+A section exists only if the plugin is installed. That comes from
+`~/.claude/plugins/installed_plugins.json`; see
+the colour contract.
 
 Note that the plugin name and the marketplace name are different things. The
 data directory encodes both (`<plugin>-<marketplace>`), while `enabledPlugins`
@@ -564,7 +576,7 @@ delegation plugins' job vocabulary. It answers two other questions instead:
 
 | # | Condition | Checked by | Failing state |
 |---|---|---|---|
-| 1 | Enabled | `jev@<marketplace>` in the settings chain | grey |
+| 1 | Enabled | `jev@<marketplace>` in the settings chain | hidden, or grey with `disabled: grey` |
 | 2 | Can be consulted | a credential in the environment | `bold red` |
 | 3 | Has decided here | a decision in this workspace's log | `white` |
 | 4 | Closed | the newest decision has an outcome | `bold yellow` |
@@ -665,7 +677,7 @@ paths in this table are for Claude Code.
 
 | # | Condition | Checked by | Failing state |
 |---|---|---|---|
-| 1 | Installed | `.claude/hooks/{load_handoff,precompact_check}.py` both exist | `absent` (hidden, or grey with `disabled: grey`) |
+| 1 | Installed | `.claude/hooks/{load_handoff,precompact_check}.py` both exist | `absent` (not drawn) |
 | 2 | Registered | a registered hook command *names* each script | `unregistered` (white) |
 | 3 | Present | `.handoff/claude-<session_id>.md` exists | `missing` (bold red) |
 | 4 | Fresh | declared mark is younger than the project's threshold | `stale` (bold yellow) |

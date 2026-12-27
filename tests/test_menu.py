@@ -11,9 +11,21 @@ from prompt_toolkit.output import DummyOutput
 from rich.cells import cell_len
 from typer.testing import CliRunner
 
+import telltales
 from telltales_cli import config, settings
 from telltales_cli.cli import app
 from telltales_cli.menu import screen, state, texts, view
+
+
+def install_everything(project, home) -> None:
+    hooks = project / ".claude" / "hooks"
+    hooks.mkdir(parents=True)
+    for name in telltales.HANDOFF_HOOKS.values():
+        (hooks / name).touch()
+    plugins = {f"{name}@mp": [{"scope": "user"}] for name in [*telltales.DELEGATION_PLUGINS, "jev"]}
+    registry = home / ".claude" / "plugins" / "installed_plugins.json"
+    registry.parent.mkdir()
+    registry.write_text(json.dumps({"plugins": plugins}))
 
 
 @pytest.fixture
@@ -21,7 +33,7 @@ def project(tmp_path, isolated_home, monkeypatch):
     for name in ("XDG_CONFIG_HOME", "TELLTALES_LANG", "TELLTALES_CONFIG", "CODEX_HOME"):
         monkeypatch.delenv(name, raising=False)
     path = tmp_path / "project"
-    path.mkdir()
+    install_everything(path, isolated_home)
     return path
 
 
@@ -105,7 +117,7 @@ def test_a_higher_layer_is_named_when_it_wins(project, tmp_path, monkeypatch):
 
 def test_a_failed_save_keeps_the_changes_and_leaving_asks(project):
     file = project / ".claude" / "telltales.yaml"
-    file.parent.mkdir()
+    file.parent.mkdir(exist_ok=True)
     file.write_text("- not a mapping\n")
     menu = state.Menu(str(project))
     open_page(menu, "options")
@@ -165,6 +177,31 @@ def test_the_preview_follows_unsaved_changes(project):
     assert "lumo" in line()
     menu.press("space")
     assert "lumo" not in line()
+
+
+def test_tools_that_are_not_installed_stay_out(tmp_path, project, isolated_home):
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    registry = isolated_home / ".claude" / "plugins" / "installed_plugins.json"
+    registry.write_text('{"plugins": {"codex@mp": [{}]}}')
+    telltales.installed_plugins.cache_clear()
+    menu = state.Menu(str(bare))
+    assert any("7 of 7 on" in row for row in text(menu))
+    open_page(menu, "sections")
+    assert menu.columns()[1] == ["codex"]
+    page = "\n".join(text(menu))
+    assert "codex" in page and "kimi" not in page and "handoff" not in page
+
+    registry.write_text('{"plugins": {}}')
+    telltales.installed_plugins.cache_clear()
+    menu = state.Menu(str(bare))
+    open_page(menu, "sections")
+    assert "Plugins" not in "\n".join(text(menu))
+    menu.press("right")  # nothing on that side
+    assert menu.focus == menu.items()[0]
+    result = CliRunner().invoke(app, ["status", "--project-path", str(bare)])
+    listed = [line.split()[0] for line in result.stdout.splitlines() if line.split()]
+    assert "skills" in listed and "kimi" not in listed
 
 
 def test_every_text_has_a_translation(project, monkeypatch):

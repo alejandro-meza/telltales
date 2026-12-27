@@ -16,6 +16,13 @@ fn context(backend: &'static str, project: &std::path::Path) -> Context {
     }
 }
 
+/// A menu that finds every tool, whatever this machine has installed.
+fn open(ctx: &mut Context, lang: Lang) -> Menu<'_> {
+    let mut menu = Menu::new(ctx, lang);
+    menu.shown = menu.ctx.sections().to_vec();
+    menu
+}
+
 fn text(menu: &Menu<'_>, width: usize) -> Vec<String> {
     let (rows, _) = draw(menu, width);
     rows.iter()
@@ -35,7 +42,7 @@ fn every_page_fits_in_80_by_24_in_both_languages() {
     for lang in [Lang::En, Lang::Es] {
         for backend in crate::manage::BACKENDS {
             let mut ctx = context(backend, tmp.path());
-            let mut menu = Menu::new(&mut ctx, lang);
+            let mut menu = open(&mut ctx, lang);
             for page in menu.items() {
                 if matches!(page, "language" | "quit") {
                     continue;
@@ -70,7 +77,7 @@ fn several_sections_are_saved_together_where_the_title_says() {
     let tmp = tempfile::tempdir().unwrap();
     let file = tmp.path().join(".claude/telltales.yaml");
     let mut ctx = context("claude", tmp.path());
-    let mut menu = Menu::new(&mut ctx, Lang::En);
+    let mut menu = open(&mut ctx, Lang::En);
     menu.focus = "sections";
     menu.press(Key::Enter);
     for name in ["kimi", "duration", "pi"] {
@@ -97,7 +104,7 @@ fn leaving_with_changes_asks_and_a_failed_save_keeps_them() {
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(&file, "- not a mapping\n").unwrap();
     let mut ctx = context("claude", tmp.path());
-    let mut menu = Menu::new(&mut ctx, Lang::En);
+    let mut menu = open(&mut ctx, Lang::En);
     menu.focus = "options";
     press(&mut menu, &[Key::Enter, Key::ArrowRight, Key::Enter]);
     assert_eq!(menu.pending.len(), 1);
@@ -118,7 +125,7 @@ fn installing_shows_the_plan_and_never_replaces_another_tool() {
     let tmp = tempfile::tempdir().unwrap();
     let file = tmp.path().join(".claude/settings.json");
     let mut ctx = context("claude", tmp.path());
-    let mut menu = Menu::new(&mut ctx, Lang::En);
+    let mut menu = open(&mut ctx, Lang::En);
     assert_eq!(menu.focus, "install");
     menu.press(Key::Enter);
     assert!(!file.exists());
@@ -134,7 +141,7 @@ fn installing_shows_the_plan_and_never_replaces_another_tool() {
 
     let foreign = r#"{"statusLine":{"type":"command","command":"other"}}"#;
     std::fs::write(&file, foreign).unwrap();
-    let mut menu = Menu::new(&mut ctx, Lang::En);
+    let mut menu = open(&mut ctx, Lang::En);
     menu.press(Key::Enter);
     assert_eq!(menu.items(), ["back"]);
     menu.press(Key::Enter);
@@ -145,7 +152,7 @@ fn installing_shows_the_plan_and_never_replaces_another_tool() {
 fn the_preview_follows_the_changes_before_they_are_saved() {
     let tmp = tempfile::tempdir().unwrap();
     let mut ctx = context("claude", tmp.path());
-    let mut menu = Menu::new(&mut ctx, Lang::En);
+    let mut menu = open(&mut ctx, Lang::En);
     menu.focus = "sections";
     menu.press(Key::Enter);
     let line = |menu: &Menu<'_>| text(menu, 80)[4..7].join("\n");
@@ -164,7 +171,7 @@ fn the_focus_moves_in_the_order_shown() {
     let tmp = tempfile::tempdir().unwrap();
     for backend in crate::manage::BACKENDS {
         let mut ctx = context(backend, tmp.path());
-        let mut menu = Menu::new(&mut ctx, Lang::En);
+        let mut menu = open(&mut ctx, Lang::En);
         for page in menu.items() {
             if matches!(page, "language" | "quit" | "sections") {
                 continue;
@@ -181,4 +188,36 @@ fn the_focus_moves_in_the_order_shown() {
             menu.press(Key::Escape);
         }
     }
+}
+
+#[test]
+fn tools_that_are_not_installed_stay_out() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ctx = context("claude", tmp.path());
+    let mut menu = Menu::new(&mut ctx, Lang::En);
+    menu.shown = vec!["prompt", "model", "codex", "skills"];
+    assert!(text(&menu, 80).iter().any(|row| row.contains("4 of 4 on")));
+    menu.focus = "sections";
+    menu.press(Key::Enter);
+    assert_eq!(menu.items(), ["prompt", "model", "skills", "codex"]);
+    let page = text(&menu, 80).join("\n");
+    assert!(page.contains("codex") && !page.contains("kimi") && !page.contains("handoff"));
+
+    menu.shown = vec!["prompt", "skills"];
+    menu.press(Key::ArrowRight); // nothing on that side
+    assert_eq!(menu.focus, "prompt");
+    assert!(!text(&menu, 80).join("\n").contains("Plugins"));
+}
+
+#[test]
+fn the_codex_footer_offers_handoff_only_with_its_kit() {
+    let tmp = tempfile::tempdir().unwrap();
+    let ctx = context("codex-mcp", tmp.path());
+    assert!(!ctx.installed_sections().contains(&"handoff"));
+    let hooks = tmp.path().join(".codex/hooks");
+    std::fs::create_dir_all(&hooks).unwrap();
+    for script in ["load_handoff.py", "precompact_check.py"] {
+        std::fs::write(hooks.join(script), "").unwrap();
+    }
+    assert_eq!(ctx.installed_sections(), ctx.sections());
 }

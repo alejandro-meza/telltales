@@ -1,5 +1,6 @@
 //! Management commands shared by the command line and interactive menu.
-use crate::{config, storage};
+use crate::common::handoff_installed;
+use crate::{claude, config, storage};
 use clap::{Parser, Subcommand};
 use serde_json::{Map, Value, json};
 use std::{
@@ -237,6 +238,16 @@ impl Context {
         } else {
             config::SECTIONS
         }
+    }
+
+    /// The sections worth showing: a tool that is not installed has nothing to set.
+    fn installed_sections(&self) -> Vec<&'static str> {
+        if !self.codex() {
+            return claude::installed_sections(&self.project);
+        }
+        let mut names = config::MCP_SECTIONS.to_vec();
+        names.retain(|name| *name != "handoff" || handoff_installed(&self.project, true));
+        names
     }
 
     fn registration_project(&self) -> Option<&Path> {
@@ -502,9 +513,9 @@ impl Context {
         println!("project     {}\n", self.project.display());
         self.table(
             ["section", "state", "decided by"],
-            self.sections()
-                .iter()
-                .map(|&key| [key, on_off(cfg.enabled(key)), label(cfg.source(key))]),
+            self.installed_sections()
+                .into_iter()
+                .map(|key| [key, on_off(cfg.enabled(key)), label(cfg.source(key))]),
         );
         self.table(
             ["option", "value", "decided by"],

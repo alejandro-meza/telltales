@@ -30,6 +30,12 @@ LAYER_LABELS = {
 
 SECTION_NAMES: list[str] = list(telltales.DEFAULTS["sections"])
 
+
+def installed_sections(project: str) -> list[str]:
+    """The sections worth showing: a tool that is not installed has nothing to set."""
+    return [name for name in SECTION_NAMES if telltales.section_installed(name, project)]
+
+
 #: The options that sit beside `sections:`, and the values each takes. Both
 #: come from the statusline, so a new option is editable here the moment it
 #: is declared there.

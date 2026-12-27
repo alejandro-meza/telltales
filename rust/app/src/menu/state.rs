@@ -65,6 +65,8 @@ pub struct Menu<'a> {
     pub turned_off: bool,
     pub inventory: (Option<bool>, bool),
     pub done: bool,
+    /// The sections of tools that are installed. The rest stay out of the menu.
+    pub shown: Vec<&'static str>,
     /// Set while a slow action is about to run, so the screen can say so first.
     pub waiting: Option<(&'static str, bool)>,
     home_focus: Option<&'static str>,
@@ -74,6 +76,7 @@ pub struct Menu<'a> {
 impl<'a> Menu<'a> {
     pub fn new(ctx: &'a mut Context, lang: Lang) -> Self {
         let mut menu = Self {
+            shown: ctx.installed_sections(),
             ctx,
             lang,
             page: Page::Home,
@@ -214,12 +217,24 @@ impl<'a> Menu<'a> {
 
     // ── moving around ────────────────────────────────────────────────────
 
-    pub fn groups(&self) -> &'static [&'static [Group]; 2] {
-        if self.ctx.codex() {
-            &CODEX_GROUPS
+    /// The groups without the sections, or the titles, that have nothing installed.
+    pub fn groups(&self) -> [Vec<(&'static str, Vec<&'static str>)>; 2] {
+        let groups = if self.ctx.codex() {
+            CODEX_GROUPS
         } else {
-            &CLAUDE_GROUPS
-        }
+            CLAUDE_GROUPS
+        };
+        groups.map(|column| {
+            column
+                .iter()
+                .map(|(title, names)| {
+                    let mut names = names.to_vec();
+                    names.retain(|name| self.shown.contains(name));
+                    (*title, names)
+                })
+                .filter(|(_, names)| !names.is_empty())
+                .collect()
+        })
     }
 
     fn go(&mut self, page: Page) {
@@ -272,9 +287,9 @@ impl<'a> Menu<'a> {
             }
             Page::Sections => self
                 .groups()
-                .iter()
-                .flat_map(|column| column.iter())
-                .flat_map(|(_, names)| names.iter().copied())
+                .into_iter()
+                .flatten()
+                .flat_map(|(_, names)| names)
                 .collect(),
             Page::Options => config::OPTIONS.iter().map(|(key, _)| *key).collect(),
             Page::Inventory => SCOPES.to_vec(),
@@ -320,14 +335,16 @@ impl<'a> Menu<'a> {
             Page::Sections => {
                 let columns = self.groups().map(|column| {
                     column
-                        .iter()
-                        .flat_map(|(_, names)| names.iter().copied())
+                        .into_iter()
+                        .flat_map(|(_, names)| names)
                         .collect::<Vec<_>>()
                 });
                 let here = usize::from(!columns[0].contains(&self.focus));
                 let at = columns[here].iter().position(|k| *k == self.focus);
                 let other = &columns[1 - here];
-                self.focus = other[at.unwrap_or(0).min(other.len() - 1)];
+                if let Some(last) = other.len().checked_sub(1) {
+                    self.focus = other[at.unwrap_or(0).min(last)];
+                }
             }
             _ => {}
         }
@@ -385,6 +402,7 @@ impl<'a> Menu<'a> {
             (Page::Inventory, _) => self.side(1),
             (Page::Tool, tool) => {
                 self.ctx.backend = tool;
+                self.shown = self.ctx.installed_sections();
                 self.home_focus = None;
                 self.go(Page::Home);
             }

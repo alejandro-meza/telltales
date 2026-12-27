@@ -23,8 +23,9 @@ Las guías enlazadas están en inglés.
   <img src="docs/img/menu.png" width="800" alt="El menú de tell: una vista previa a color de la línea y, debajo, las opciones para instalarla, personalizarla y configurarla">
 </p>
 
-`tell` abre este menú, con una vista previa de la línea. En Claude Code la línea
-se ve así:
+`tell` abre este menú, con una vista previa de la línea. La imagen tiene todas
+las herramientas instaladas; en el tuyo aparecen solo las que tengas. En Claude
+Code la línea se ve así:
 
 ```
 dev@laptop:~/work/api | Opus 5 | ctx:━━╌╌╌╌╌╌╌╌╌╌ 17% · 165k | 5h:━━╌╌╌╌╌╌╌╌╌╌ 18% 7d:╌╌╌╌╌╌╌╌╌╌╌╌ 1% | codex | skills:G0 L2 +6 | ⏱ 8m
@@ -49,7 +50,8 @@ las skills, el reloj de la sesión, el menú y `codex`, que lee el plugin públi
 [codex-plugin-cc](https://github.com/openai/codex-plugin-cc). Las demás
 herramientas que conoce (`kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`,
 `jev` y el kit que está detrás de `handoff`) no están disponibles públicamente.
-Quedan ocultas si no están configuradas en el proyecto.
+Una herramienta que no está instalada no aparece nunca, ni en la línea ni en el
+menú.
 
 ## Instalación
 
@@ -131,7 +133,7 @@ herramientas funcionan igual: solo se imprime el nombre, y su color es el estado
 
 | Color | Un plugin, como `codex` | `handoff` |
 |---|---|---|
-| Gris | No está habilitado acá (oculto por defecto) | El kit no está instalado (oculto por defecto) |
+| Gris | Instalado, pero no habilitado acá (oculto por defecto) | — |
 | Blanco | Habilitado, sin jobs todavía | Instalado, pero sin sus hooks registrados |
 | Cian | El último job terminó bien | Al día |
 | **Ámbar** | Hay un job en cola o corriendo | Está quedando viejo: conviene actualizarlo |
@@ -159,7 +161,7 @@ Lo mismo desde la línea de comandos:
 | `tell enable <sección>` / `tell disable <sección>` | Prende o apaga una sección |
 | `tell set layout auto\|single` | Reparte la línea en filas según la terminal, o deja una sola |
 | `tell set path project\|cwd` | Muestra la raíz del proyecto o el directorio actual |
-| `tell set disabled hide\|grey` | Oculta las herramientas no configuradas acá, o las muestra en gris |
+| `tell set disabled hide\|grey` | Oculta los plugins instalados que no están habilitados acá, o los muestra en gris |
 | `tell config path` / `tell config show` | Los archivos que aplican, y el resultado de combinarlos |
 | `tell language [en\|es]` | Muestra o cambia el idioma del menú |
 

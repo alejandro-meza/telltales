@@ -8,7 +8,7 @@ from rich.console import Console
 import telltales
 from telltales_cli import config, logo
 
-from .state import BACKENDS, GROUPS, Menu, inspect, one_line, short
+from .state import BACKENDS, Menu, inspect, one_line, short
 
 Row = list[tuple[str, str]]
 
@@ -28,7 +28,7 @@ STYLES = {
 
 #: (name of the tool, short name, what it offers)
 TOOLS = {
-    "claude": ("Claude Code", "Status line", "Bars, plugins and skills, 16 sections"),
+    "claude": ("Claude Code", "Status line", "Bars, plugins and skills"),
     "codex-native": (
         "Codex CLI · built-in items",
         "Built-in items",
@@ -51,7 +51,7 @@ EFFECTS = {
     "single": "Keep everything on one row.",
     "project": "Keep the project root as you move between folders.",
     "cwd": "Follow the current folder.",
-    "hide": "Leave out tools that are not set up in this project.",
+    "hide": "Leave out plugins that are disabled in this project.",
     "grey": "Show them in grey.",
 }
 LAYERS = {"sibling": "executable", "home": "global", "project": "project", "default": "default"}
@@ -101,15 +101,15 @@ def _sample_section(name: str, cfg: dict, focus: str) -> telltales.Segment | Non
     return part.append(name, style=style) if style else None
 
 
-def sample(resolved: dict, width: int, focus: str) -> list[Row]:
+def sample(resolved: dict, shown: list[str], width: int, focus: str) -> list[Row]:
     """The line with invented data, laid out by the status line's own functions."""
     cfg = {name: value for name, (value, _) in resolved.items()}
 
     def blocks(bar: int) -> list[telltales.Segment]:
         drawn = []
         for _, names in telltales.BLOCKS:
-            shown = [n for n in names if cfg[n]]
-            parts = [_sample_section(n, {**cfg, "_bar_width": bar}, focus) for n in shown]
+            wanted = [n for n in names if cfg[n] and n in shown]
+            parts = [_sample_section(n, {**cfg, "_bar_width": bar}, focus) for n in wanted]
             drawn.append(telltales.join([part for part in parts if part is not None]))
         return [block for block in drawn if len(block)]
 
@@ -201,7 +201,7 @@ class View:
 
     def preview(self) -> list[Row]:
         if self.menu.backend == "claude":
-            rows = sample(self.resolved, self.width - 1, self.menu.focus)
+            rows = sample(self.resolved, self.menu.shown, self.width - 1, self.menu.focus)
             # Keep the page still while sections come and go.
             blank: list[Row] = [[] for _ in range(3 - len(rows))]
             lines = [[("text", " "), *row] for row in rows]
@@ -251,14 +251,14 @@ class View:
     def home(self) -> list[Row]:
         menu, items = self.menu, self.menu.items()
         host = "Claude Code" if menu.backend == "claude" else "Codex"
-        on = sum(self.resolved[name][0] is True for name in config.SECTION_NAMES)
+        on = sum(self.resolved[name][0] is True for name in menu.shown)
         update = menu.plan.registered
         entries = {
             "install": (
                 "Update" if update else "Install",
                 self.t("Point {0} to this copy" if update else "Show telltales in {0}", host),
             ),
-            "sections": ("Sections", self.t("{0} of {1} on", on, len(config.SECTION_NAMES))),
+            "sections": ("Sections", self.t("{0} of {1} on", on, len(menu.shown))),
             "options": ("Options", " · ".join(self.resolved[key][0] for key in config.OPTIONS)),
             "files": ("Status and files", self.t("Which file decides each value")),
             "tool": ("Switch tool", self.t(TOOLS[menu.backend][0])),
@@ -313,7 +313,7 @@ class View:
 
     def sections(self) -> list[Row]:
         columns: list[list[Row]] = []
-        for column in GROUPS:
+        for column in self.menu.groups():
             rows = []
             for title, names in column:
                 name = self.t(title)

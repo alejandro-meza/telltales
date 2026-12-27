@@ -48,6 +48,7 @@ def style(tt, data):
 
 def test_disabled_wins_over_everything(tt, isolated_home, data, monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"jev@mp": False}})
     write_log(tt, data, [decision("d-1")])
     assert style(tt, data) == tt.STYLE_DISABLED
 

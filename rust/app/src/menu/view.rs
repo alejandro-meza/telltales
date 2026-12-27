@@ -72,18 +72,14 @@ fn tool(backend: &str) -> (&'static str, &'static str, &'static str) {
         "codex-mcp" => (
             "Codex CLI · custom footer",
             "Custom footer",
-            "Bars, goal and agents, 11 sections",
+            "Bars, goal and agents",
         ),
         "codex-native" => (
             "Codex CLI · built-in items",
             "Built-in items",
             "Fixed preset, nothing to configure",
         ),
-        _ => (
-            "Claude Code",
-            "Status line",
-            "Bars, plugins and skills, 16 sections",
-        ),
+        _ => ("Claude Code", "Status line", "Bars, plugins and skills"),
     }
 }
 
@@ -112,7 +108,7 @@ fn effect(value: &str) -> &'static str {
         "single" => "Keep everything on one row.",
         "project" => "Keep the project root as you move between folders.",
         "cwd" => "Follow the current folder.",
-        "hide" => "Leave out tools that are not set up in this project.",
+        "hide" => "Leave out plugins that are disabled in this project.",
         "grey" => "Show them in grey.",
         "on" => "Codex is asked in the background as you work.",
         "off" => "No background questions to Codex.",
@@ -237,11 +233,11 @@ impl View<'_> {
         let (title, lines) = match self.menu.ctx.backend {
             "claude" => (
                 "Preview · sample data",
-                claude::sample(&self.cfg, width, self.menu.focus),
+                claude::sample(&self.cfg, &self.menu.shown, width, self.menu.focus),
             ),
             "codex-mcp" => (
                 "Preview · Codex decides the final look",
-                codex_sample(&self.cfg, width),
+                codex_sample(&self.cfg, &self.menu.shown, width),
             ),
             _ => (
                 "Preview · Codex decides the final look",
@@ -376,7 +372,7 @@ impl View<'_> {
                         menu.lang.t("Show telltales in {0}", &[host]),
                     ),
                     "sections" => {
-                        let all = menu.ctx.sections();
+                        let all = &menu.shown;
                         let on = all.iter().filter(|name| self.cfg.enabled(name)).count();
                         let count = [on.to_string(), all.len().to_string()];
                         let text = menu.lang.t("{0} of {1} on", &[&count[0], &count[1]]);
@@ -848,7 +844,7 @@ impl View<'_> {
 }
 
 /// The Codex footer with invented data, in the order the provider uses.
-fn codex_sample(cfg: &Config, width: usize) -> Vec<Vec<(String, claude::Style)>> {
+fn codex_sample(cfg: &Config, shown: &[&str], width: usize) -> Vec<Vec<(String, claude::Style)>> {
     type Part = Vec<(String, claude::Style)>;
     let bar = |label: &str, full: usize, pct: &str, style: claude::Style| -> Part {
         vec![
@@ -872,7 +868,7 @@ fn codex_sample(cfg: &Config, width: usize) -> Vec<Vec<(String, claude::Style)>>
         "mcp",
         "duration",
     ] {
-        if !cfg.enabled(key) {
+        if !cfg.enabled(key) || !shown.contains(&key) {
             continue;
         }
         let one = |text: &str, style| vec![vec![(text.to_owned(), style)]];

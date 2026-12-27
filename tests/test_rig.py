@@ -135,7 +135,7 @@ def test_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_path):
     _state_file(tt, isolated_home, "codex-openai-codex", data).write_text(
         json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
     )
-    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"codex@mp": False}})
     assert str(tt.render_delegation("codex", data, GREY).style) == tt.STYLE_DISABLED
 
 
@@ -160,7 +160,7 @@ def test_kilo_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_pat
     _state_file(tt, isolated_home, "kilo-kilo-plugin-cc", data).write_text(
         json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
     )
-    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"kilo@mp": False}})
     assert str(tt.render_delegation("kilo", data, GREY).style) == tt.STYLE_DISABLED
 
 
@@ -185,7 +185,7 @@ def test_api_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_path
     _state_file(tt, isolated_home, "api-api-plugin-cc", data).write_text(
         json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
     )
-    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"api@mp": False}})
     assert str(tt.render_delegation("api", data, GREY).style) == tt.STYLE_DISABLED
 
 
@@ -211,7 +211,7 @@ def test_cline_disabled_plugin_ignores_stale_job_state(tt, isolated_home, tmp_pa
     _state_file(tt, isolated_home, "cline-cline-plugin-cc", data).write_text(
         json.dumps({"jobs": [{"status": "failed"}]}), encoding="utf-8"
     )
-    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"cline@mp": False}})
     assert str(tt.render_delegation("cline", data, GREY).style) == tt.STYLE_DISABLED
 
 
@@ -255,7 +255,9 @@ def test_new_fleet_plugin_reads_its_data_dir_when_enabled(
 @pytest.mark.parametrize("label, data_dir", NEW_FLEET)
 def test_new_fleet_plugin_goes_grey_when_disabled(tt, isolated_home, tmp_path, label, data_dir):
     data = _failed_job(tt, isolated_home, tmp_path, data_dir)
-    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
+    write_json(
+        isolated_home / ".claude" / "settings.json", {"enabledPlugins": {f"{label}@mp": False}}
+    )
     assert str(tt.render_delegation(label, data, GREY).style) == tt.STYLE_DISABLED
 
 
@@ -333,8 +335,29 @@ def test_disabled_plugins_are_hidden_by_default(tt, isolated_home, tmp_path):
         assert hidden not in shown
 
 
-def test_disabled_option_grey_keeps_the_whole_fleet_visible(tt, isolated_home, tmp_path):
+def test_grey_shows_the_installed_plugins_that_are_off(tt, isolated_home, tmp_path):
     data = {"cwd": str(tmp_path), "workspace": {"project_dir": str(tmp_path)}}
-    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {}})
-    shown = [name for name, _ in tt.render_sections(data, {**tt.DEFAULTS, **GREY})]
-    assert {"kimi", "lumo", "pi", "agy", "jev"} <= set(shown)
+    write_json(
+        isolated_home / ".claude" / "plugins" / "installed_plugins.json",
+        {"plugins": {"kimi@mp": [{"scope": "user"}], "jev@mp": [{"scope": "user"}], "pi@mp": []}},
+    )
+    # Enabled by a shared project file, but never installed on this machine.
+    write_json(isolated_home / ".claude" / "settings.json", {"enabledPlugins": {"codex@mp": True}})
+    shown = {name for name, _ in tt.render_sections(data, {**tt.DEFAULTS, **GREY})}
+    assert {"kimi", "jev"} <= shown
+    assert not {"codex", "pi", "lumo", "handoff"} & shown
+
+
+@pytest.mark.parametrize("registry", [None, "{ broken", "[]", '{"plugins": []}'])
+def test_without_a_registry_the_settings_say_what_is_installed(
+    tt, isolated_home, tmp_path, registry
+):
+    path = isolated_home / ".claude" / "plugins" / "installed_plugins.json"
+    if registry is not None:
+        path.parent.mkdir()
+        path.write_text(registry, encoding="utf-8")
+    write_json(
+        isolated_home / ".claude" / "settings.json",
+        {"enabledPlugins": {"codex@mp": True, "kimi@mp": False}},
+    )
+    assert tt.installed_plugins(str(tmp_path)) == {"codex", "kimi"}

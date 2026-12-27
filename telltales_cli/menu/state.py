@@ -25,7 +25,6 @@ GROUPS = (
     ),
     (("Plugins", ("codex", "kimi", "kilo", "api", "cline", "lumo", "pi", "agy", "jev")),),
 )
-COLUMNS = [[name for _, names in column for name in names] for column in GROUPS]
 
 
 @dataclass(frozen=True)
@@ -93,6 +92,8 @@ class Menu:
         #: Told again in the normal screen when the menu closes.
         self.written: list[str] = []
         self.done = False
+        #: The sections of tools that are installed. The rest stay out of the menu.
+        self.shown = config.installed_sections(project)
         self.home_focus: str | None = None
         self.back_to = "home"
         self.go("home")
@@ -155,6 +156,17 @@ class Menu:
 
     # ── moving around ────────────────────────────────────────────────────
 
+    def groups(self) -> list[list[tuple[str, list[str]]]]:
+        """`GROUPS` without the sections, or the titles, that have nothing installed."""
+        columns = []
+        for column in GROUPS:
+            groups = [(title, [n for n in names if n in self.shown]) for title, names in column]
+            columns.append([(title, names) for title, names in groups if names])
+        return columns
+
+    def columns(self) -> list[list[str]]:
+        return [[name for _, names in column for name in names] for column in self.groups()]
+
     def go(self, page: str) -> None:
         self.page = page
         if page in ("home", "files", "install", "uninstall"):
@@ -177,7 +189,8 @@ class Menu:
                 items.append("uninstall")
             return [*items, "quit"]
         if self.page == "sections":
-            return COLUMNS[0] + COLUMNS[1]
+            left, right = self.columns()
+            return left + right
         if self.page == "install" and self.plan.state in ("foreign", "error"):
             return ["back"]
         return {
@@ -198,9 +211,10 @@ class Menu:
             current = values.index(self.wanted(self.focus, self.settings()))
             self.change(self.focus, values[(current + by) % len(values)])
         elif self.page == "sections":
-            here = 0 if self.focus in COLUMNS[0] else 1
-            other = COLUMNS[1 - here]
-            self.focus = other[min(COLUMNS[here].index(self.focus), len(other) - 1)]
+            columns = self.columns()
+            here = 0 if self.focus in columns[0] else 1
+            if other := columns[1 - here]:
+                self.focus = other[min(columns[here].index(self.focus), len(other) - 1)]
 
     # ── keys ─────────────────────────────────────────────────────────────
 

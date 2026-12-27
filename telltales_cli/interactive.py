@@ -52,7 +52,8 @@ def _sections_menu(project: str) -> None:
             name,
             f"{'on ' if value else 'off'}  {name:12s} ({config.LAYER_LABELS.get(source, source)})",
         )
-        for name, (value, source) in resolved.items()
+        for name in config.installed_sections(project)
+        for value, source in [resolved[name]]
     ]
     options.append(("__back", "← back"))
     choice = _choose("Toggle which section?", options)

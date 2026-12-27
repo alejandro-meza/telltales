@@ -73,7 +73,7 @@ a subdirectory; `cwd` does.
 Every section that answers "what is true of this *project*" — plugin enablement,
 job state, handoff, local skills — must key off `project_dir`. Keying off the cwd
 produces a specific and confusing bug: descend two directories and your skills
-drop to zero, your handoff goes grey, and the tool appears to have forgotten
+drop to zero, your handoff disappears, and the tool appears to have forgotten
 about a rig that is still perfectly in place.
 
 The prompt is the one section that could legitimately follow the cwd, since it

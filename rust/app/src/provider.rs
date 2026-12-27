@@ -238,11 +238,8 @@ fn rate_limits(account: &Value, wrap: &str, adaptive: bool, compact: bool) -> Op
     (!gauges.is_empty()).then(|| row(gauges, 1, wrap, compact))
 }
 
-fn handoff(project: &Path, thread_id: Option<&str>, disabled: &str) -> Option<Value> {
-    let style = common::handoff(project, thread_id, true);
-    if style == "bright_black" {
-        return (disabled == "grey").then(|| colored("handoff", METADATA, false));
-    }
+fn handoff(project: &Path, thread_id: Option<&str>) -> Option<Value> {
+    let style = common::handoff(project, thread_id, true)?;
     Some(match style.strip_prefix("bold ") {
         Some(color) => colored("handoff", color, true),
         None => colored("handoff", style, false),
@@ -341,7 +338,7 @@ fn render_with_config(state: &Value, project: Option<PathBuf>, cfg: &config::Con
     }
     if let Some(project) = project.as_deref() {
         if cfg.enabled("handoff")
-            && let Some(section) = handoff(project, thread_id, cfg.option("disabled"))
+            && let Some(section) = handoff(project, thread_id)
         {
             push("handoff", section);
         }

@@ -7,7 +7,7 @@ changes in `telltales.py`, and vice versa.
 
 | Style | ANSI | Meaning across the whole line |
 |---|---|---|
-| `bright_black` | `90` | The system is not fitted in this project |
+| `bright_black` | `90` | Installed, but not enabled in this project |
 | `white` | `37` | Fitted, nothing to report |
 | `cyan` | `36` | Healthy / current |
 | `bold yellow` | `1;33` | Attend to it — work in progress, or gone stale |
@@ -16,7 +16,8 @@ changes in `telltales.py`, and vice versa.
 | `magenta` | `35` | Cancelled / neutral terminal state |
 
 The convention is the automotive dashboard: **red means you cannot continue as
-you are, amber means it needs attention, grey means the system is absent.**
+you are, amber means it needs attention, grey means the system is switched off here.** A tool
+that is not installed is not drawn at all.
 
 ## `codex` / `kimi` / `kilo` / `api` / `cline` / `lumo` / `pi` / `agy`
 
@@ -26,7 +27,7 @@ enabled for this project, and if it is, the status of its last job. The job type
 
 | Colour | Meaning |
 |---|---|
-| `bright_black` | **Plugin disabled** in this project — only with `disabled: grey`; by default (`disabled: hide`) a disabled plugin is left off the line |
+| `bright_black` | **Plugin installed but disabled** in this project — only with `disabled: grey`; by default (`disabled: hide`) a disabled plugin is left off the line |
 | `white` | Enabled, no jobs in this workspace |
 | `bold yellow` | `queued`, `running` or `cancelling` — work in flight |
 | `cyan` | `completed` |
@@ -36,6 +37,14 @@ enabled for this project, and if it is, the status of its last job. The job type
 
 When the plugin is disabled, the job state is not even read: grey wins over any
 stale job left on disk.
+
+### How installation is detected
+
+A plugin is installed when Claude Code's own registry,
+`~/.claude/plugins/installed_plugins.json`, has an entry for it. If that file
+cannot be read, a plugin named in any `enabledPlugins` counts. A plugin that is
+not installed is not drawn, even when a shared project file enables it or
+`disabled: grey` is set.
 
 ### How enablement is resolved
 
@@ -103,7 +112,7 @@ section warns when this session's file has stopped representing it.
 
 | Colour | State | Meaning |
 |---|---|---|
-| `bright_black` | `absent` | Kit not installed in this project — only with `disabled: grey`; by default (`disabled: hide`) the section is left off the line |
+| not drawn | `absent` | Kit not installed in this project |
 | `white` | `unregistered` | Installed, but its hooks are not registered — it reinjects nothing |
 | `cyan` | `fresh` | Active and current (mark younger than the threshold, 45 minutes by default) |
 | `bold yellow` | `stale` | Active but **old** — time to run `/handoff` |
@@ -111,12 +120,11 @@ section warns when this session's file has stopped representing it.
 | `bold red` | `unreadable` | No valid session id in the payload, or mark absent, malformed, or in the future |
 
 The [Codex MCP provider](integrations/handoff-kit.md#codex) uses the same
-states for the displayed Codex thread. It uses the theme's `status-metadata`
-colour for an absent kit and checks registration on disk. Codex shows
+states for the displayed Codex thread and checks registration on disk. Codex shows
 hook approval separately in `/hooks`. Use `$handoff` to update the state.
 
 **Installing and activating are separate axes**, and the section distinguishes
-them: the scripts in `.claude/hooks/` decide grey vs. the rest, and their
+them: the scripts in `.claude/hooks/` decide whether it is drawn at all, and their
 registration decides white vs. the rest.
 
 Registration is validated **by content** — the registered command has to name

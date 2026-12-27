@@ -169,7 +169,8 @@ def status(
         _ui.console.print()
 
         t = _ui.table("section", "state", "decided by")
-        for name, (value, source) in resolved.items():
+        for name in config.installed_sections(project):
+            value, source = resolved[name]
             state = "on" if value else "off"
             style = "" if _ui.plain() else ("green" if value else "bright_black")
             label = config.LAYER_LABELS.get(source, source)

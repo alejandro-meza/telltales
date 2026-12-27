@@ -21,7 +21,8 @@ Context, quotas and skills at a glance, and whether this project's tools are set
   <img src="docs/img/menu.png" width="800" alt="The tell menu: a colour preview of the status line above the options to install, customise and set it up">
 </p>
 
-`tell` opens this menu, with a preview of the line. In Claude Code the line
+`tell` opens this menu, with a preview of the line. The picture has every
+supported tool installed; yours shows only the ones you have. In Claude Code the line
 reads:
 
 ```
@@ -45,8 +46,8 @@ works it out from your settings, the plugin data and the project tree.
 clock, the menu, and `codex`, which reads the public
 [codex-plugin-cc](https://github.com/openai/codex-plugin-cc). The other tools it
 knows (`kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`, `jev` and the kit
-behind `handoff`) are not publicly available. They stay hidden unless they are
-set up in the project.
+behind `handoff`) are not publicly available. A tool that is not installed
+never shows up, in the line or in the menu.
 
 ## Install
 
@@ -128,7 +129,7 @@ way: only the name is printed, and its colour is the state.
 
 | Colour | A plugin, such as `codex` | `handoff` |
 |---|---|---|
-| Grey | Not enabled here (hidden by default) | Kit not installed (hidden by default) |
+| Grey | Installed, but not enabled here (hidden by default) | — |
 | White | Enabled, no jobs yet | Installed, but its hooks are not registered |
 | Cyan | Last job completed | Up to date |
 | **Amber** | A job is queued or running | Getting old: time to update it |
@@ -155,7 +156,7 @@ The same from the command line:
 | `tell enable <section>` / `tell disable <section>` | Turns a section on or off |
 | `tell set layout auto\|single` | Splits the line into rows to fit the terminal, or keeps one row |
 | `tell set path project\|cwd` | Shows the project root, or the current directory |
-| `tell set disabled hide\|grey` | Hides tools that are not set up here, or shows them in grey |
+| `tell set disabled hide\|grey` | Hides installed plugins that are not enabled here, or shows them in grey |
 | `tell config path` / `tell config show` | The files that apply, and the result of merging them |
 | `tell language [en\|es]` | Shows or changes the language of the menu |
 

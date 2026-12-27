@@ -128,11 +128,8 @@ def test_handoff_follows_codex_registration_thread_and_policy(project, monkeypat
     def indicator():
         return leaf_color(provider.render(state), "handoff")
 
-    assert provider._handoff(project, "first", {}) is None
+    assert provider._handoff(project, "first") is None
     kit = project / ".codex"
-    kit.mkdir()
-    (kit / "telltales.yaml").write_text("disabled: grey")
-    assert indicator() == "status-metadata"
     scripts = kit / "hooks"
     scripts.mkdir(parents=True)
     hooks = {}
@@ -160,7 +157,7 @@ def test_handoff_follows_codex_registration_thread_and_policy(project, monkeypat
     assert indicator() == "cyan"
     (kit / "handoff.json").write_text('{"antiguedad":5}')
     assert indicator() == "yellow"
-    assert provider._handoff(project, "first", {})["props"]["weight"] == "bold"
+    assert provider._handoff(project, "first")["props"]["weight"] == "bold"
     (kit / "handoff.json").write_text("invalid")
     assert indicator() == "cyan"
     state["thread"]["id"] = "../invalid"
@@ -186,15 +183,16 @@ def test_codex_config_layers_refresh_and_do_not_cross_projects(project, tmp_path
     assert leaf_text(tree) == f"{project} | Model high"
     assert tree["props"]["wrap"] == "nowrap"
     override = tmp_path / "override.yaml"
-    override.write_text("sections: {model: false}\npath: cwd\ndisabled: grey")
+    override.write_text("sections: {model: false}\npath: cwd")
     monkeypatch.setenv("TELLTALES_CONFIG", str(override))
     assert leaf_text(provider.render(state)) == str(child)
+    override.write_text("path: cwd")
     local.write_text("bad: [")
-    assert leaf_text(provider.render(state)) == f"{child} | handoff"
-    local.write_text("sections: {prompt: false, handoff: false}")
-    assert provider.render(state) is None
+    assert leaf_text(provider.render(state)) == str(child)
+    local.write_text("sections: {prompt: false, model: true}")
+    assert leaf_text(provider.render(state)) == "Model high"
     (child / ".git").mkdir()
-    assert leaf_text(provider.render(state)) == f"{child} | handoff"
+    assert leaf_text(provider.render(state)) == str(child)
 
 
 def test_duration_is_thread_age_even_on_first_read(monkeypatch):

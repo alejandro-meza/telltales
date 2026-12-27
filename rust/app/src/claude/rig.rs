@@ -1,4 +1,5 @@
 use super::{Line, Style, first_truthy, mapping, truthy};
+use crate::common::handoff_installed;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::cell::OnceCell;
@@ -27,6 +28,7 @@ pub(super) struct Rig<'a> {
     pub project: &'a str,
     home: PathBuf,
     plugins: OnceCell<Map<String, Value>>,
+    installed: OnceCell<Vec<String>>,
     state_dir: OnceCell<String>,
 }
 
@@ -37,6 +39,7 @@ impl<'a> Rig<'a> {
             project,
             home,
             plugins: OnceCell::new(),
+            installed: OnceCell::new(),
             state_dir: OnceCell::new(),
         }
     }
@@ -61,6 +64,46 @@ impl<'a> Rig<'a> {
         })
     }
 
+    /// Claude Code's record of installed plugins, if it can be read.
+    fn registry(&self) -> Option<Map<String, Value>> {
+        let path = self.home.join(".claude/plugins/installed_plugins.json");
+        match read_json(&path)?.get_mut("plugins")?.take() {
+            Value::Object(plugins) => Some(plugins),
+            _ => None,
+        }
+    }
+
+    /// Without a readable registry, a plugin named in the settings counts.
+    fn plugin_installed(&self, label: &str) -> bool {
+        self.installed
+            .get_or_init(|| {
+                let keys: Vec<String> = match self.registry() {
+                    Some(plugins) => plugins
+                        .into_iter()
+                        .filter(|(_, entries)| truthy(entries))
+                        .map(|(key, _)| key)
+                        .collect(),
+                    None => self.plugins().keys().cloned().collect(),
+                };
+                keys.iter()
+                    .filter_map(|key| key.split('@').next().map(str::to_owned))
+                    .collect()
+            })
+            .iter()
+            .any(|name| name == label)
+    }
+
+    /// Whether the tool a section reports on is there. The rest always are.
+    pub fn section_installed(&self, name: &str) -> bool {
+        if name == "handoff" {
+            handoff_installed(Path::new(self.project), false)
+        } else if name == "jev" || DELEGATION_PLUGINS.iter().any(|(label, _)| *label == name) {
+            self.plugin_installed(name)
+        } else {
+            true
+        }
+    }
+
     fn plugin_enabled(&self, label: &str) -> bool {
         self.plugins()
             .iter()
@@ -78,6 +121,9 @@ impl<'a> Rig<'a> {
     }
 
     pub fn delegation(&self, label: &str, data_dir: &str, disabled: &str) -> Option<Line> {
+        if !self.plugin_installed(label) {
+            return None;
+        }
         if !self.plugin_enabled(label) {
             return disabled_label(label, disabled);
         }
@@ -99,6 +145,9 @@ impl<'a> Rig<'a> {
     }
 
     pub fn jev(&self, disabled: &str) -> Option<Line> {
+        if !self.plugin_installed("jev") {
+            return None;
+        }
         if !self.plugin_enabled("jev") {
             return disabled_label("jev", disabled);
         }
@@ -121,15 +170,14 @@ impl<'a> Rig<'a> {
     pub fn skills(&self) -> Option<Line> {
         let global = count_skills(&self.home.join(".claude/skills"));
         let local = count_skills(&Path::new(self.project).join(".claude/skills"));
-        let installed = read_json(&self.home.join(".claude/plugins/installed_plugins.json"))
-            .unwrap_or_default();
-        let installed = mapping(&installed["plugins"])?;
+        let installed = self.registry();
         let mut plugin_count = 0;
         for (key, enabled) in self.plugins() {
             if !truthy(enabled) {
                 continue;
             }
             let Some(entries) = installed
+                .as_ref()
                 .and_then(|plugins| plugins.get(key))
                 .filter(|value| truthy(value))
             else {
@@ -165,7 +213,7 @@ fn read_json(path: &Path) -> Option<Value> {
     serde_json::from_reader(File::open(path).ok()?).ok()
 }
 
-pub fn disabled_label(label: &str, disabled: &str) -> Option<Line> {
+fn disabled_label(label: &str, disabled: &str) -> Option<Line> {
     (disabled == "grey").then(|| Line::label(label, "bright_black"))
 }
 

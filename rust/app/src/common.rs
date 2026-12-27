@@ -134,19 +134,31 @@ fn hook_registered(document: &Value, event: &str, script: &str) -> bool {
         .any(|command| command.contains(script))
 }
 
-pub fn handoff(root: &Path, id: Option<&str>, codex: bool) -> &'static str {
+pub fn handoff(root: &Path, id: Option<&str>, codex: bool) -> Option<&'static str> {
     handoff_at(root, id, codex, Local::now().naive_local())
 }
 
-fn handoff_at(root: &Path, id: Option<&str>, codex: bool, now: NaiveDateTime) -> &'static str {
-    let name = if codex { "codex" } else { "claude" };
-    let directory = root.join(format!(".{name}"));
-    let hooks = directory.join("hooks");
-    if !EVENTS
+pub fn handoff_installed(root: &Path, codex: bool) -> bool {
+    let hooks = root.join(if codex {
+        ".codex/hooks"
+    } else {
+        ".claude/hooks"
+    });
+    EVENTS
         .iter()
         .all(|(_, script)| hooks.join(script).is_file())
-    {
-        return "bright_black";
+}
+
+fn handoff_at(
+    root: &Path,
+    id: Option<&str>,
+    codex: bool,
+    now: NaiveDateTime,
+) -> Option<&'static str> {
+    let name = if codex { "codex" } else { "claude" };
+    let directory = root.join(format!(".{name}"));
+    if !handoff_installed(root, codex) {
+        return None;
     }
 
     let hook_files: &[&str] = if codex {
@@ -163,7 +175,7 @@ fn handoff_at(root: &Path, id: Option<&str>, codex: bool, now: NaiveDateTime) ->
             .iter()
             .any(|doc| hook_registered(doc, event, script))
     }) {
-        return "white";
+        return Some("white");
     }
 
     let Some(id) = id.filter(|id| {
@@ -172,32 +184,33 @@ fn handoff_at(root: &Path, id: Option<&str>, codex: bool, now: NaiveDateTime) ->
                 .bytes()
                 .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
     }) else {
-        return "bold red";
+        return Some("bold red");
     };
     let state = root.join(".handoff").join(format!("{name}-{id}.md"));
     if !state.is_file() {
-        return "bold red";
+        return Some("bold red");
     }
     let Some(stamp) = handoff_stamp(&state) else {
-        return "bold red";
+        return Some("bold red");
     };
     let age = now - stamp;
     if age < chrono::TimeDelta::zero() {
-        return "bold red";
+        return Some("bold red");
     }
     let minutes = handoff_json(&directory.join("handoff.json"))
         .and_then(|doc| doc.get("antiguedad").and_then(Value::as_u64))
         .filter(|minutes| *minutes > 0)
         .unwrap_or(45);
     let threshold = u128::from(minutes) * 60_000_000;
-    if age
+    let style = if age
         .num_microseconds()
         .is_some_and(|age| age as u128 > threshold)
     {
         "bold yellow"
     } else {
         "cyan"
-    }
+    };
+    Some(style)
 }
 
 fn handoff_stamp(path: &Path) -> Option<NaiveDateTime> {
@@ -298,7 +311,7 @@ mod tests {
         let root = root.path();
         let now =
             NaiveDateTime::parse_from_str("2026-08-12 12:00:00", "%Y-%m-%d %H:%M:%S").unwrap();
-        assert_eq!(handoff_at(root, Some("one"), true, now), "bright_black");
+        assert_eq!(handoff_at(root, Some("one"), true, now), None);
 
         let config = root.join(".codex");
         fs::create_dir_all(config.join("hooks")).unwrap();
@@ -306,24 +319,30 @@ mod tests {
             fs::write(config.join("hooks").join(script), "").unwrap();
         }
         fs::write(config.join("hooks.json"), "[]").unwrap();
-        assert_eq!(handoff_at(root, Some("one"), true, now), "white");
+        assert_eq!(handoff_at(root, Some("one"), true, now), Some("white"));
 
         fs::write(
             config.join("hooks.json"),
             r#"{"hooks":{"SessionStart":[{},{"hooks":[null,{"command":"python3 load_handoff.py"}]}],"PreCompact":[{"hooks":[{"command":"python3 precompact_check.py"}]}]}}"#,
         ).unwrap();
-        assert_eq!(handoff_at(root, Some("../one"), true, now), "bold red");
+        assert_eq!(
+            handoff_at(root, Some("../one"), true, now),
+            Some("bold red")
+        );
         fs::create_dir(root.join(".handoff")).unwrap();
         fs::write(
             root.join(".handoff/codex-one.md"),
             "_Última actualización: 2026-02-31 11:15_\r_Última actualización: ٢٠٢٦-08-1٢ 11:1٥_\r",
         )
         .unwrap();
-        assert_eq!(handoff_at(root, Some("two"), true, now), "bold red");
-        assert_eq!(handoff_at(root, Some("one"), true, now), "cyan");
+        assert_eq!(handoff_at(root, Some("two"), true, now), Some("bold red"));
+        assert_eq!(handoff_at(root, Some("one"), true, now), Some("cyan"));
         fs::write(config.join("handoff.json"), r#"{"antiguedad": true}"#).unwrap();
-        assert_eq!(handoff_at(root, Some("one"), true, now), "cyan");
+        assert_eq!(handoff_at(root, Some("one"), true, now), Some("cyan"));
         fs::write(config.join("handoff.json"), r#"{"antiguedad": 44}"#).unwrap();
-        assert_eq!(handoff_at(root, Some("one"), true, now), "bold yellow");
+        assert_eq!(
+            handoff_at(root, Some("one"), true, now),
+            Some("bold yellow")
+        );
     }
 }

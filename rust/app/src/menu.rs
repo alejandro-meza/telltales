@@ -95,8 +95,8 @@ impl Context {
         }
         let cfg = self.load();
         let (key, value) = if section {
-            let mut choices: Vec<_> = self
-                .sections()
+            let sections = self.installed_sections();
+            let mut choices: Vec<_> = sections
                 .iter()
                 .map(|&k| {
                     format!(
@@ -108,7 +108,7 @@ impl Context {
                 .collect();
             choices.push(BACK.into());
             let index = choose("Toggle which section?", &choices)?;
-            let key = *self.sections().get(index)?;
+            let key = *sections.get(index)?;
             (key, (!cfg.enabled(key)).into())
         } else {
             let mut choices: Vec<_> = config::OPTIONS

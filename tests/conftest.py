@@ -32,9 +32,11 @@ def tt():
 
 @pytest.fixture(autouse=True)
 def clear_caches(tt):
-    tt.enabled_plugins.cache_clear()
+    for cached in (tt.enabled_plugins, tt.installed_plugins):
+        cached.cache_clear()
     yield
-    tt.enabled_plugins.cache_clear()
+    for cached in (tt.enabled_plugins, tt.installed_plugins):
+        cached.cache_clear()
 
 
 @pytest.fixture
