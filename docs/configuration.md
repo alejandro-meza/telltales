@@ -56,6 +56,9 @@ The options can be set from the CLI: `tell set layout single`,
 `enable` and `disable`. `status` and `config show` take `--json`, and `NO_COLOR`
 drops the colour.
 
+`disabled` decides what a tool that is not set up in this project looks like, a
+plugin or the `handoff` kit: `hide` leaves it out and `grey` shows it in grey.
+
 ## Layout
 
 The sections are grouped into blocks:

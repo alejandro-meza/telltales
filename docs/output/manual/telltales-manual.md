@@ -309,7 +309,7 @@ section warns when this session's file has stopped representing it.
 
 | Colour | State | Meaning |
 |---|---|---|
-| `bright_black` | `absent` | Kit not installed in this project |
+| `bright_black` | `absent` | Kit not installed in this project — only with `disabled: grey`; by default (`disabled: hide`) the section is left off the line |
 | `white` | `unregistered` | Installed, but its hooks are not registered — it reinjects nothing |
 | `cyan` | `fresh` | Active and current (mark younger than the threshold, 45 minutes by default) |
 | `bold yellow` | `stale` | Active but **old** — time to run `/handoff` |
@@ -665,7 +665,7 @@ paths in this table are for Claude Code.
 
 | # | Condition | Checked by | Failing state |
 |---|---|---|---|
-| 1 | Installed | `.claude/hooks/{load_handoff,precompact_check}.py` both exist | `absent` (grey) |
+| 1 | Installed | `.claude/hooks/{load_handoff,precompact_check}.py` both exist | `absent` (hidden, or grey with `disabled: grey`) |
 | 2 | Registered | a registered hook command *names* each script | `unregistered` (white) |
 | 3 | Present | `.handoff/claude-<session_id>.md` exists | `missing` (bold red) |
 | 4 | Fresh | declared mark is younger than the project's threshold | `stale` (bold yellow) |

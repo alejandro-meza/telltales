@@ -142,6 +142,21 @@ fn standalone_render_reads_claude_stdin_and_config() {
 }
 
 #[test]
+fn handoff_without_the_kit_is_hidden_unless_grey_is_asked_for() {
+    let sandbox = Sandbox::new();
+    let config = "home/.claude/telltales.yaml";
+    let input = r#"{"model":{"display_name":"Claude Opus 5"}}"#;
+    let line = sandbox.run(&["render"], input, 0);
+    assert!(
+        line.contains("Opus 5") && !line.contains("handoff"),
+        "{line}"
+    );
+    sandbox.write(config, "disabled: grey\n");
+    let line = sandbox.run(&["render"], input, 0);
+    assert!(line.contains("handoff"), "{line}");
+}
+
+#[test]
 fn codex_mcp_registration_preserves_other_settings_and_uses_the_binary() {
     let sandbox = Sandbox::new();
     let manage = |args: &[&str], code| {

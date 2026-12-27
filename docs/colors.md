@@ -103,7 +103,7 @@ section warns when this session's file has stopped representing it.
 
 | Colour | State | Meaning |
 |---|---|---|
-| `bright_black` | `absent` | Kit not installed in this project |
+| `bright_black` | `absent` | Kit not installed in this project — only with `disabled: grey`; by default (`disabled: hide`) the section is left off the line |
 | `white` | `unregistered` | Installed, but its hooks are not registered — it reinjects nothing |
 | `cyan` | `fresh` | Active and current (mark younger than the threshold, 45 minutes by default) |
 | `bold yellow` | `stale` | Active but **old** — time to run `/handoff` |

@@ -49,7 +49,7 @@ las skills, el reloj de la sesión, el menú y `codex`, que lee el plugin públi
 [codex-plugin-cc](https://github.com/openai/codex-plugin-cc). Las demás
 herramientas que conoce (`kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`,
 `jev` y el kit que está detrás de `handoff`) no están disponibles públicamente.
-Las que son plugins quedan ocultas si no están habilitadas.
+Quedan ocultas si no están configuradas en el proyecto.
 
 ## Instalación
 
@@ -60,7 +60,6 @@ todavía no está en PyPI, así que esto lo instala desde GitHub:
 uv tool install git+https://github.com/alejandro-meza/telltales
 tell install            # muestra qué cambiaría
 tell install --write    # registra la línea en ~/.claude/settings.json
-tell disable handoff --global   # opcional: oculta una sección que necesita un kit privado
 ```
 
 Nunca reemplaza la statusline de otra herramienta, salvo que pases `--force`.
@@ -132,7 +131,7 @@ herramientas funcionan igual: solo se imprime el nombre, y su color es el estado
 
 | Color | Un plugin, como `codex` | `handoff` |
 |---|---|---|
-| Gris | No está habilitado acá (oculto por defecto) | El kit no está instalado |
+| Gris | No está habilitado acá (oculto por defecto) | El kit no está instalado (oculto por defecto) |
 | Blanco | Habilitado, sin jobs todavía | Instalado, pero sin sus hooks registrados |
 | Cian | El último job terminó bien | Al día |
 | **Ámbar** | Hay un job en cola o corriendo | Está quedando viejo: conviene actualizarlo |
@@ -160,7 +159,7 @@ Lo mismo desde la línea de comandos:
 | `tell enable <sección>` / `tell disable <sección>` | Prende o apaga una sección |
 | `tell set layout auto\|single` | Reparte la línea en filas según la terminal, o deja una sola |
 | `tell set path project\|cwd` | Muestra la raíz del proyecto o el directorio actual |
-| `tell set disabled hide\|grey` | Oculta los plugins no habilitados, o los muestra en gris |
+| `tell set disabled hide\|grey` | Oculta las herramientas no configuradas acá, o las muestra en gris |
 | `tell config path` / `tell config show` | Los archivos que aplican, y el resultado de combinarlos |
 | `tell language [en\|es]` | Muestra o cambia el idioma del menú |
 

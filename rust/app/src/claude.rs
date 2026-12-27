@@ -456,10 +456,10 @@ fn section(data: &Value, cfg: &Config, rig: &rig::Rig<'_>, key: &str, bar: usize
         "context" => render_context(data, bar),
         "rate_limits" => render_rate_limits(data, bar),
         "jev" => rig.jev(cfg.option("disabled")),
-        "handoff" => Some(Line::label(
-            "handoff",
-            handoff(Path::new(rig.project), data["session_id"].as_str(), false),
-        )),
+        "handoff" => match handoff(Path::new(rig.project), data["session_id"].as_str(), false) {
+            "bright_black" => rig::disabled_label("handoff", cfg.option("disabled")),
+            style => Some(Line::label("handoff", style)),
+        },
         "skills" => rig.skills(),
         "duration" => render_duration(data),
         _ => {

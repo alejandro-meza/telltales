@@ -238,15 +238,15 @@ fn rate_limits(account: &Value, wrap: &str, adaptive: bool, compact: bool) -> Op
     (!gauges.is_empty()).then(|| row(gauges, 1, wrap, compact))
 }
 
-fn handoff(project: &Path, thread_id: Option<&str>) -> Value {
+fn handoff(project: &Path, thread_id: Option<&str>, disabled: &str) -> Option<Value> {
     let style = common::handoff(project, thread_id, true);
-    match style {
-        "bright_black" => colored("handoff", METADATA, false),
-        _ => match style.strip_prefix("bold ") {
-            Some(color) => colored("handoff", color, true),
-            None => colored("handoff", style, false),
-        },
+    if style == "bright_black" {
+        return (disabled == "grey").then(|| colored("handoff", METADATA, false));
     }
+    Some(match style.strip_prefix("bold ") {
+        Some(color) => colored("handoff", color, true),
+        None => colored("handoff", style, false),
+    })
 }
 
 fn duration(thread_id: &str, now_ms: i64) -> Option<Value> {
@@ -340,8 +340,10 @@ fn render_with_config(state: &Value, project: Option<PathBuf>, cfg: &config::Con
         push("rate_limits", section);
     }
     if let Some(project) = project.as_deref() {
-        if cfg.enabled("handoff") {
-            push("handoff", handoff(project, thread_id));
+        if cfg.enabled("handoff")
+            && let Some(section) = handoff(project, thread_id, cfg.option("disabled"))
+        {
+            push("handoff", section);
         }
         for (kind, section) in inventory::sections(project, thread_id, cfg) {
             push(kind, section);

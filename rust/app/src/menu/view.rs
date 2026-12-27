@@ -112,7 +112,7 @@ fn effect(value: &str) -> &'static str {
         "single" => "Keep everything on one row.",
         "project" => "Keep the project root as you move between folders.",
         "cwd" => "Follow the current folder.",
-        "hide" => "Leave out plugins that are disabled in this project.",
+        "hide" => "Leave out tools that are not set up in this project.",
         "grey" => "Show them in grey.",
         "on" => "Codex is asked in the background as you work.",
         "off" => "No background questions to Codex.",

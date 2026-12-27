@@ -53,6 +53,15 @@ def test_absent_when_scripts_missing(tt, project):
     assert tt.handoff_state(project, SESSION) == tt.STATE_ABSENT
 
 
+def test_without_the_kit_the_section_is_hidden_unless_grey_is_asked_for(tt, project):
+    data = {"workspace": {"project_dir": str(project)}, "session_id": SESSION}
+    assert tt.render_handoff(data, tt.DEFAULTS) is None
+    segment = tt.render_handoff(data, {"disabled": "grey"})
+    assert (segment.plain, str(segment.style)) == ("handoff", tt.STYLE_DISABLED)
+    install_scripts(project, tt)
+    assert str(tt.render_handoff(data, tt.DEFAULTS).style) == tt.STYLE_IDLE
+
+
 def test_unregistered_when_hooks_not_wired(tt, project):
     install_scripts(project, tt)
     assert tt.handoff_state(project, SESSION) == tt.STATE_UNREGISTERED

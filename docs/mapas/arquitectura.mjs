@@ -251,7 +251,7 @@ flowchart LR
         A payload that is not an object is treated as empty instead of failing.`,
       impl: "Python, only stdlib + rich",
       status: "stable",
-      refs: ["telltales.py:1271 main()", "telltales.py:353 session_paths()"],
+      refs: ["telltales.py:1273 main()", "telltales.py:353 session_paths()"],
       change: `In 0.2.0 <code>session_paths</code> moved here from the per-section guard, because a
         malformed <code>workspace</code> cost the whole line instead of only the fields that
         need it.`,
@@ -284,7 +284,7 @@ flowchart LR
         rows when the terminal is too narrow. Each renderer runs inside its own <code>try</code>.`,
       impl: "loop over SECTIONS",
       status: "stable",
-      refs: ["telltales.py:1255 build_lines()", "telltales.py:1145 render_sections()", "telltales.py:1049 SECTIONS"],
+      refs: ["telltales.py:1257 build_lines()", "telltales.py:1147 render_sections()", "telltales.py:1051 SECTIONS"],
     },
     EMIT: {
       layer: "control",
@@ -358,9 +358,9 @@ flowchart LR
         of an enabled plugin counts.`,
       status: "stable",
       refs: [
-        "telltales.py:991 render_skills()",
-        "telltales.py:959 plugin_skill_dirs()",
-        "telltales.py:984 count_skills()",
+        "telltales.py:993 render_skills()",
+        "telltales.py:961 plugin_skill_dirs()",
+        "telltales.py:986 count_skills()",
       ],
     },
     RDUR: {
@@ -370,7 +370,7 @@ flowchart LR
       role: `How long the session has been open. It comes from the first timestamp in the transcript, not from a
         clock of its own: telltales keeps no state between invocations.`,
       status: "stable",
-      refs: ["telltales.py:1031 render_duration()", "telltales.py:1014 session_start()"],
+      refs: ["telltales.py:1033 render_duration()", "telltales.py:1016 session_start()"],
     },
     PAYLOAD: {
       layer: "data",
@@ -445,7 +445,7 @@ flowchart LR
       role: `<code>~/.claude/plugins/installed_plugins.json</code> plus the
         <code>skills/</code> directories of each active plugin. One <code>SKILL.md</code> is counted per skill.`,
       status: "written by Claude Code",
-      refs: ["telltales.py:959 plugin_skill_dirs()"],
+      refs: ["telltales.py:961 plugin_skill_dirs()"],
     },
     TRANS: {
       layer: "data",
@@ -454,7 +454,7 @@ flowchart LR
       role: `The conversation's <code>.jsonl</code>. It is read only up to the first entry with a
         timestamp, to find out when the session started.`,
       status: "written by Claude Code",
-      refs: ["telltales.py:1014 session_start()"],
+      refs: ["telltales.py:1016 session_start()"],
     },
     TELL: {
       layer: "policy",
@@ -679,7 +679,7 @@ flowchart LR
         <code>render_sections</code> isolates each section: one that fails costs its own text, not the line.
         The one in <code>main</code> is the outer net: whatever happens, exit 0 and no stack trace.`,
       status: "verified in CI",
-      refs: ["telltales.py:1154 per-section guard", "telltales.py:1288 outer net"],
+      refs: ["telltales.py:1156 per-section guard", "telltales.py:1290 outer net"],
       doc: ["../.github/workflows/ci.yml", "CI · the never-tracebacks job"],
       change: `In 0.2.0 it turned out that YAML parse errors are not <code>ValueError</code>,
         so they escaped the per-file guard and only the outer net caught them — which blanked

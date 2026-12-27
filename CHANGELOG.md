@@ -28,6 +28,8 @@ None of these versions has been published on PyPI yet, and the ones up to
 - `NO_COLOR` keeps the full-screen menu, without colour. `--plain` still
   opens the numbered one.
 - A new logo in the menu.
+- `handoff` stays off the line when the kit is not installed, like a plugin that
+  is not enabled. `disabled: grey` shows both in grey.
 - The management command is now `tell`. `telltales` still works as an alias,
   and existing registrations need no change.
 - The automatic Rust footer for Codex starts with `user@host:path`, model

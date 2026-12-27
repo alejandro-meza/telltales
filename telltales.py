@@ -72,8 +72,8 @@ DEFAULTS: dict = {
     #: whole line answers for one place. `cwd` follows the working directory,
     #: which is what 0.2.x drew.
     "path": "project",
-    #: What a plugin that is not enabled for this project looks like: absent
-    #: from the line (`hide`) or a grey label (`grey`).
+    #: What a tool that is not set up in this project looks like, a plugin or
+    #: the handoff kit: absent from the line (`hide`) or a grey label (`grey`).
     "disabled": "hide",
 }
 
@@ -635,7 +635,7 @@ def latest_job_status(data_dir: str, data: dict) -> str | None:
 
 
 def disabled_segment(label: str, cfg: dict) -> Segment | None:
-    """What a plugin that is not enabled here draws: nothing, or a grey label."""
+    """What a tool that is not set up here draws: nothing, or a grey label."""
     if option(cfg, "disabled") == "grey":
         return Segment(label, style=STYLE_DISABLED)
     return None
@@ -947,10 +947,12 @@ def handoff_state(
     return STATE_UNREADABLE
 
 
-def render_handoff(data: dict, _cfg: dict) -> Segment | None:
+def render_handoff(data: dict, cfg: dict) -> Segment | None:
     _, project_dir = session_paths(data)
     state = handoff_state(Path(project_dir), data.get("session_id"))
-    return Segment("handoff", style=HANDOFF_STYLES.get(state, STYLE_DISABLED))
+    if state == STATE_ABSENT:
+        return disabled_segment("handoff", cfg)
+    return Segment("handoff", style=HANDOFF_STYLES[state])
 
 
 # ── Section: skills ───────────────────────────────────────────────────────────

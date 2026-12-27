@@ -45,7 +45,8 @@ layout: auto
 #   cwd      follow the working directory, as 0.2.x did
 path: project
 
-# What a plugin that is not enabled for this project looks like.
-#   hide    absent from the line: only the plugins you can use show up
+# What a tool that is not set up in this project looks like: a plugin that is
+# not enabled, or the handoff kit when it is not installed.
+#   hide    absent from the line: only the tools you can use show up
 #   grey    a grey label, so the whole fleet is always visible
 disabled: hide

@@ -165,7 +165,7 @@ fn read_json(path: &Path) -> Option<Value> {
     serde_json::from_reader(File::open(path).ok()?).ok()
 }
 
-fn disabled_label(label: &str, disabled: &str) -> Option<Line> {
+pub fn disabled_label(label: &str, disabled: &str) -> Option<Line> {
     (disabled == "grey").then(|| Line::label(label, "bright_black"))
 }
 

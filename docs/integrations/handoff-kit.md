@@ -33,7 +33,7 @@ paths in this table are for Claude Code.
 
 | # | Condition | Checked by | Failing state |
 |---|---|---|---|
-| 1 | Installed | `.claude/hooks/{load_handoff,precompact_check}.py` both exist | `absent` (grey) |
+| 1 | Installed | `.claude/hooks/{load_handoff,precompact_check}.py` both exist | `absent` (hidden, or grey with `disabled: grey`) |
 | 2 | Registered | a registered hook command *names* each script | `unregistered` (white) |
 | 3 | Present | `.handoff/claude-<session_id>.md` exists | `missing` (bold red) |
 | 4 | Fresh | declared mark is younger than the project's threshold | `stale` (bold yellow) |

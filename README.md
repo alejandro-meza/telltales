@@ -45,8 +45,8 @@ works it out from your settings, the plugin data and the project tree.
 clock, the menu, and `codex`, which reads the public
 [codex-plugin-cc](https://github.com/openai/codex-plugin-cc). The other tools it
 knows (`kimi`, `kilo`, `api`, `cline`, `lumo`, `pi`, `agy`, `jev` and the kit
-behind `handoff`) are not publicly available. The plugins among them stay
-hidden unless they are enabled.
+behind `handoff`) are not publicly available. They stay hidden unless they are
+set up in the project.
 
 ## Install
 
@@ -57,7 +57,6 @@ is not on PyPI yet, so this installs it from GitHub:
 uv tool install git+https://github.com/alejandro-meza/telltales
 tell install            # shows what would change
 tell install --write    # registers the line in ~/.claude/settings.json
-tell disable handoff --global   # optional: hides a section that needs a private kit
 ```
 
 It never replaces a status line that belongs to another tool unless you pass
@@ -129,7 +128,7 @@ way: only the name is printed, and its colour is the state.
 
 | Colour | A plugin, such as `codex` | `handoff` |
 |---|---|---|
-| Grey | Not enabled here (hidden by default) | Kit not installed |
+| Grey | Not enabled here (hidden by default) | Kit not installed (hidden by default) |
 | White | Enabled, no jobs yet | Installed, but its hooks are not registered |
 | Cyan | Last job completed | Up to date |
 | **Amber** | A job is queued or running | Getting old: time to update it |
@@ -156,7 +155,7 @@ The same from the command line:
 | `tell enable <section>` / `tell disable <section>` | Turns a section on or off |
 | `tell set layout auto\|single` | Splits the line into rows to fit the terminal, or keeps one row |
 | `tell set path project\|cwd` | Shows the project root, or the current directory |
-| `tell set disabled hide\|grey` | Hides plugins that are not enabled, or shows them in grey |
+| `tell set disabled hide\|grey` | Hides tools that are not set up here, or shows them in grey |
 | `tell config path` / `tell config show` | The files that apply, and the result of merging them |
 | `tell language [en\|es]` | Shows or changes the language of the menu |
 
