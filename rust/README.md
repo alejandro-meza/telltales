@@ -24,6 +24,20 @@ The two implementations share the command names, `tell` and its alias
 `telltales`. Cargo names the executable `telltales`; `tell` is a link to it. Use an explicit path while
 comparing them.
 
+## Install it as `tell`
+
+Copy the executable to a permanent place and link it from a directory on your
+PATH. If you also installed the Python package, the first `tell` on the PATH
+is the one that runs.
+
+```sh
+mkdir -p ~/.local/share/telltales/bin ~/.local/bin
+install -m 0755 "$T" ~/.local/share/telltales/bin/telltales
+ln -s ~/.local/share/telltales/bin/telltales ~/.local/bin/tell
+tell install --write                      # Claude Code
+tell install --backend codex-mcp --write  # Codex custom footer
+```
+
 ## Checks
 
 Run the native tests with Cargo. The comparison script also needs the Python

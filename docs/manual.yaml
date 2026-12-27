@@ -2,8 +2,8 @@
 
 slug: telltales-manual
 
-# Chapters in reading order. The READMEs, the changelog and the contributing
-# guide are left out on purpose: they are not chapters.
+# Chapters in reading order. The READMEs, the configuration guide, the changelog
+# and the contributing guide are left out on purpose: they are not chapters.
 sources:
   - design.md
   - colors.md

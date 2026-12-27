@@ -21,6 +21,8 @@ None of these versions has been published on PyPI yet, and the ones up to
 
 ### Changed
 
+- Shorter READMEs, with a colour key, a Python and Rust comparison and how to
+  uninstall. The details moved to `docs/configuration.md`.
 - The Python package depends on prompt_toolkit directly instead of on
   questionary.
 - `NO_COLOR` keeps the full-screen menu, without colour. `--plain` still
