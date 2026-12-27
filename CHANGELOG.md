@@ -4,10 +4,10 @@ All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
-None of these versions has been published on PyPI yet, and the ones up to
-0.5.0 were internal milestones.
+0.5.0 is the first version published on PyPI. The earlier ones were internal
+milestones.
 
-## Unreleased
+## 0.5.0 · 2026-12-27
 
 ### Added
 
@@ -18,57 +18,6 @@ None of these versions has been published on PyPI yet, and the ones up to
 - The READMEs show the menu and the line in colour.
 - The menu speaks English and Spanish. Switch with `L`, with
   `tell language en|es` or with `TELLTALES_LANG`.
-
-### Changed
-
-- Shorter READMEs, with a colour key, a Python and Rust comparison and how to
-  uninstall. The details moved to `docs/configuration.md`.
-- The Python package depends on prompt_toolkit directly instead of on
-  questionary.
-- `NO_COLOR` keeps the full-screen menu, without colour. `--plain` still
-  opens the numbered one.
-- A new logo in the menu.
-- A tool that is not installed no longer appears in the line, the menu or the
-  table of `tell status`, whether it is a plugin or the handoff kit. `disabled:
-  grey` now applies to installed plugins that are not enabled.
-- The management command is now `tell`. `telltales` still works as an alias,
-  and existing registrations need no change.
-- The automatic Rust footer for Codex starts with `user@host:path`, model
-  and reasoning level, followed by the context and quota bars.
-- CI also runs the Python tests on 3.14.
-- The Python package requires Typer 0.13 or newer. With older versions every
-  command printed the version and exited.
-
-### Security
-
-- Opening a project can no longer hang the line or fill the memory with a pipe, a
-  device, a huge file or nested YAML merges in its `.claude` or `.codex` folder. A
-  bad YAML tag only skips its file.
-- Names and values that come from a project are printed without terminal codes.
-- `install`, `uninstall`, `enable`, `disable` and `set` refuse a project file that is
-  a link to somewhere outside the project. They used to copy the private file into
-  the repository, or change it.
-- A link to your own dotfiles is followed instead of replaced with a file.
-- Git and Codex are looked up only in absolute PATH entries, so a project cannot
-  provide them.
-- The Codex footer ignores project markers that another user left in a shared folder.
-
-### Fixed
-
-- `tell install` and `tell uninstall` leave alone a status line that only
-  mentions `telltales.py`, in another file name or as another tool's argument.
-- `examples/render.py --sweep` runs again.
-- The READMEs describe the skill count and the hidden sections accurately.
-- The READMEs install the Python package from GitHub. They pointed at PyPI,
-  where Telltales has not been published yet.
-- The architecture map covers the Rust executable, its Codex provider and the
-  background inventory. Its `telltales.py` line references are current again. It
-  is now in English.
-
-## 0.5.0 · 2026-12-16
-
-### Added
-
 - The Rust Codex footer shows the current thread's goal status and token
   budget. An optional `tokens` section reports cumulative thread usage.
 - Automatic layout puts context, goal and agent activity first and lets
@@ -116,8 +65,49 @@ None of these versions has been published on PyPI yet, and the ones up to
   closed, magenta when a human overrode Jev. The log is read from the end, so
   its size does not slow the line down.
 
+### Changed
+
+- Shorter READMEs, with a colour key, a Python and Rust comparison and how to
+  uninstall. The details moved to `docs/configuration.md`.
+- The Python package depends on prompt_toolkit directly instead of on
+  questionary.
+- `NO_COLOR` keeps the full-screen menu, without colour. `--plain` still
+  opens the numbered one.
+- A new logo in the menu.
+- A tool that is not installed no longer appears in the line, the menu or the
+  table of `tell status`, whether it is a plugin or the handoff kit. `disabled:
+  grey` now applies to installed plugins that are not enabled.
+- The management command is now `tell`. `telltales` still works as an alias,
+  and existing registrations need no change.
+- The automatic Rust footer for Codex starts with `user@host:path`, model
+  and reasoning level, followed by the context and quota bars.
+- CI also runs the Python tests on 3.14.
+- The Python package requires Typer 0.13 or newer. With older versions every
+  command printed the version and exited.
+
+### Security
+
+- Opening a project can no longer hang the line or fill the memory with a pipe, a
+  device, a huge file or nested YAML merges in its `.claude` or `.codex` folder. A
+  bad YAML tag only skips its file.
+- Names and values that come from a project are printed without terminal codes.
+- `install`, `uninstall`, `enable`, `disable` and `set` refuse a project file that is
+  a link to somewhere outside the project. They used to copy the private file into
+  the repository, or change it.
+- A link to your own dotfiles is followed instead of replaced with a file.
+- Git and Codex are looked up only in absolute PATH entries, so a project cannot
+  provide them.
+- The Codex footer ignores project markers that another user left in a shared folder.
+
 ### Fixed
 
+- `tell install` and `tell uninstall` leave alone a status line that only
+  mentions `telltales.py`, in another file name or as another tool's argument.
+- `examples/render.py --sweep` runs again.
+- The READMEs describe the skill count and the hidden sections accurately.
+- The architecture map covers the Rust executable, its Codex provider and the
+  background inventory. Its `telltales.py` line references are current again. It
+  is now in English.
 - The per-workspace state directory now takes its slug from the workspace
   root as given and only the hash from its `realpath`, as every delegation
   plugin and jev do. Canonicalising both halves missed the plugin's directory

@@ -8,17 +8,17 @@ Context, quotas and skills at a glance, and whether this project's tools are set
 
 [![CI](https://github.com/alejandro-meza/telltales/actions/workflows/ci.yml/badge.svg)](https://github.com/alejandro-meza/telltales/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
-[![Rust 1.97+](https://img.shields.io/badge/Rust-1.97%2B-orange)](rust/README.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Rust 1.97+](https://img.shields.io/badge/Rust-1.97%2B-orange)](https://github.com/alejandro-meza/telltales/blob/main/rust/README.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/alejandro-meza/telltales/blob/main/LICENSE)
 
-[Español](README.es.md) · [Install](#install) · [Configuration](docs/configuration.md) · [Codex CLI](docs/integrations/codex-native.md) · [Colours](docs/colors.md)
+[Español](https://github.com/alejandro-meza/telltales/blob/main/README.es.md) · [Install](#install) · [Configuration](https://github.com/alejandro-meza/telltales/blob/main/docs/configuration.md) · [Codex CLI](https://github.com/alejandro-meza/telltales/blob/main/docs/integrations/codex-native.md) · [Colours](https://github.com/alejandro-meza/telltales/blob/main/docs/colors.md)
 
 </div>
 
 ---
 
 <p align="center">
-  <img src="docs/img/menu.png" width="800" alt="The tell menu: a colour preview of the status line above the options to install, customise and set it up">
+  <img src="https://raw.githubusercontent.com/alejandro-meza/telltales/main/docs/img/menu.png" width="800" alt="The tell menu: a colour preview of the status line above the options to install, customise and set it up">
 </p>
 
 `tell` opens this menu, with a preview of the line. The picture has every
@@ -51,11 +51,10 @@ never shows up, in the line or in the menu.
 
 ## Install
 
-You need Python 3.10 or newer and [uv](https://docs.astral.sh/uv/). The package
-is not on PyPI yet, so this installs it from GitHub:
+You need Python 3.10 or newer and [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv tool install git+https://github.com/alejandro-meza/telltales
+uv tool install telltales
 tell install            # shows what would change
 tell install --write    # registers the line in ~/.claude/settings.json
 ```
@@ -70,7 +69,7 @@ tell uninstall --write
 uv tool uninstall telltales
 ```
 
-From a checkout, use `uv tool install .` or `pipx install .`.
+`pipx install telltales` works too. From a checkout, use `uv tool install .`.
 
 The tests pass on Linux, macOS and Windows. Daily use has only been on Linux, so
 reports from the other two are welcome.
@@ -81,10 +80,10 @@ There are two implementations with the same `tell` command and menu:
 
 | | Python | Rust |
 |---|---|---|
-| Install | One command, above | [Build from source](rust/README.md) with Rust 1.97+ |
+| Install | One command, above | [Build from source](https://github.com/alejandro-meza/telltales/blob/main/rust/README.md) with Rust 1.97+ |
 | Claude Code status line | Yes | Yes |
 | Codex built-in footer | Yes | Yes |
-| Codex custom footer with bars | Yes, [registered by hand](docs/integrations/codex-native.md#python-provider) | Yes |
+| Codex custom footer with bars | Yes, [registered by hand](https://github.com/alejandro-meza/telltales/blob/main/docs/integrations/codex-native.md#python-provider) | Yes |
 | Codex goals, agents, skills and MCP servers | No | Yes |
 
 Start with Python. Choose Rust if you want the full Codex footer.
@@ -106,7 +105,7 @@ ctx:━━━━━╌╌╌╌╌╌╌ 42% · 112k  🎯 active 18k/100k token
 agents: Sol×3/1.2M Luna×2/240k · ●2 ✓3
 ```
 
-The [Codex guide](docs/integrations/codex-native.md) covers both.
+The [Codex guide](https://github.com/alejandro-meza/telltales/blob/main/docs/integrations/codex-native.md) covers both.
 
 ## Reading the line
 
@@ -140,8 +139,8 @@ way: only the name is printed, and its colour is the state.
 The bars are green below 40%, yellow from 40% and red from 60%. Filled and
 empty cells use different characters, so they read well without colour.
 
-`jev` has its own states. [docs/colors.md](docs/colors.md) defines every colour,
-and the tests check against it.
+`jev` has its own states. [docs/colors.md](https://github.com/alejandro-meza/telltales/blob/main/docs/colors.md)
+defines every colour, and the tests check against it.
 
 ## Configure
 
@@ -173,8 +172,9 @@ sections:
 layout: single
 ```
 
-[docs/configuration.md](docs/configuration.md) has every option, how rows and
-bars adapt to the width, and how to use `telltales.py` as a single file.
+[docs/configuration.md](https://github.com/alejandro-meza/telltales/blob/main/docs/configuration.md)
+has every option, how rows and bars adapt to the width, and how to use
+`telltales.py` as a single file.
 
 ## What you can count on
 
@@ -187,14 +187,14 @@ bars adapt to the width, and how to use `telltales.py` as a single file.
   writing it, comments in YAML and TOML survive, and another tool's status line
   is left alone.
 
-The reasons are in the [design notes](docs/design.md).
+The reasons are in the [design notes](https://github.com/alejandro-meza/telltales/blob/main/docs/design.md).
 
 ## Known limits
 
 A plugin job that runs without the environment its `SessionStart` hook exports
 (`CODEX_PLUGIN_DATA`, for example) saves its state where `telltales` cannot see
 it, so the section looks idle. See
-[the plugin notes](docs/integrations/delegation-plugins.md).
+[the plugin notes](https://github.com/alejandro-meza/telltales/blob/main/docs/integrations/delegation-plugins.md).
 
 ## Develop
 
@@ -205,7 +205,7 @@ ruff check .
 python3 examples/render.py examples/payloads/full.json   # render without a session
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change.
+See [CONTRIBUTING.md](https://github.com/alejandro-meza/telltales/blob/main/CONTRIBUTING.md) before sending a change.
 
 ## License
 

@@ -55,11 +55,10 @@ menú.
 
 ## Instalación
 
-Necesitás Python 3.10 o posterior y [uv](https://docs.astral.sh/uv/). El paquete
-todavía no está en PyPI, así que esto lo instala desde GitHub:
+Necesitás Python 3.10 o posterior y [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv tool install git+https://github.com/alejandro-meza/telltales
+uv tool install telltales
 tell install            # muestra qué cambiaría
 tell install --write    # registra la línea en ~/.claude/settings.json
 ```
@@ -74,7 +73,7 @@ tell uninstall --write
 uv tool uninstall telltales
 ```
 
-Desde una copia local, usá `uv tool install .` o `pipx install .`.
+También sirve `pipx install telltales`. Desde una copia local, usá `uv tool install .`.
 
 Los tests pasan en Linux, macOS y Windows. En el día a día solo se usó en Linux,
 así que sirve saber cómo anda en los otros dos.

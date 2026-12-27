@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "telltales"
 version = "0.5.0"
-description = "A Claude Code statusline and Codex-native status preset for your project's rig."
+description = "A status line for Claude Code and Codex CLI."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }

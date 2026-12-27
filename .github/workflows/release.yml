@@ -37,7 +37,7 @@ jobs:
       # The version lives in three places and nothing keeps them in step:
       # `pyproject.toml`, `telltales.py`, and the tag being pushed. A
       # mismatch is only visible once the artefact is on PyPI and immutable.
-      - name: pyproject, telltales.py and the tag must all agree
+      - name: pyproject, telltales.py, the changelog and the tag must all agree
         run: |
           python3 - <<'PY'
           import os, pathlib, re, sys, tomllib
@@ -55,6 +55,9 @@ jobs:
               tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
               if tag != proj:
                   problems.append(f"the tag says {tag}, pyproject.toml says {proj}")
+          changelog = pathlib.Path("CHANGELOG.md").read_text()
+          if not re.search(rf"^## {re.escape(proj)} · \d{{4}}-\d{{2}}-\d{{2}}$", changelog, re.M):
+              problems.append(f"CHANGELOG.md has no dated section for {proj}")
 
           if problems:
               sys.exit("version mismatch:\n  " + "\n  ".join(problems))
