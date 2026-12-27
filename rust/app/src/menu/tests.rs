@@ -59,7 +59,9 @@ fn every_page_fits_in_80_by_24_in_both_languages() {
                 assert!(filled <= 24, "{backend} {page}: {filled} rows");
                 for row in rows {
                     // The screen clips paths, item lists and the line itself.
-                    let clipped = ["/", "\\", " | ", ", "].iter().any(|part| row.contains(part));
+                    let clipped = ["/", "\\", " | ", ", "]
+                        .iter()
+                        .any(|part| row.contains(part));
                     assert!(row.width() < 80 || clipped, "{row}");
                 }
                 menu.press(Key::Escape);
