@@ -1,12 +1,12 @@
 //! The Codex status-line MCP resource and its newline-delimited stdio transport.
-use crate::{common, config, inventory};
+use crate::common::{self, printable};
+use crate::{config, inventory};
 use chrono::Utc;
 use serde_json::{Value, json};
 use std::env;
 use std::fmt::Write as _;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
-use unicode_general_category::{GeneralCategory, get_general_category};
 use uuid::{Uuid, Variant};
 
 mod goal;
@@ -22,22 +22,6 @@ const MIME_TYPE: &str = "application/json";
 const TOOL_NAME: &str = "statusline";
 const METADATA: &str = "status-metadata";
 const BAR_WIDTH: usize = 12;
-
-fn printable(c: char) -> bool {
-    use GeneralCategory::*;
-    c == ' '
-        || !matches!(
-            get_general_category(c),
-            Control
-                | Format
-                | Unassigned
-                | PrivateUse
-                | Surrogate
-                | SpaceSeparator
-                | LineSeparator
-                | ParagraphSeparator
-        )
-}
 
 fn label(value: &str, max_chars: usize) -> String {
     let bounded: String = value
@@ -64,17 +48,38 @@ pub(crate) fn project(cwd: &str) -> Option<PathBuf> {
         path
     };
     let home = env::home_dir();
+    let ours = |marker: PathBuf| ours(&marker, &path);
     let root = path
         .ancestors()
         .take_while(|root| home.as_deref() != Some(*root))
         .find(|root| {
-            root.join(".git").exists()
-                || root.join(".codex/telltales.yaml").is_file()
-                || root.join(".codex/telltales-inventory.json").is_file()
-                || root.join(".codex/hooks/load_handoff.py").is_file()
+            let codex = root.join(".codex");
+            (ours(root.join(".git")) && root.join(".git").exists())
+                || (ours(codex.clone())
+                    && (codex.join("telltales.yaml").is_file()
+                        || codex.join("telltales-inventory.json").is_file()
+                        || codex.join("hooks/load_handoff.py").is_file()))
         })
         .unwrap_or(&path);
     Some(root.to_owned())
+}
+
+/// In a shared folder such as /tmp anyone can leave a marker for others.
+#[cfg(unix)]
+fn ours(marker: &Path, cwd: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let owner = |meta: std::io::Result<std::fs::Metadata>| meta.ok().map(|meta| meta.uid());
+    let Some(marker) = owner(marker.symlink_metadata()) else {
+        return false;
+    };
+    marker == 0
+        || marker == rustix::process::geteuid().as_raw()
+        || Some(marker) == owner(cwd.metadata())
+}
+
+#[cfg(not(unix))]
+fn ours(_: &Path, _: &Path) -> bool {
+    true
 }
 
 pub(crate) fn colored(text: impl Into<String>, color: &str, bold: bool) -> Value {

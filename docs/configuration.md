@@ -177,6 +177,9 @@ Writes are conservative by design:
 - **`settings.json` is written atomically** — temp file, `fsync`, `os.replace` —
   and only the `statusLine` key changes. Everything else in the document is
   preserved, along with the file's mode.
+- **Links are followed, never replaced**, so settings kept in dotfiles stay there.
+  In a project, a link that leaves it is refused: it could bring a private file
+  into the repository, or change one outside.
 - **The Codex backend has the same ownership rule.** It round-trips TOML
   comments and formatting, touches only `tui.status_line`, and removes only the
   exact Telltales preset. A foreign list requires `--force` to replace and is

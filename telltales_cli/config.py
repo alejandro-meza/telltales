@@ -20,6 +20,8 @@ from ruamel.yaml.error import YAMLError
 
 import telltales
 
+from . import settings
+
 #: The layer a value came from, lowest priority first.
 LAYER_LABELS = {
     "sibling": "next to the script",
@@ -176,7 +178,7 @@ def _load(yaml: YAML, path: Path):
     if not path.exists():
         return yaml.load(HEADER + "\nsections: {}\n")
     try:
-        doc = yaml.load(path.read_text(encoding="utf-8"))
+        doc = yaml.load(telltales.read_file(path, telltales.MAX_CONFIG_BYTES).decode("utf-8"))
     except YAMLError as exc:
         raise ValueError(f"{path}: {exc}") from exc
     if not isinstance(doc, dict):
@@ -210,12 +212,15 @@ def _edit(doc, key: str, value: bool | str) -> tuple[bool, bool | str | None]:
     return True, previous
 
 
-def set_many(path: Path, changes: dict[str, bool | str]) -> tuple[int, dict]:
+def set_many(
+    path: Path, changes: dict[str, bool | str], project: str | None = None
+) -> tuple[int, dict]:
     """Apply several changes with a single write: all of them or none.
 
     Returns how many were different in the file, and the previous values. Comments
-    in an existing file survive.
+    in an existing file survive. `project` is the one `path` belongs to, if any.
     """
+    path = settings.follow(path, project)
     for key, value in changes.items():
         _validate(key, value)
     yaml = _yaml()
@@ -225,18 +230,21 @@ def set_many(path: Path, changes: dict[str, bool | str]) -> tuple[int, dict]:
     if changed:
         text = io.StringIO()
         yaml.dump(doc, text)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text.getvalue(), encoding="utf-8")
+        settings.replace_text(path, text.getvalue())
     return changed, {key: previous for key, (_, previous) in results.items()}
 
 
-def set_section(path: Path, section: str, value: bool) -> tuple[bool, bool | None]:
+def set_section(
+    path: Path, section: str, value: bool, project: str | None = None
+) -> tuple[bool, bool | None]:
     """Set one section in `path`. Returns `(changed, previous_value)`."""
-    changed, previous = set_many(path, {section: bool(value)})
+    changed, previous = set_many(path, {section: bool(value)}, project)
     return changed > 0, previous[section]
 
 
-def set_option(path: Path, key: str, value: str) -> tuple[bool, str | None]:
+def set_option(
+    path: Path, key: str, value: str, project: str | None = None
+) -> tuple[bool, str | None]:
     """Set one option in `path`. Returns `(changed, previous_value)`."""
-    changed, previous = set_many(path, {key: str(value)})
+    changed, previous = set_many(path, {key: str(value)}, project)
     return changed > 0, previous[key]

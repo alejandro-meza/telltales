@@ -1,11 +1,10 @@
 //! The renderers and the CLI consume the same ordered YAML layers. Reads use
 //! scalar resolution, while edits retain the user's original syntax tree.
-use crate::storage::atomic;
+use crate::common::read_file;
+use crate::storage::{atomic, follow};
 use serde_json::{Value, json};
 use serde_saphyr::options::DuplicateKeyPolicy;
 use std::env;
-use std::fs::File;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use yaml_edit::{Document, Mapping, ScalarStyle, ScalarValue};
@@ -233,17 +232,7 @@ fn resolve(paths: Vec<(&str, PathBuf)>, codex: bool, draft: Option<Draft<'_>>) -
 }
 
 fn read(path: &Path) -> Option<String> {
-    let meta = path.metadata().ok()?;
-    if !meta.is_file() || meta.len() > MAX_BYTES {
-        return None;
-    }
-    let mut text = String::new();
-    File::open(path)
-        .ok()?
-        .take(MAX_BYTES + 1)
-        .read_to_string(&mut text)
-        .ok()?;
-    (text.len() <= MAX_BYTES as usize).then_some(text)
+    String::from_utf8(read_file(path, MAX_BYTES).ok()?).ok()
 }
 
 // PyYAML reads YAML 1.1 booleans and the last occurrence of each key.
@@ -258,18 +247,18 @@ fn parse(text: &str, editing: bool) -> Result<Value, String> {
     serde_saphyr::from_str_with_options(text, options).map_err(|err| err.to_string())
 }
 
-/// Change a section (boolean) or an option (string), preserving unrelated
-/// settings and comments. Return false without rewriting an unchanged file.
-pub fn set(path: &Path, key: &str, value: &Value, codex: bool) -> Result<bool, String> {
-    set_all(path, &[(key, value.clone())], codex).map(|changed| changed > 0)
-}
-
 /// Apply several changes with a single write: all of them or none. Return how many keys
-/// were different in the file.
-pub fn set_all(path: &Path, changes: &[(&str, Value)], codex: bool) -> Result<usize, String> {
+/// were different in the file. `project` is the one `path` belongs to, if any.
+pub fn set_all(
+    path: &Path,
+    changes: &[(&str, Value)],
+    codex: bool,
+    project: Option<&Path>,
+) -> Result<usize, String> {
     for (key, value) in changes {
         validate(key, value)?;
     }
+    let path = &follow(path, project)?;
     let mut text = original_text(path, codex)?;
     let mut changed = 0;
     for (key, value) in changes {
@@ -367,6 +356,10 @@ fn edit(path: &Path, input: &str, key: &str, value: &Value) -> Result<Option<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn set(path: &Path, key: &str, value: &Value, codex: bool) -> Result<bool, String> {
+        set_all(path, &[(key, value.clone())], codex, None).map(|changed| changed > 0)
+    }
     use std::fs;
     use tempfile::tempdir;
 
@@ -538,17 +531,17 @@ mod tests {
             ("codex", json!(false)),
             ("layout", json!("single")),
         ];
-        assert_eq!(set_all(&path, &changes, false), Ok(3));
+        assert_eq!(set_all(&path, &changes, false, None), Ok(3));
         let saved = std::fs::read_to_string(&path).unwrap();
         assert!(saved.starts_with("# mine\n") && saved.contains("# keep"));
-        assert_eq!(set_all(&path, &changes, false), Ok(0));
+        assert_eq!(set_all(&path, &changes, false, None), Ok(0));
 
         let bad = [("kimi", json!(true)), ("layout", json!("wide"))];
-        assert!(set_all(&path, &bad, false).is_err());
+        assert!(set_all(&path, &bad, false, None).is_err());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), saved);
 
         let new = tmp.path().join("new/telltales.yaml");
-        assert_eq!(set_all(&new, &changes, false), Ok(3));
+        assert_eq!(set_all(&new, &changes, false, None), Ok(3));
         assert!(!resolve(vec![("home", new)], false, None).enabled("codex"));
     }
 

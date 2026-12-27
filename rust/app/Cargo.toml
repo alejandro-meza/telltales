@@ -31,10 +31,10 @@ unicode-general-category = "1"
 telltales-core = { path = "../telltales-core", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1", features = ["process"] }
+rustix = { version = "1", features = ["fs", "process"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-rustix = { version = "1", features = ["event", "fs"] }
+rustix = { version = "1", features = ["event"] }
 
 [features]
 reference = []

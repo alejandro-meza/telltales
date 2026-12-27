@@ -1,4 +1,4 @@
-use crate::common::{abbreviate, duration, glyphs, handoff, identity, level, tokens};
+use crate::common::{abbreviate, duration, glyphs, handoff, identity, level, one_line, tokens};
 use crate::config::{self, Config};
 use chrono::{DateTime, FixedOffset, Utc};
 use serde_json::Value;
@@ -306,7 +306,7 @@ fn render_model(data: &Value) -> Option<Line> {
         .unwrap_or(display)
         .trim_matches(py_whitespace);
     Some(Line::label(
-        if short.is_empty() { display } else { short },
+        &one_line(if short.is_empty() { display } else { short }),
         "bold cyan",
     ))
 }
@@ -447,9 +447,9 @@ fn section(data: &Value, cfg: &Config, rig: &rig::Rig<'_>, key: &str, bar: usize
             } else {
                 rig.project
             };
-            let mut line = Line::label(&identity(), "bold green");
+            let mut line = Line::label(&one_line(&identity()), "bold green");
             line.push(":", "");
-            line.push(abbreviate(shown), "bold blue");
+            line.push(one_line(&abbreviate(shown)), "bold blue");
             Some(line)
         }
         "model" => render_model(data),

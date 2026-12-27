@@ -1,13 +1,97 @@
 use std::env;
-use std::fs::{self, File};
-use std::io::{BufRead, BufReader};
-use std::path::Path;
+use std::fs::File;
+use std::io::{self, BufRead, BufReader, ErrorKind, Read};
+use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 use chrono::{Local, NaiveDateTime};
 use regex::Regex;
 use serde_json::Value;
 use unicode_general_category::{GeneralCategory, get_general_category};
+
+/// Far above any real settings file.
+pub const MAX_SETTINGS: u64 = 4 * 1024 * 1024;
+/// The mark of a handoff is in its first lines.
+const HANDOFF_HEAD: u64 = 64 * 1024;
+
+/// Open a regular file. A project can hold a pipe or a device, or a link to one, and
+/// opening or reading them must not hang the line.
+fn open_regular(path: &Path) -> io::Result<File> {
+    let mut options = File::options();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32);
+    }
+    let file = options.open(path)?;
+    if file.metadata()?.is_file() {
+        Ok(file)
+    } else {
+        Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            "not a regular file",
+        ))
+    }
+}
+
+/// A regular file of at most `limit` bytes. The size in its metadata is not enough: it
+/// is 0 for the endless files of /proc.
+pub fn read_file(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
+    let mut data = Vec::new();
+    open_regular(path)?.take(limit + 1).read_to_end(&mut data)?;
+    if data.len() as u64 > limit {
+        return Err(io::Error::new(
+            ErrorKind::InvalidData,
+            format!("larger than {limit} bytes"),
+        ));
+    }
+    Ok(data)
+}
+
+pub fn printable(c: char) -> bool {
+    use GeneralCategory::*;
+    c == ' '
+        || !matches!(
+            get_general_category(c),
+            Control
+                | Format
+                | Unassigned
+                | PrivateUse
+                | Surrogate
+                | SpaceSeparator
+                | LineSeparator
+                | ParagraphSeparator
+        )
+}
+
+/// Names come from the project: no terminal codes, line breaks or invisible marks.
+pub fn one_line(text: &str) -> String {
+    text.chars()
+        .map(|c| if printable(c) { c } else { ' ' })
+        .collect()
+}
+
+/// `name` in an absolute PATH entry, so that a project cannot provide it.
+pub fn find_program(name: &str) -> Option<PathBuf> {
+    env::split_paths(&env::var_os("PATH")?)
+        .filter(|folder| folder.is_absolute())
+        .map(|folder| folder.join(format!("{name}{}", env::consts::EXE_SUFFIX)))
+        .find(|program| executable(program))
+}
+
+pub fn executable(program: &Path) -> bool {
+    program.metadata().is_ok_and(|meta| {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            if meta.permissions().mode() & 0o111 == 0 {
+                return false;
+            }
+        }
+        meta.is_file()
+    })
+}
 
 pub fn glyphs(pct: f64, width: usize) -> (String, String) {
     // Python's min(100.0, nan) retains its first argument.
@@ -78,10 +162,8 @@ pub fn identity_parts() -> (String, String) {
 
 #[cfg(unix)]
 fn local_username() -> String {
-    std::process::Command::new("id")
-        .arg("-run")
-        .output()
-        .ok()
+    find_program("id")
+        .and_then(|id| std::process::Command::new(id).arg("-run").output().ok())
         .filter(|output| output.status.success())
         .map(|output| {
             String::from_utf8_lossy(&output.stdout)
@@ -115,10 +197,7 @@ static TIMESTAMP: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 fn handoff_json(path: &Path) -> Option<Value> {
-    if !path.is_file() {
-        return None;
-    }
-    serde_json::from_slice(&fs::read(path).ok()?).ok()
+    serde_json::from_slice(&read_file(path, MAX_SETTINGS).ok()?).ok()
 }
 
 fn hook_registered(document: &Value, event: &str, script: &str) -> bool {
@@ -214,7 +293,7 @@ fn handoff_at(
 }
 
 fn handoff_stamp(path: &Path) -> Option<NaiveDateTime> {
-    let mut file = BufReader::new(File::open(path).ok()?);
+    let mut file = BufReader::new(open_regular(path).ok()?.take(HANDOFF_HEAD));
     let mut line = Vec::new();
     for _ in 0..10 {
         line.clear();
@@ -284,6 +363,7 @@ fn parse_stamp(stamp: &str) -> Option<NaiveDateTime> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn bar_uses_python_rounding_and_clamps_percent() {

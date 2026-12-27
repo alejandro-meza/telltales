@@ -1,5 +1,5 @@
 use super::{Line, Style, first_truthy, mapping, truthy};
-use crate::common::handoff_installed;
+use crate::common::{MAX_SETTINGS, find_program, handoff_installed, read_file};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::cell::OnceCell;
@@ -210,7 +210,7 @@ impl<'a> Rig<'a> {
 }
 
 fn read_json(path: &Path) -> Option<Value> {
-    serde_json::from_reader(File::open(path).ok()?).ok()
+    serde_json::from_slice(&read_file(path, MAX_SETTINGS).ok()?).ok()
 }
 
 fn disabled_label(label: &str, disabled: &str) -> Option<Line> {
@@ -229,7 +229,7 @@ fn count_skills(dir: &Path) -> usize {
 fn git_root(cwd: &str) -> Option<String> {
     // A file lets us enforce the timeout even when a child fills its output.
     let mut output = tempfile::tempfile().ok()?;
-    let mut child = Command::new("git")
+    let mut child = Command::new(find_program("git")?)
         .args(["rev-parse", "--show-toplevel"])
         .current_dir(cwd)
         .stdout(output.try_clone().ok()?)

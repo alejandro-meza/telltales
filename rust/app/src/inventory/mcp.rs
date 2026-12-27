@@ -1,4 +1,5 @@
 use super::group;
+use crate::common::printable;
 use crate::provider;
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -29,7 +30,7 @@ pub(super) fn entry(server: Value) -> Option<Value> {
     } else {
         server["tools"].as_object().map(Map::len)
     };
-    let name: String = name.chars().filter(|c| !c.is_control()).take(128).collect();
+    let name: String = name.chars().filter(|c| printable(*c)).take(128).collect();
     Some(json!({"name": name, "status":status, "tools":tools, "toolError":tool_error}))
 }
 

@@ -48,7 +48,7 @@ dependencies = [
     # command runs the script out of this same site-packages, which Python
     # puts on `sys.path`. Shipping it as an extra meant the default
     # `pipx install` / `uv tool install` silently ignored every config file.
-    "pyyaml>=6.0",
+    "pyyaml>=6.0.4",
 ]
 
 [project.optional-dependencies]

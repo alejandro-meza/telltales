@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 from functools import cache
 from importlib.resources import files
 from pathlib import Path
+
+from telltales_cli.settings import follow, replace_text
 
 LANGUAGES = {"en": "English", "es": "Español"}
 VARIABLE = "TELLTALES_LANG"
@@ -68,12 +69,5 @@ def save(code: str) -> None:
     if not isinstance(settings, dict):
         raise ValueError(f"{path} is not a JSON object")
     settings["language"] = code
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".telltales-")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            stream.write(json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
-        os.replace(tmp, path)
-    except BaseException:
-        Path(tmp).unlink(missing_ok=True)
-        raise
+    text = json.dumps(settings, indent=2, ensure_ascii=False) + "\n"
+    replace_text(follow(path), text)

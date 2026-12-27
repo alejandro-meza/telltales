@@ -251,7 +251,7 @@ flowchart LR
         A payload that is not an object is treated as empty instead of failing.`,
       impl: "Python, only stdlib + rich",
       status: "stable",
-      refs: ["telltales.py:1312 main()", "telltales.py:353 session_paths()"],
+      refs: ["telltales.py:1365 main()", "telltales.py:410 session_paths()"],
       change: `In 0.2.0 <code>session_paths</code> moved here from the per-section guard, because a
         malformed <code>workspace</code> cost the whole line instead of only the fields that
         need it.`,
@@ -266,9 +266,9 @@ flowchart LR
       impl: "deep merge over DEFAULTS",
       status: "stable",
       refs: [
-        "telltales.py:191 load_config()",
-        "telltales.py:145 _config_candidates()",
-        "telltales.py:157 _deep_merge()",
+        "telltales.py:248 load_config()",
+        "telltales.py:206 _config_candidates()",
+        "telltales.py:218 _deep_merge()",
       ],
       change: `Before 0.2.0 the first readable file won and replaced everything. A project that
         turned one section off lost all nine global preferences.`,
@@ -284,7 +284,7 @@ flowchart LR
         rows when the terminal is too narrow. Each renderer runs inside its own <code>try</code>.`,
       impl: "loop over SECTIONS",
       status: "stable",
-      refs: ["telltales.py:1296 build_lines()", "telltales.py:1186 render_sections()", "telltales.py:1090 SECTIONS"],
+      refs: ["telltales.py:1349 build_lines()", "telltales.py:1239 render_sections()", "telltales.py:1143 SECTIONS"],
     },
     EMIT: {
       layer: "control",
@@ -292,7 +292,7 @@ flowchart LR
       title: "emit_lines()",
       role: "Writes the finished line to stdout, in one row or several.",
       status: "stable",
-      refs: ["telltales.py:305 emit_lines()"],
+      refs: ["telltales.py:362 emit_lines()"],
     },
     RPAY: {
       layer: "control",
@@ -303,10 +303,10 @@ flowchart LR
         cannot go stale.`,
       status: "stable",
       refs: [
-        "telltales.py:374 render_prompt()",
-        "telltales.py:392 render_model()",
-        "telltales.py:413 render_context()",
-        "telltales.py:449 render_rate_limits()",
+        "telltales.py:431 render_prompt()",
+        "telltales.py:449 render_model()",
+        "telltales.py:470 render_context()",
+        "telltales.py:506 render_rate_limits()",
       ],
     },
     RDEL: {
@@ -321,11 +321,11 @@ flowchart LR
       impl: "reimplements the plugins' resolveStateDir",
       status: "stable, with one known limit",
       refs: [
-        "telltales.py:682 render_codex() / :660 render_kimi() / :664 render_kilo() / :668 render_api() / :672 render_cline() / :676 render_lumo() / :680 render_pi() / :684 render_agy()",
-        "telltales.py:812 render_jev()",
-        "telltales.py:577 state_dir_name()",
-        "telltales.py:641 latest_job_status()",
-        "telltales.py:781 jev_decision_state()",
+        "telltales.py:742 render_codex() / :746 render_kimi() / :750 render_kilo() / :754 render_api() / :758 render_cline() / :762 render_lumo() / :766 render_pi() / :770 render_agy()",
+        "telltales.py:872 render_jev()",
+        "telltales.py:637 state_dir_name()",
+        "telltales.py:701 latest_job_status()",
+        "telltales.py:841 jev_decision_state()",
       ],
       doc: ["integrations/delegation-plugins.md", "Integrations · Delegation plugins"],
       warn: `As in most of the fleet (<code>pi</code> is the exception), the state directory's slug comes from the path <b>exactly as received</b>
@@ -342,10 +342,10 @@ flowchart LR
         are actually registered in the <code>settings.json</code> chain. Without the kit there is no section.`,
       status: "stable",
       refs: [
-        "telltales.py:981 render_handoff()",
-        "telltales.py:937 handoff_state()",
-        "telltales.py:908 handoff_state_path()",
-        "telltales.py:883 _handoff_hooks_registered()",
+        "telltales.py:1034 render_handoff()",
+        "telltales.py:990 handoff_state()",
+        "telltales.py:964 handoff_state_path()",
+        "telltales.py:943 _handoff_hooks_registered()",
       ],
     },
     RSKI: {
@@ -358,9 +358,9 @@ flowchart LR
         of an enabled plugin counts.`,
       status: "stable",
       refs: [
-        "telltales.py:1032 render_skills()",
-        "telltales.py:1006 plugin_skill_dirs()",
-        "telltales.py:1025 count_skills()",
+        "telltales.py:1085 render_skills()",
+        "telltales.py:1059 plugin_skill_dirs()",
+        "telltales.py:1078 count_skills()",
       ],
     },
     RDUR: {
@@ -370,7 +370,7 @@ flowchart LR
       role: `How long the session has been open. It comes from the first timestamp in the transcript, not from a
         clock of its own: telltales keeps no state between invocations.`,
       status: "stable",
-      refs: ["telltales.py:1072 render_duration()", "telltales.py:1055 session_start()"],
+      refs: ["telltales.py:1125 render_duration()", "telltales.py:1108 session_start()"],
     },
     PAYLOAD: {
       layer: "data",
@@ -395,7 +395,7 @@ flowchart LR
         <code>path</code> and <code>disabled</code>.`,
       impl: "YAML; without pyyaml the defaults apply",
       status: "stable",
-      refs: ["telltales.yaml", "telltales.py:46 DEFAULTS"],
+      refs: ["telltales.yaml", "telltales.py:48 DEFAULTS"],
       change: `The project layer arrived in 0.2.0. It keys off <code>project_dir</code>, like
         every project-scoped section: descending into a subdirectory does not change which file applies.`,
     },
@@ -408,7 +408,7 @@ flowchart LR
         statusline registration — which is why this node closes the loop with the host.`,
       impl: "layered merge, same shape as its own config",
       status: "stable",
-      refs: ["telltales.py:475 SETTINGS_CHAIN", "telltales.py:496 enabled_plugins()"],
+      refs: ["telltales.py:532 SETTINGS_CHAIN", "telltales.py:553 enabled_plugins()"],
     },
     JOBS: {
       layer: "data",
@@ -419,9 +419,9 @@ flowchart LR
         append-only <code>decisions.jsonl</code>, read backwards from the end to the last decision.`,
       status: "written by another project",
       refs: [
-        "telltales.py:621 DELEGATION_PLUGINS",
-        "telltales.py:633 _job_sort_key()",
-        "telltales.py:724 JEV_LOG_NAME",
+        "telltales.py:681 DELEGATION_PLUGINS",
+        "telltales.py:693 _job_sort_key()",
+        "telltales.py:784 JEV_LOG_NAME",
       ],
       warn: `If the plugin's <code>SessionStart</code> hook did not export its environment variable, the job
         lands in a temp-directory fallback that telltales cannot see and the section stays idle.`,
@@ -445,7 +445,7 @@ flowchart LR
       role: `<code>~/.claude/plugins/installed_plugins.json</code> plus the
         <code>skills/</code> directories of each active plugin. One <code>SKILL.md</code> is counted per skill.`,
       status: "written by Claude Code",
-      refs: ["telltales.py:1006 plugin_skill_dirs()"],
+      refs: ["telltales.py:1059 plugin_skill_dirs()"],
     },
     TRANS: {
       layer: "data",
@@ -454,7 +454,7 @@ flowchart LR
       role: `The conversation's <code>.jsonl</code>. It is read only up to the first entry with a
         timestamp, to find out when the session started.`,
       status: "written by Claude Code",
-      refs: ["telltales.py:1055 session_start()"],
+      refs: ["telltales.py:1108 session_start()"],
     },
     TELL: {
       layer: "policy",
@@ -483,7 +483,7 @@ flowchart LR
         answer.`,
       impl: "ruamel.yaml in round-trip mode",
       status: "stable",
-      refs: ["telltales_cli/config.py:124 provenance()", "telltales_cli/config.py:233 set_section()"],
+      refs: ["telltales_cli/config.py:126 provenance()", "telltales_cli/config.py:237 set_section()"],
       warn: `ruamel and not PyYAML: every section in the file carries a comment documenting it, and a
         <code>safe_load</code>/<code>dump</code> cycle deletes them all.`,
     },
@@ -495,7 +495,7 @@ flowchart LR
         <code>statusLine</code> key and nothing else, writes atomically (temp, <code>fsync</code>,
         <code>os.replace</code>), preserves the file's mode and is idempotent.`,
       status: "stable",
-      refs: ["telltales_cli/settings.py:112 write_atomic()", "telltales_cli/settings.py:147 plan_install()"],
+      refs: ["telltales_cli/settings.py:135 write_atomic()", "telltales_cli/settings.py:173 plan_install()"],
       warn: `It refuses to overwrite a foreign <code>statusLine</code> without <code>--force</code>, and
         <code>uninstall</code> leaves one that is not ours alone. Both are dry runs unless given
         <code>--write</code>.`,
@@ -521,7 +521,7 @@ flowchart LR
         project. It holds the native preset in <code>tui.status_line</code>, the MCP server
         registration and the chosen provider in <code>tui.status_line_provider</code>.`,
       status: "written by Codex and by the user",
-      refs: ["telltales_cli/codex_settings.py:25 PROJECT_CONFIG_REL"],
+      refs: ["telltales_cli/codex_settings.py:24 PROJECT_CONFIG_REL"],
       warn: `The Python CLI only writes <code>tui.status_line</code>. The Rust one also registers
         the server with <code>install --backend codex-mcp --write</code>. Choosing the provider is
         always left to the user.`,
@@ -536,10 +536,10 @@ flowchart LR
       impl: "tomlkit in round-trip mode",
       status: "stable since 0.4.0",
       refs: [
-        "telltales_cli/codex_settings.py:33 NATIVE_ITEMS",
-        "telltales_cli/codex_settings.py:44 MANAGED_PRESETS",
-        "telltales_cli/codex_settings.py:93 plan_install()",
-        "telltales_cli/codex_settings.py:130 write_atomic()",
+        "telltales_cli/codex_settings.py:32 NATIVE_ITEMS",
+        "telltales_cli/codex_settings.py:43 MANAGED_PRESETS",
+        "telltales_cli/codex_settings.py:94 plan_install()",
+        "telltales_cli/codex_settings.py:131 write_atomic()",
         "telltales_cli/cli.py:39 _backend()",
       ],
       doc: ["integrations/codex-native.md", "Integrations · Codex"],
@@ -558,10 +558,10 @@ flowchart LR
       impl: "Python stdlib, line-by-line JSON-RPC",
       status: "experimental; the Rust provider adds goal, tokens and inventory",
       refs: [
-        "telltales_cli/codex_statusline.py:209 render()",
-        "telltales_cli/codex_statusline.py:251 _respond()",
-        "telltales_cli/codex_statusline.py:317 main()",
-        "telltales.py:247 bar_glyphs()",
+        "telltales_cli/codex_statusline.py:219 render()",
+        "telltales_cli/codex_statusline.py:261 _respond()",
+        "telltales_cli/codex_statusline.py:327 main()",
+        "telltales.py:304 bar_glyphs()",
         "tests/test_codex_statusline.py",
       ],
       doc: ["integrations/codex-native.md", "Integrations · Codex"],
@@ -581,7 +581,7 @@ flowchart LR
       status: "written by Codex, schema not a contract",
       refs: [
         "rust/app/src/provider/goal.rs:13 section()",
-        "rust/app/src/storage.rs:26 read_codex_db()",
+        "rust/app/src/storage.rs:27 read_codex_db()",
       ],
       doc: ["integrations/codex-native.md", "Integrations · Codex"],
       warn: `The schemas can change. If they are not compatible, the goal is omitted and the subagents
@@ -619,7 +619,7 @@ flowchart LR
       impl: "JSON-RPC over stdio",
       status: "experimental",
       refs: [
-        "rust/app/src/provider.rs:540 run()",
+        "rust/app/src/provider.rs:545 run()",
         "rust/app/src/provider/layout.rs:14 render()",
         "rust/app/src/provider/reload.rs",
       ],
@@ -637,7 +637,7 @@ flowchart LR
       impl: "ephemeral app-server over stdio and SQLite reads",
       status: "automatic refresh off by default",
       refs: [
-        "rust/app/src/inventory.rs:94 run()",
+        "rust/app/src/inventory.rs:95 run()",
         "rust/app/src/inventory/auto.rs:121 schedule()",
         "rust/app/src/inventory/delegations.rs",
       ],
@@ -653,7 +653,7 @@ flowchart LR
         <code>$CODEX_HOME/telltales-inventory-auto/</code> or, if the project was enabled on its own,
         in <code>.codex/telltales-inventory.json</code>.`,
       status: "written by telltales itself; expires after 5 minutes",
-      refs: ["rust/app/src/inventory.rs:23 FRESH_SECS", "rust/app/src/inventory.rs:410 cached()"],
+      refs: ["rust/app/src/inventory.rs:24 FRESH_SECS", "rust/app/src/inventory.rs:411 cached()"],
     },
     RMAN: {
       layer: "policy",
@@ -664,7 +664,7 @@ flowchart LR
       status: "compared with Python in CI",
       refs: [
         "rust/app/src/manage.rs:117 run()",
-        "rust/app/src/storage.rs:549 registration()",
+        "rust/app/src/storage.rs:589 registration()",
         "rust/app/src/menu.rs",
         "rust/app/src/menu/state.rs",
       ],
@@ -679,7 +679,7 @@ flowchart LR
         <code>render_sections</code> isolates each section: one that fails costs its own text, not the line.
         The one in <code>main</code> is the outer net: whatever happens, exit 0 and no stack trace.`,
       status: "verified in CI",
-      refs: ["telltales.py:1195 per-section guard", "telltales.py:1329 outer net"],
+      refs: ["telltales.py:1248 per-section guard", "telltales.py:1382 outer net"],
       doc: ["../.github/workflows/ci.yml", "CI · the never-tracebacks job"],
       change: `In 0.2.0 it turned out that YAML parse errors are not <code>ValueError</code>,
         so they escaped the per-file guard and only the outer net caught them — which blanked

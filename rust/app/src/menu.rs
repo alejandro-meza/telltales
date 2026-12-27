@@ -1,5 +1,6 @@
 //! `tell` with no subcommand: a full-screen menu in a terminal, a numbered one elsewhere.
 use super::{Context, Outcome, VERSION, label, on_off};
+use crate::common::one_line;
 use crate::config;
 use std::env;
 use std::io::{self, IsTerminal, Write};
@@ -52,7 +53,7 @@ fn full_screen(ctx: &mut Context) -> Outcome {
     let written = std::mem::take(&mut menu.written);
     drop(menu);
     drop(screen);
-    for line in written {
+    for line in written.iter().map(|line| one_line(line)) {
         if plain {
             println!("✓ {line}");
         } else {
@@ -75,9 +76,9 @@ const ACTIONS: &[&str] = &[
 const BACK: &str = "← back";
 
 fn choose(prompt: &str, items: &[impl AsRef<str>]) -> Option<usize> {
-    println!("· {prompt}");
+    println!("· {}", one_line(prompt));
     for (i, label) in items.iter().enumerate() {
-        println!("  {}. {}", i + 1, label.as_ref());
+        println!("  {}. {}", i + 1, one_line(label.as_ref()));
     }
     print!("> ");
     io::stdout().flush().ok()?;

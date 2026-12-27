@@ -75,8 +75,31 @@ def desired_entry(script: Path | None = None) -> dict:
     return {"type": "command", "command": command_for(script)}
 
 
+#: Far above any real settings file.
+MAX_BYTES = 16 * 1024 * 1024
+
+
+def follow(path: Path, project_dir: str | Path | None = None) -> Path:
+    """The file to edit when `path`, or its folder, is a link.
+
+    Replacing the link would cut a user's settings from their dotfiles. In a
+    project, a link that leaves it could bring a private file into the
+    repository or change one outside, so it is refused.
+    """
+    if not (path.is_symlink() or path.parent.is_symlink()):
+        return path
+    target = Path(os.path.realpath(path))
+    if project_dir and not target.is_relative_to(os.path.realpath(project_dir)):
+        raise ValueError(f"{path} is a link that leaves the project. Nothing was read or changed.")
+    if not (target if path.is_symlink() else target.parent).exists():
+        raise ValueError(f"{path} is a link to a file that does not exist")
+    return target
+
+
 def settings_path(project_dir: str | None = None) -> Path:
-    return Path(project_dir) / PROJECT_SETTINGS_REL if project_dir else home_settings()
+    if project_dir:
+        return follow(Path(project_dir) / PROJECT_SETTINGS_REL, project_dir)
+    return follow(home_settings())
 
 
 def read_settings(path: Path) -> dict:
@@ -84,7 +107,7 @@ def read_settings(path: Path) -> dict:
     write over something we cannot parse is safer than merging into a guess."""
     if not path.exists():
         return {}
-    text = path.read_text(encoding="utf-8")
+    text = telltales.read_file(path, MAX_BYTES).decode("utf-8")
     if not text.strip():
         return {}
     doc = json.loads(text)
@@ -110,14 +133,17 @@ def is_ours(entry: object) -> bool:
 
 
 def write_atomic(path: Path, doc: dict) -> None:
+    replace_text(path, json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+
+
+def replace_text(path: Path, text: str) -> None:
     """Temp file in the same directory, fsync, then rename over the target."""
     path.parent.mkdir(parents=True, exist_ok=True)
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
-    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".telltales-", suffix=".json")
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".telltales-")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(doc, f, indent=2, ensure_ascii=False)
-            f.write("\n")
+            f.write(text)
             f.flush()
             os.fsync(f.fileno())
         os.chmod(tmp, mode)

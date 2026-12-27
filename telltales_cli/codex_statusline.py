@@ -90,13 +90,23 @@ def _project(cwd: object) -> Path | None:
         if not path.is_absolute() or not path.is_dir():
             return None
         home = Path.home()
+        owners = {0, path.stat().st_uid, getattr(os, "geteuid", lambda: 0)()}
+
+        def ours(marker: Path) -> bool:
+            # In a shared folder such as /tmp anyone can leave a marker for others.
+            with suppress(OSError):
+                return marker.lstat().st_uid in owners
+            return False
+
         for root in (path, *path.parents):
             if root == home:
                 break
-            if (
-                (root / ".git").exists()
-                or (root / ".codex/telltales.yaml").is_file()
-                or (root / ".codex/hooks/load_handoff.py").is_file()
+            if (ours(root / ".git") and (root / ".git").exists()) or (
+                ours(root / ".codex")
+                and (
+                    (root / ".codex/telltales.yaml").is_file()
+                    or (root / ".codex/hooks/load_handoff.py").is_file()
+                )
             ):
                 return root
         return path

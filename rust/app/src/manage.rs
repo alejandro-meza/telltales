@@ -1,5 +1,5 @@
 //! Management commands shared by the command line and interactive menu.
-use crate::common::handoff_installed;
+use crate::common::{handoff_installed, one_line};
 use crate::{claude, config, storage};
 use clap::{Parser, Subcommand};
 use serde_json::{Map, Value, json};
@@ -259,6 +259,9 @@ impl Context {
     }
 
     fn say(&self, line: &str) {
+        // Messages quote paths and values from the project.
+        let line = line.split('\n').map(one_line).collect::<Vec<_>>();
+        let line = line.join("\n");
         let color = match line.chars().next() {
             Some('✗') => "31",
             Some('✓') => "32",
@@ -380,8 +383,9 @@ impl Context {
             word
         };
         let scope = if global { "global" } else { "project" };
-        let path = config::target((!global).then_some(&self.project), self.codex());
-        if config::set(&path, key, &value, self.codex())? {
+        let owner = (!global).then_some(self.project.as_path());
+        let path = config::target(owner, self.codex());
+        if config::set_all(&path, &[(key, value.clone())], self.codex(), owner)? > 0 {
             self.say(&format!("✓ {key} → {word}  ({scope}: {})", path.display()));
         } else {
             println!("{key} is already {word} in the {scope} layer");
@@ -411,7 +415,8 @@ fn joined(value: &Value) -> String {
     if values.is_empty() {
         "—".into()
     } else {
-        values.iter().map(text).collect::<Vec<_>>().join(", ")
+        let values: Vec<_> = values.iter().map(|value| one_line(text(value))).collect();
+        values.join(", ")
     }
 }
 
@@ -428,7 +433,7 @@ fn print_layers(cfg: &config::Config, verbose: bool) {
         println!(
             "{mark} {:20} {}",
             label(text(&layer["scope"])),
-            text(&layer["path"])
+            one_line(text(&layer["path"]))
         );
         if verbose && present {
             println!("    declares: {}", joined(&layer["declares"]));
@@ -461,7 +466,7 @@ impl Context {
                 return Ok(write_status_json(&report, code));
             }
             println!("backend     codex-native");
-            println!("config      {}", text(&report["path"]));
+            println!("config      {}", one_line(text(&report["path"])));
             println!("items       {}", joined(&report["items"]));
             self.say(if registered {
                 "✓ native status line registered with Codex"
@@ -505,12 +510,15 @@ impl Context {
 
         if self.codex() {
             println!("backend     codex-mcp");
-            println!("config      {}", text(&report["path"]));
+            println!("config      {}", one_line(text(&report["path"])));
             println!("server      {}", text(&report["server"]));
         } else {
-            println!("script      {}", text(&report["script"]));
+            println!("script      {}", one_line(text(&report["script"])));
         }
-        println!("project     {}\n", self.project.display());
+        println!(
+            "project     {}\n",
+            one_line(&self.project.to_string_lossy())
+        );
         self.table(
             ["section", "state", "decided by"],
             self.installed_sections()

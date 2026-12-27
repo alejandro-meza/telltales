@@ -1,4 +1,5 @@
 //! Registration owns one Claude command, one native preset or one MCP server.
+use crate::common::{MAX_SETTINGS, read_file};
 use regex::Regex;
 use rusqlite::{Connection, OpenFlags, config::DbConfig};
 use serde_json::{Value, json};
@@ -144,7 +145,45 @@ pub fn atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     replace(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// The file to edit when `path`, or its folder, is a link.
+///
+/// Replacing the link would cut a user's settings from their dotfiles. In a project, a
+/// link that leaves it could bring a private file into the repository or change one
+/// outside, so it is refused.
+pub fn follow(path: &Path, project: Option<&Path>) -> Result<PathBuf, String> {
+    let linked = [Some(path), path.parent()]
+        .into_iter()
+        .flatten()
+        .any(Path::is_symlink);
+    if !linked {
+        return Ok(path.to_owned());
+    }
+    let shown = path.display();
+    let target = if path.is_symlink() {
+        path.canonicalize()
+    } else {
+        // Only the folder is a link. The file may not exist yet.
+        let folder = path.parent().unwrap_or(path).canonicalize();
+        folder.map(|folder| folder.join(path.file_name().unwrap_or_default()))
+    }
+    .map_err(|_| format!("{shown} is a link to a file that does not exist"))?;
+    if let Some(project) = project
+        && !project
+            .canonicalize()
+            .is_ok_and(|project| target.starts_with(project))
+    {
+        return Err(format!(
+            "{shown} is a link that leaves the project. Nothing was read or changed."
+        ));
+    }
+    Ok(target)
+}
+
 fn location(backend: &str, project: Option<&Path>) -> Result<PathBuf, String> {
+    follow(&registration_file(backend, project)?, project)
+}
+
+fn registration_file(backend: &str, project: Option<&Path>) -> Result<PathBuf, String> {
     let suffix = match backend {
         "claude" => ".claude/settings.json",
         "codex-mcp" | "codex-native" => ".codex/config.toml",
@@ -180,10 +219,11 @@ fn render_command(exe: &str) -> String {
 }
 
 fn read(path: &Path) -> Result<String, String> {
-    match fs::read_to_string(path) {
-        Ok(text) => Ok(text),
+    let error = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
+    match read_file(path, 4 * MAX_SETTINGS) {
+        Ok(data) => String::from_utf8(data).map_err(|e| error(&e)),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(String::new()),
-        Err(e) => Err(format!("{}: {e}", path.display())),
+        Err(e) => Err(error(&e)),
     }
 }
 

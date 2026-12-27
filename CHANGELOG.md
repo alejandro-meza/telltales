@@ -39,6 +39,20 @@ None of these versions has been published on PyPI yet, and the ones up to
 - The Python package requires Typer 0.13 or newer. With older versions every
   command printed the version and exited.
 
+### Security
+
+- Opening a project can no longer hang the line or fill the memory with a pipe, a
+  device, a huge file or nested YAML merges in its `.claude` or `.codex` folder. A
+  bad YAML tag only skips its file.
+- Names and values that come from a project are printed without terminal codes.
+- `install`, `uninstall`, `enable`, `disable` and `set` refuse a project file that is
+  a link to somewhere outside the project. They used to copy the private file into
+  the repository, or change it.
+- A link to your own dotfiles is followed instead of replaced with a file.
+- Git and Codex are looked up only in absolute PATH entries, so a project cannot
+  provide them.
+- The Codex footer ignores project markers that another user left in a shared folder.
+
 ### Fixed
 
 - `tell install` and `tell uninstall` leave alone a status line that only

@@ -30,6 +30,8 @@ def plain() -> bool:
 
 
 def say(message: str, style: str = "") -> None:
+    # Messages quote paths and values from the project.
+    message = "\n".join(map(telltales.one_line, message.split("\n")))
     console.print(Text(message, style="" if plain() else style))
 
 

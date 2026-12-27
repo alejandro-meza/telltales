@@ -98,7 +98,7 @@ def status(
     backend = _backend(backend)
     project = _project(project_path)
     if backend == "codex-native":
-        path = codex_settings.config_path(project if project_path else None)
+        path = _settings_file(codex_settings.config_path, project_path)
         try:
             items = codex_settings.current_items(codex_settings.read_config(path))
         except (OSError, ValueError, tomlkit.exceptions.ParseError) as exc:
@@ -204,6 +204,15 @@ def status(
     raise typer.Exit(EXIT_OK if registered else EXIT_NOT_REGISTERED)
 
 
+def _settings_file(locate, project_path: str | None) -> Path:
+    """Where to register, or an error if a link takes it out of the project."""
+    try:
+        return locate(_project(project_path) if project_path else None)
+    except (OSError, ValueError) as exc:
+        _ui.fail(str(exc))
+        raise typer.Exit(1) from exc
+
+
 def _toggle(section: str, value: bool, use_global: bool, project_path: str | None) -> None:
     if section not in config.SECTION_NAMES:
         _ui.fail(f"unknown section: {section}")
@@ -215,7 +224,7 @@ def _toggle(section: str, value: bool, use_global: bool, project_path: str | Non
     path = config.target_path(scope, project)
 
     try:
-        changed, _previous = config.set_section(path, section, value)
+        changed, _previous = config.set_section(path, section, value, project)
     except (OSError, ValueError) as exc:
         _ui.fail(str(exc))
         raise typer.Exit(1) from exc
@@ -276,7 +285,7 @@ def set_option(
     path = config.target_path(scope, project)
 
     try:
-        changed, _previous = config.set_option(path, key, value)
+        changed, _previous = config.set_option(path, key, value, project)
     except (OSError, ValueError) as exc:
         _ui.fail(str(exc))
         raise typer.Exit(1) from exc
@@ -326,7 +335,7 @@ def install(
     """Register the statusline with Claude Code or Codex."""
     backend = _backend(backend)
     if backend == "codex-native":
-        path = codex_settings.config_path(_project(project_path) if project_path else None)
+        path = _settings_file(codex_settings.config_path, project_path)
         try:
             outcome, doc = codex_settings.plan_install(path)
         except (OSError, ValueError, tomlkit.exceptions.ParseError) as exc:
@@ -355,7 +364,7 @@ def install(
         _ui.ok("written")
         raise typer.Exit(EXIT_OK)
 
-    path = settings.settings_path(_project(project_path) if project_path else None)
+    path = _settings_file(settings.settings_path, project_path)
     try:
         outcome, doc = settings.plan_install(path)
     except (OSError, ValueError) as exc:
@@ -369,7 +378,8 @@ def install(
     if outcome == "foreign" and not force:
         current = settings.read_settings(path).get(settings.STATUSLINE_KEY, {})
         _ui.warn(f"{path} already has a statusLine that is not telltales:")
-        _ui.say(f"    {current.get('command', current)}", "dim")
+        shown = current.get("command", current) if isinstance(current, dict) else current
+        _ui.say(f"    {shown}", "dim")
         _ui.say("Re-run with --force to replace it.", "dim")
         raise typer.Exit(1)
 
@@ -398,7 +408,7 @@ def uninstall(
     """Remove the statusline registration, if it is ours."""
     backend = _backend(backend)
     if backend == "codex-native":
-        path = codex_settings.config_path(_project(project_path) if project_path else None)
+        path = _settings_file(codex_settings.config_path, project_path)
         try:
             outcome, doc = codex_settings.plan_uninstall(path)
         except (OSError, ValueError, tomlkit.exceptions.ParseError) as exc:
@@ -418,7 +428,7 @@ def uninstall(
         _ui.ok("removed")
         raise typer.Exit(EXIT_OK)
 
-    path = settings.settings_path(_project(project_path) if project_path else None)
+    path = _settings_file(settings.settings_path, project_path)
     try:
         outcome, doc = settings.plan_uninstall(path)
     except (OSError, ValueError) as exc:

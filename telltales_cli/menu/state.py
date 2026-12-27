@@ -130,7 +130,9 @@ class Menu:
             return
         path = self.config_path()
         try:
-            changed, _ = config.set_many(path, self.pending)
+            changed, _ = config.set_many(
+                path, self.pending, self.project if self.scope == "project" else None
+            )
         except (OSError, ValueError) as exc:
             self.notice = [
                 ("error", f"✗ {one_line(str(exc))}"),

@@ -1,3 +1,4 @@
+use crate::common::executable;
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -24,38 +25,15 @@ pub(super) struct Client {
 impl Client {
     pub(super) fn connect(project: &Path) -> Result<Self, String> {
         Self::spawn(
-            Command::new("codex").args(["app-server", "--stdio"]),
+            codex_command(project)?.args(["app-server", "--stdio"]),
             project,
             TOTAL_TIMEOUT,
         )
     }
 
     pub(super) fn connect_auto(project: &Path) -> Result<Self, String> {
-        let original_path = std::env::var_os("PATH").unwrap_or_default();
-        let directories = codex_path(project, &original_path);
-        let executable = directories
-            .iter()
-            .find_map(|directory| {
-                let filename = if cfg!(windows) { "codex.exe" } else { "codex" };
-                let path = directory.join(filename);
-                let target = path.canonicalize().ok()?;
-                if target.starts_with(project) {
-                    return None;
-                }
-                let metadata = target.metadata().ok()?;
-                #[cfg(unix)]
-                {
-                    use std::os::unix::fs::PermissionsExt;
-                    if metadata.permissions().mode() & 0o111 == 0 {
-                        return None;
-                    }
-                }
-                metadata.is_file().then_some(path)
-            })
-            .ok_or("could not find Codex app-server outside the project")?;
-        let path = std::env::join_paths(directories).map_err(|error| error.to_string())?;
         Self::spawn(
-            Command::new(executable).env("PATH", path).args([
+            codex_command(project)?.args([
                 "app-server",
                 "--stdio",
                 "-c",
@@ -211,6 +189,25 @@ impl Drop for Client {
             let _ = self.child.wait();
         }
     }
+}
+
+/// Codex runs inside the project, so neither it nor its PATH may come from there.
+fn codex_command(project: &Path) -> Result<Command, String> {
+    let directories = codex_path(project, &std::env::var_os("PATH").unwrap_or_default());
+    let name = if cfg!(windows) { "codex.exe" } else { "codex" };
+    let program = directories
+        .iter()
+        .map(|directory| directory.join(name))
+        .find(|program| {
+            program
+                .canonicalize()
+                .is_ok_and(|target| !target.starts_with(project) && executable(&target))
+        })
+        .ok_or("could not find Codex app-server outside the project")?;
+    let path = std::env::join_paths(directories).map_err(|error| error.to_string())?;
+    let mut command = Command::new(program);
+    command.env("PATH", path);
+    Ok(command)
 }
 
 fn codex_path(project: &Path, path: &std::ffi::OsStr) -> Vec<PathBuf> {

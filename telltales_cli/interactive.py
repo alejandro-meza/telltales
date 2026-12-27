@@ -72,9 +72,10 @@ def _sections_menu(project: str) -> None:
         return
 
     value = not resolved[choice][0]
-    path = config.target_path(scope, project if scope == "project" else None)
+    owner = project if scope == "project" else None
+    path = config.target_path(scope, owner)
     try:
-        changed, _ = config.set_section(path, choice, value)
+        changed, _ = config.set_section(path, choice, value, owner)
     except (OSError, ValueError) as exc:
         _ui.fail(str(exc))
         return
@@ -114,9 +115,10 @@ def _options_menu(project: str) -> None:
     if scope in (None, "__back"):
         return
 
-    path = config.target_path(scope, project if scope == "project" else None)
+    owner = project if scope == "project" else None
+    path = config.target_path(scope, owner)
     try:
-        changed, _ = config.set_option(path, key, value)
+        changed, _ = config.set_option(path, key, value, owner)
     except (OSError, ValueError) as exc:
         _ui.fail(str(exc))
         return

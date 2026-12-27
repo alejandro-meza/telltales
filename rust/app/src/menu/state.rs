@@ -171,7 +171,8 @@ impl<'a> Menu<'a> {
             return;
         }
         let path = self.config_path();
-        let changed = match config::set_all(&path, &self.pending, self.ctx.codex()) {
+        let owner = (!self.global).then_some(self.ctx.project.as_path());
+        let changed = match config::set_all(&path, &self.pending, self.ctx.codex(), owner) {
             Ok(changed) => changed,
             Err(error) => {
                 self.notice = vec![

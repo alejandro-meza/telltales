@@ -13,13 +13,12 @@ with tomlkit, and the same safety rules as the Claude backend apply:
 
 from __future__ import annotations
 
-import os
-import tempfile
 from collections.abc import MutableMapping, Sequence
 from pathlib import Path
 
 import tomlkit
 
+import telltales
 from telltales_cli import settings
 
 PROJECT_CONFIG_REL = Path(".codex") / "config.toml"
@@ -49,14 +48,16 @@ def home_config() -> Path:
 
 
 def config_path(project_dir: str | None = None) -> Path:
-    return Path(project_dir) / PROJECT_CONFIG_REL if project_dir else home_config()
+    if project_dir:
+        return settings.follow(Path(project_dir) / PROJECT_CONFIG_REL, project_dir)
+    return settings.follow(home_config())
 
 
 def read_config(path: Path):
     """Return a TOML document, or a blank one when the file is absent/empty."""
     if not path.exists():
         return tomlkit.document()
-    text = path.read_text(encoding="utf-8")
+    text = telltales.read_file(path, settings.MAX_BYTES).decode("utf-8")
     if not text.strip():
         return tomlkit.document()
     return tomlkit.parse(text)
@@ -128,21 +129,7 @@ def plan_uninstall(path: Path) -> tuple[str, object]:
 
 
 def write_atomic(path: Path, doc) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
-    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".telltales-", suffix=".toml")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            stream.write(tomlkit.dumps(doc))
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.chmod(tmp, mode)
-        os.replace(tmp, path)
-    except BaseException:
-        Path(tmp).unlink(missing_ok=True)
-        raise
-
-    settings.fsync_dir(path.parent)
+    settings.replace_text(path, tomlkit.dumps(doc))
 
 
 def registered(path: Path) -> bool:

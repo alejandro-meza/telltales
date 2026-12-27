@@ -20,10 +20,12 @@ import json
 import os
 import platform
 import re
+import stat
 import subprocess
 import sys
 from datetime import datetime, timezone
 from functools import lru_cache
+from io import BytesIO, TextIOWrapper
 from itertools import islice
 from pathlib import Path
 from typing import NamedTuple
@@ -141,6 +143,65 @@ CONFIG_REL = CLAUDE.directory / "telltales.yaml"
 #: the editor. The cap bounds what a clone can make the render path parse.
 MAX_CONFIG_BYTES = 64 * 1024
 
+#: The same idea for the settings files of Claude Code, Codex and the plugins.
+MAX_SETTINGS_BYTES = 4 * 1024 * 1024
+#: The mark of a handoff is in its first lines.
+HANDOFF_HEAD_BYTES = 64 * 1024
+
+
+def read_file(path: Path, limit: int, *, head: bool = False) -> bytes:
+    """A regular file of at most `limit` bytes, or its first ones with `head`.
+
+    A project can hold a pipe, a device or a link to one, and `stat` says 0 for
+    the endless files of /proc. None of them may hang the line or fill the memory.
+    """
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"{path} is not a regular file")
+        with open(fd, "rb", closefd=False) as f:
+            data = f.read(limit + 1)
+    finally:
+        os.close(fd)
+    if len(data) > limit and not head:
+        raise OSError(f"{path} is larger than {limit} bytes")
+    return data[:limit]
+
+
+def one_line(text: str) -> str:
+    """Names come from the project: no terminal codes, line breaks or invisible marks."""
+    return "".join(c if c.isprintable() else " " for c in text)
+
+
+def find_program(name: str) -> str | None:
+    """`name` in an absolute PATH entry, so that a project cannot provide it."""
+    if os.name == "nt":
+        name += ".exe"
+    for folder in os.environ.get("PATH", os.defpath).split(os.pathsep):
+        program = os.path.join(folder, name)
+        if os.path.isabs(folder) and os.path.isfile(program) and os.access(program, os.X_OK):
+            return program
+    return None
+
+
+if _YAML_OK:
+
+    class _ConfigLoader(yaml.SafeLoader):
+        """PyYAML before 6.0.4 lets a few nested merges grow into billions of keys."""
+
+        aliases = 0
+
+        def compose_node(self, parent, index):
+            self.aliases += self.check_event(yaml.AliasEvent)
+            if self.aliases > 100:
+                raise yaml.YAMLError("too many aliases")
+            return super().compose_node(parent, index)
+
+        def flatten_mapping(self, node):
+            super().flatten_mapping(node)
+            if len(node.value) > 1000:
+                raise yaml.YAMLError("too many keys")
+
 
 def _config_candidates(project_dir: str | None = None, *, harness: Harness = CLAUDE) -> list[Path]:
     """Lowest priority first."""
@@ -171,19 +232,15 @@ def _read_config(path: Path) -> dict | None:
     rather than fatal: one bad project file must not cost the user the line.
 
     The `_YAML_OK` guard is here and not only in `load_config` because the
-    `except` clause below names `yaml.YAMLError`: without the import that line
-    raises `NameError` while handling another exception, and no caller can
-    catch what its own error handler raises. The management CLI reaches this
-    function directly, so a guard one level up is not enough.
+    management CLI reaches this function directly.
     """
     if not _YAML_OK:
         return None
     try:
-        if not path.is_file() or path.stat().st_size > MAX_CONFIG_BYTES:
-            return None
-        with path.open(encoding="utf-8") as f:
-            loaded = yaml.safe_load(f)
-    except (OSError, ValueError, OverflowError, RecursionError, yaml.YAMLError):
+        text = read_file(path, MAX_CONFIG_BYTES).decode("utf-8")
+        loaded = yaml.load(text, _ConfigLoader)
+    except Exception:
+        # PyYAML also raises KeyError, IndexError or AttributeError on a bad tag.
         return None
     return loaded if isinstance(loaded, dict) else None
 
@@ -380,9 +437,9 @@ def render_prompt(data: dict, cfg: dict) -> Segment | None:
     cwd, project_dir = session_paths(data)
     shown = cwd if option(cfg, "path") == PATH_CWD else project_dir
     t = Segment()
-    t.append(f"{user}@{host}", style="bold green")
+    t.append(one_line(f"{user}@{host}"), style="bold green")
     t.append(":")
-    t.append(abbreviate_home(shown), style="bold blue")
+    t.append(one_line(abbreviate_home(shown)), style="bold blue")
     return t
 
 
@@ -396,7 +453,7 @@ def render_model(data: dict, _cfg: dict) -> Segment | None:
         return None
     short = re.sub(r"^Claude\s+", "", display).strip() or display
     t = Segment()
-    t.append(short, style="bold cyan")
+    t.append(one_line(short), style="bold cyan")
     return t
 
 
@@ -498,9 +555,9 @@ def enabled_plugins(project_dir: str) -> dict[str, bool]:
     merged: dict[str, bool] = {}
     for path in _settings_paths(project_dir):
         try:
-            with path.open() as f:
-                merged.update(json.load(f).get("enabledPlugins") or {})
-        except (OSError, ValueError, AttributeError):
+            settings = json.loads(read_file(path, MAX_SETTINGS_BYTES))
+            merged.update(settings.get("enabledPlugins") or {})
+        except (OSError, ValueError, AttributeError, TypeError, RecursionError):
             continue
     return merged
 
@@ -516,9 +573,9 @@ def is_plugin_enabled(project_dir: str, plugin_name: str) -> bool:
 def _plugin_registry() -> dict | None:
     """Claude Code's record of installed plugins, or None if it cannot be read."""
     try:
-        with (Path.home() / ".claude" / "plugins" / "installed_plugins.json").open() as f:
-            plugins = json.load(f).get("plugins")
-    except (OSError, ValueError, AttributeError):
+        path = Path.home() / ".claude" / "plugins" / "installed_plugins.json"
+        plugins = json.loads(read_file(path, MAX_SETTINGS_BYTES)).get("plugins")
+    except (OSError, ValueError, AttributeError, RecursionError):
         return None
     return plugins if isinstance(plugins, dict) else None
 
@@ -550,9 +607,12 @@ def _resolve_workspace_root(cwd: str, project_dir: str) -> str:
     keys off the two strings it actually depends on.
     """
     root = project_dir
+    git = find_program("git")
+    if git is None:
+        return root
     try:
         r = subprocess.run(
-            ["git", "rev-parse", "--show-toplevel"],
+            [git, "rev-parse", "--show-toplevel"],
             cwd=cwd,
             capture_output=True,
             text=True,
@@ -890,11 +950,7 @@ def _handoff_hooks_registered(project_dir: Path, *, harness: Harness = CLAUDE) -
     registered = set()
     for name in harness.hook_files:
         try:
-            path = directory / name
-            if not path.is_file():
-                continue
-            with path.open(encoding="utf-8") as f:
-                found = json.load(f).get("hooks")
+            found = json.loads(read_file(directory / name, MAX_SETTINGS_BYTES)).get("hooks")
         except (OSError, ValueError, AttributeError, RecursionError):
             continue
         if not isinstance(found, dict):
@@ -922,10 +978,7 @@ def handoff_stale_minutes(project_dir: Path, *, harness: Harness = CLAUDE) -> in
     """
     try:
         path = project_dir / harness.directory / HANDOFF_CONFIG
-        if not path.is_file():
-            return HANDOFF_STALE_MINUTES
-        with path.open(encoding="utf-8") as f:
-            document = json.load(f)
+        document = json.loads(read_file(path, MAX_SETTINGS_BYTES))
     except (OSError, ValueError, RecursionError):
         return HANDOFF_STALE_MINUTES
     value = document.get(HANDOFF_CONFIG_STALE_KEY) if isinstance(document, dict) else None
@@ -955,8 +1008,8 @@ def handoff_state(
     if not handoff.is_file():
         return STATE_MISSING
     try:
-        with handoff.open(encoding="utf-8", errors="replace") as f:
-            header = list(islice(f, HANDOFF_SCAN_LINES))
+        data = read_file(handoff, HANDOFF_HEAD_BYTES, head=True)
+        header = list(islice(TextIOWrapper(BytesIO(data), "utf-8", "replace"), HANDOFF_SCAN_LINES))
     except OSError:
         return STATE_UNREADABLE
 

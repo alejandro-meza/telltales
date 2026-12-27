@@ -2,7 +2,7 @@
 //!
 //! Only the menu is translated. Section names, option values and everything the
 //! subcommands print stay in English: people type them and scripts read them.
-use crate::storage::atomic;
+use crate::storage::{atomic, follow};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::env;
@@ -93,6 +93,7 @@ fn load(path: &Path) -> Option<Lang> {
 
 /// Keep every other key, and refuse to replace a file we cannot read.
 fn store(path: &Path, lang: Lang) -> Result<(), String> {
+    let path = &follow(path, None)?;
     let mut settings = match fs::read_to_string(path) {
         Ok(text) if text.trim().is_empty() => json!({}),
         Ok(text) => serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?,

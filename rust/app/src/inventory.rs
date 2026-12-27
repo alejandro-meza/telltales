@@ -5,6 +5,7 @@ mod mcp;
 mod state;
 mod transport;
 
+use crate::common::one_line;
 use crate::{config, provider};
 #[cfg(target_os = "linux")]
 pub(crate) use auto::workers_running;
@@ -109,7 +110,7 @@ pub fn run(args: &[OsString]) -> u8 {
     match execute(args) {
         Ok(()) => 0,
         Err(error) => {
-            eprintln!("tell inventory: {error}");
+            eprintln!("tell inventory: {}", one_line(&error));
             1
         }
     }
@@ -195,7 +196,7 @@ fn execute(args: Args) -> Result<(), String> {
     }
     let (data, failures) = collect(&project, thread.as_deref())?;
     for failure in failures {
-        eprintln!("tell inventory: {failure}");
+        eprintln!("tell inventory: {}", one_line(&failure));
     }
     let cache = snapshot(data.clone());
     if args.write || args.auto {
