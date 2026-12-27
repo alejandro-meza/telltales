@@ -76,7 +76,8 @@ uv tool uninstall telltales
 
 Desde una copia local, usá `uv tool install .` o `pipx install .`.
 
-Está probada en Linux. macOS y Windows todavía no se verificaron.
+Los tests pasan en Linux, macOS y Windows. En el día a día solo se usó en Linux,
+así que sirve saber cómo anda en los otros dos.
 
 ### Python o Rust
 

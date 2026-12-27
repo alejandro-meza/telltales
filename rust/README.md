@@ -101,7 +101,7 @@ No waivers, attestations or manual bindings were applied. The formal
 Known limits include differing help and interactive formatting, substitution
 of lone Unicode surrogates in malformed RPC string IDs and a 45-minute
 fallback for HANDOFF thresholds above the unsigned 64-bit range. The native
-CI matrix covers Linux, macOS and Windows. Only Linux was run locally.
+CI matrix passes on Linux, macOS and Windows. Only Linux is used daily.
 
 ## Reproducing the recording
 
