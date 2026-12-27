@@ -73,6 +73,7 @@ def main() -> int:
     args = parser.parse_args()
 
     tt = load_telltales()
+    tt.utf8_stdout()
 
     if args.sweep:
         sweep(tt)
