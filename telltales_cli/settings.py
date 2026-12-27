@@ -142,7 +142,8 @@ def replace_text(path: Path, text: str) -> None:
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".telltales-")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        # As given: on Windows, translating would double the line ends the file had.
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())

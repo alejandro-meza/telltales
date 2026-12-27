@@ -173,17 +173,18 @@ def target_path(scope: str, project_dir: str | None = None) -> Path:
 
 
 def _load(yaml: YAML, path: Path):
-    """The document to edit. A new file starts with the header, so the layer explains
-    itself to whoever opens it next."""
+    """The document to edit, and its line ends. A new file starts with the header, so
+    the layer explains itself to whoever opens it next."""
     if not path.exists():
-        return yaml.load(HEADER + "\nsections: {}\n")
+        return yaml.load(HEADER + "\nsections: {}\n"), "\n"
+    text = telltales.read_file(path, telltales.MAX_CONFIG_BYTES).decode("utf-8")
     try:
-        doc = yaml.load(telltales.read_file(path, telltales.MAX_CONFIG_BYTES).decode("utf-8"))
+        doc = yaml.load(text.replace("\r\n", "\n"))
     except YAMLError as exc:
         raise ValueError(f"{path}: {exc}") from exc
     if not isinstance(doc, dict):
         raise ValueError(f"{path} is not a mapping")
-    return doc
+    return doc, "\r\n" if "\r\n" in text else "\n"
 
 
 def _validate(key: str, value: bool | str) -> None:
@@ -224,13 +225,13 @@ def set_many(
     for key, value in changes.items():
         _validate(key, value)
     yaml = _yaml()
-    doc = _load(yaml, path)
+    doc, line_end = _load(yaml, path)
     results = {key: _edit(doc, key, value) for key, value in changes.items()}
     changed = sum(different for different, _ in results.values())
     if changed:
         text = io.StringIO()
         yaml.dump(doc, text)
-        settings.replace_text(path, text.getvalue())
+        settings.replace_text(path, text.getvalue().replace("\n", line_end))
     return changed, {key: previous for key, (_, previous) in results.items()}
 
 

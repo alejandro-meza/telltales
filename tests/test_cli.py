@@ -217,9 +217,26 @@ def test_the_sweep_example_runs():
 
 
 def test_tell_and_its_alias_share_an_entry_point():
-    pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text()
+    pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text("utf-8")
     assert 'tell = "telltales_cli.cli:app"\n' in pyproject
     assert 'telltales = "telltales_cli.cli:app"\n' in pyproject
+
+
+def test_windows_line_ends_survive_an_edit(tmp_path):
+    cases = [
+        (settings, tmp_path / "settings.json", b'{\r\n  "a": 1\r\n}\r\n'),
+        (codex_settings, tmp_path / "config.toml", b'# mine\r\nmodel = "x"\r\n'),
+    ]
+    for module, path, before in cases:
+        path.write_bytes(before)
+        module.write_atomic(path, module.plan_install(path)[1])
+        module.write_atomic(path, module.plan_uninstall(path)[1])
+        assert b"\r\r" not in path.read_bytes()
+    assert path.read_bytes().startswith(b'# mine\r\nmodel = "x"\r\n')
+    path = tmp_path / "telltales.yaml"
+    path.write_bytes(b"# mine\r\nsections:\r\n  kimi: true # keep\r\n")
+    config.set_section(path, "kimi", False)
+    assert path.read_bytes() == b"# mine\r\nsections:\r\n  kimi: false # keep\r\n"
 
 
 def test_version():

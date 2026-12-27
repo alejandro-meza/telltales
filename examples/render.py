@@ -28,8 +28,8 @@ def load_telltales():
 def sweep(tt) -> None:
     """Every rig state, forced.
 
-    Both halves must be patched: enablement decides grey *before* the job status
-    is ever read, so patching only the job lookup leaves everything grey.
+    Every step must be patched: what is installed and enabled is decided *before*
+    the job status is ever read.
     """
     from rich.console import Console
 
@@ -37,6 +37,7 @@ def sweep(tt) -> None:
     data = {"cwd": "/tmp", "workspace": {"project_dir": "/tmp"}}
 
     console.print("\n[bold]codex / kimi[/bold]", markup=True)
+    tt.installed_plugins = lambda *a, **k: {"codex"}
     tt.is_plugin_enabled = lambda *a, **k: False
     grey = {"disabled": "grey"}  # the default hides a disabled plugin
     console.print(tt.render_delegation("codex", data, grey).append("   disabled", style="dim"))

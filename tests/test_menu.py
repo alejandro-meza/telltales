@@ -63,7 +63,7 @@ def test_every_page_fits_in_80_by_24(project, backend, language):
         assert sum(bool(row) for row in rows) <= 24, page
         for row in rows:
             # The screen clips paths, item lists and the line itself.
-            assert cell_len(row) < 80 or any(part in row for part in ("/", " | ", ", ")), row
+            assert cell_len(row) < 80 or any(p in row for p in ("/", "\\", " | ", ", ")), row
         if page != "home":
             menu.press("escape")
             if menu.page == "discard":
